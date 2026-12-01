@@ -1,0 +1,37 @@
+/* Subject 09 creature models: one connected skinned mesh per creature, driven by bones */
+(function(){
+  const cache = {};
+  function parse(buf){ const dv = new DataView(buf); const n = dv.getUint32(4, true); const hdr = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))); let o = 8 + n; const nv = hdr.nv, ni = hdr.ni;
+    const pos = new Float32Array(buf, o, nv*3); o += nv*12; const nrm = new Int8Array(buf, o, nv*4); o += nv*4; const col = new Uint8Array(buf, o, nv*4); o += nv*4; const ji = new Uint8Array(buf, o, nv*4); o += nv*4; const jw = new Uint8Array(buf, o, nv*4); o += nv*4; const idx = new Uint32Array(buf, o, ni);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true));
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from(ji), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(Float32Array.from(jw, x => x/255), 4)); g.setIndex(new THREE.BufferAttribute(idx, 1)); { const fu = new Float32Array(nv); for (let i=0;i<nv;i++) fu[i] = col[i*4 + 3]/255; g.setAttribute('fur', new THREE.BufferAttribute(fu, 1)); } g.computeBoundingSphere(); g.boundingSphere.radius *= 1.6;
+    return {hdr:hdr, geo:g}; }
+  let noiseTex = null;
+  function noise(){ if (noiseTex) return noiseTex; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), im = g.createImageData(256, 256), d = im.data;
+    const r = []; for (let i=0;i<64*64;i++) r.push(Math.random()); const v = (x, y) => r[((y & 63)*64) + (x & 63)];
+    for (let y=0;y<256;y++) for (let x=0;x<256;x++){ let s = 0, a = .5, f = 1/16; for (let o=0;o<5;o++){ const fx = x*f, fy = y*f, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, sx = tx*tx*(3 - 2*tx), sy = ty*ty*(3 - 2*ty);
+      const n = (v(ix, iy)*(1 - sx) + v(ix + 1, iy)*sx)*(1 - sy) + (v(ix, iy + 1)*(1 - sx) + v(ix + 1, iy + 1)*sx)*sy; s += a*(o < 2 ? 1 - Math.abs(n*2 - 1) : n); a *= .5; f *= 2; } const k = (y*256 + x)*4; d[k] = d[k + 1] = d[k + 2] = Math.min(255, s*255); d[k + 3] = 255; }
+    g.putImageData(im, 0, 0); noiseTex = new THREE.CanvasTexture(c); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping; return noiseTex; }
+  function skinMat(o){ const m = new THREE.MeshStandardMaterial({vertexColors:true, roughness:(o && o.rough) || .5, metalness:.02, skinning:true}); const bs = o && o.bump != null ? o.bump : .02; if (bs > 0){ m.bumpMap = noise(); m.bumpScale = bs; }
+    m.onBeforeCompile = sh => { sh.uniforms.triS = {value:(o && o.tri) || 7.0};
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTP; varying vec3 vTN;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvTP = transformed; vTN = objectNormal;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <bumpmap_pars_fragment>', `uniform sampler2D bumpMap; uniform float bumpScale; uniform float triS; varying vec3 vTP; varying vec3 vTN;
+float triH(){ vec3 w = abs(normalize(vTN)); w = pow(w, vec3(4.0)); w /= (w.x + w.y + w.z); vec3 p = vTP*triS;
+  float a = texture2D(bumpMap, p.yz).r*w.x + texture2D(bumpMap, p.xz).r*w.y + texture2D(bumpMap, p.xy).r*w.z;
+  vec3 q = vTP*triS*4.3; float b = texture2D(bumpMap, q.yz).r*w.x + texture2D(bumpMap, q.xz).r*w.y + texture2D(bumpMap, q.xy).r*w.z; return a; }
+vec2 dHdxy_fwd(){ float h = triH(); return bumpScale*vec2(dFdx(h), dFdy(h)); }
+vec3 perturbNormalArb( vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirection ){ vec3 vSigmaX = vec3( dFdx( surf_pos.x ), dFdx( surf_pos.y ), dFdx( surf_pos.z ) ); vec3 vSigmaY = vec3( dFdy( surf_pos.x ), dFdy( surf_pos.y ), dFdy( surf_pos.z ) ); vec3 vN = surf_norm; vec3 R1 = cross( vSigmaY, vN ); vec3 R2 = cross( vN, vSigmaX ); float fDet = dot( vSigmaX, R1 ) * faceDirection; vec3 vGrad = sign( fDet ) * ( dHdxy.x * R1 + dHdxy.y * R2 ); return normalize( abs( fDet ) * surf_norm - vGrad ); }`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor - (triH() - .5)*.35, .12, 1.0);'); };
+    m.customProgramCacheKey = () => 's9skin' + (m.bumpMap ? 'b' : ''); return m; }
+  function furMat(){ const m = skinMat({bump:.012, tri:45, rough:.88}); m.userData.skinC = {value:new THREE.Color(0x3a3431)}; const prev = m.onBeforeCompile;
+    m.onBeforeCompile = sh => { prev(sh); sh.uniforms.skinC = m.userData.skinC; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float fur; varying float vFur;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFur = fur;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 skinC; varying float vFur;').replace('#include <color_fragment>', 'diffuseColor.rgb = mix(skinC*vColor.rgb, diffuseColor.rgb*vColor.rgb, vFur);'); };
+    m.customProgramCacheKey = () => 's9fur'; return m; }
+  window.S9M = { skinMat:skinMat, furMat:furMat,
+    load(name, url){ if (!cache[name]) cache[name] = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then(parse).then(a => { cache[name].v = a; return a; }); return cache[name]; },
+    ready(name){ return cache[name] && cache[name].v; },
+    geo(name){ const A = cache[name] && cache[name].v; return A ? A.geo : null; },
+    make(name, mat){ const A = cache[name] && cache[name].v; if (!A) return null; const H = A.hdr, bones = H.bones.map(b => { const o = new THREE.Bone(); o.name = b.n; return o; });
+      H.bones.forEach((b, i) => { const p = b.p >= 0 ? H.bones[b.p].w : [0, 0, 0]; bones[i].position.set(b.w[0] - p[0], b.w[1] - p[1], b.w[2] - p[2]); if (b.p >= 0) bones[b.p].add(bones[i]); });
+      const mesh = new THREE.SkinnedMesh(A.geo, mat); mesh.add(bones[0]); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones), mesh.matrixWorld); mesh.frustumCulled = false; const by = {}; bones.forEach(b => { by[b.name] = b; }); return {mesh:mesh, bones:by, hdr:H}; } };
+})();
