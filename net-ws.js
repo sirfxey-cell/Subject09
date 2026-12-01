@@ -10,7 +10,21 @@
     function list(){ var a = []; peers.forEach(function(p, id){ a.push({peer:id, isMe:false, presence:p}); }); if (me) a.push({peer:me, isMe:true, presence:mine}); return a; }
     function fire(){ var l = list(); hs.forEach(function(h){ try { h({peers:l, joined:[], left:[], updated:[]}); } catch(e){} }); }
     function merge(t, patch){ Object.keys(patch).forEach(function(k){ if (patch[k] === null || patch[k] === undefined) delete t[k]; else t[k] = patch[k]; }); }
-    function flush(){ timer = null; if (!pend || ws.readyState !== 1) return; ws.send(JSON.stringify({t:'p', patch:pend})); pend = null; }
+    var sent = {}, keyT = 0, POSE = ['p', 'a', 'b', 'r', 'hd'], bufs = new Map(), offs = new Map(), DELAY = 110;
+    function flush(){ timer = null; if (!pend || ws.readyState !== 1) return; if (POSE.some(function(k){ return k in pend; })){ if (mine.p) pend.p = mine.p; pend.q = Math.round(performance.now()); } ws.send(JSON.stringify({t:'p', patch:pend})); pend = null; }
+    // smooth movement: keep a short history of each player's pose and play it back slightly behind real time
+    function addSample(id, patch){ if (!patch.p || typeof patch.q !== 'number') return; var b = bufs.get(id); if (!b){ b = []; bufs.set(id, b); }
+      var pr = peers.get(id) || {}, now = performance.now(), d = now - patch.q, o = offs.get(id);
+      offs.set(id, o === undefined || d < o ? d : o + Math.min(d - o, 0.5));
+      if (b.length && patch.q <= b[b.length - 1].q) b.length = 0;
+      b.push({q:patch.q, p:pr.p, a:pr.a || pr.p, b:pr.b || pr.p, r:+pr.r || 0, hd:pr.hd}); if (b.length > 24) b.shift(); }
+    function lerpA(x, y, k){ if (!x || !y) return y || x; return [x[0] + (y[0] - x[0])*k, x[1] + (y[1] - x[1])*k, x[2] + (y[2] - x[2])*k]; }
+    function lerpQ(x, y, k){ if (!Array.isArray(x) || !Array.isArray(y) || x.length !== 4 || y.length !== 4) return y || x; var d = x[0]*y[0] + x[1]*y[1] + x[2]*y[2] + x[3]*y[3], sg = d < 0 ? -1 : 1, o = [0, 1, 2, 3].map(function(i){ return x[i] + (sg*y[i] - x[i])*k; }), l = Math.hypot(o[0], o[1], o[2], o[3]) || 1; return o.map(function(v){ return v/l; }); }
+    function pose(id){ var b = bufs.get(id), o = offs.get(id); if (!b || !b.length || o === undefined) return null;
+      var t = performance.now() - o - DELAY, i = b.length - 1;
+      if (t >= b[i].q){ var last = b[i], prev = b[i - 1]; if (!prev || t - last.q > 200) return last; var k = (t - prev.q)/Math.max(1, last.q - prev.q); k = Math.min(k, 1.5); return mix(prev, last, k); }
+      while (i > 0 && b[i - 1].q > t) i--; if (i === 0) return b[0]; var A = b[i - 1], B = b[i]; return mix(A, B, (t - A.q)/Math.max(1, B.q - A.q)); }
+    function mix(A, B, k){ var dr = B.r - A.r; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); return {p:lerpA(A.p, B.p, k), a:lerpA(A.a, B.a, k), b:lerpA(A.b, B.b, k), r:A.r + dr*k, hd:lerpQ(A.hd, B.hd, Math.min(1, k))}; }
     /* ---- voice: WebRTC forced through TURN (iceTransportPolicy 'relay'); signaling goes through the relay socket ---- */
     var iceUrl = url.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:').replace(/\/?(\?.*)?$/, '') + '/ice', ice = null, iceAt = 0;
     var local = null, pcs = new Map(), onStream = null, onGone = null;
@@ -39,17 +53,21 @@
         if (snd) snd.replaceTrack(tr); else e.pc.addTrack(tr, local); }); }); },
       onStream:function(h){ onStream = h; }, onGone:function(h){ onGone = h; } };
     var room = { name:name, peers:list, voice:voice,
-      presence:function(patch){ merge(mine, patch); pend = pend || {}; Object.keys(patch).forEach(function(k){ pend[k] = patch[k] === undefined ? null : patch[k]; }); if (!timer) timer = setTimeout(flush, 120); return Promise.resolve(); },
+      // only changed fields are sent; every 4s everything is re-sent so late joiners and a restarted relay catch up
+      presence:function(patch){ merge(mine, patch); var full = performance.now() - keyT > 4000; if (full){ keyT = performance.now(); patch = Object.assign({}, mine, patch); }
+        Object.keys(patch).forEach(function(k){ var v = patch[k] === undefined ? null : patch[k], j = JSON.stringify(v); if (full || sent[k] !== j || (pend && k in pend)){ sent[k] = j; pend = pend || {}; pend[k] = v; } });
+        if (pend && !timer) timer = setTimeout(flush, 66); return Promise.resolve(); },
+      pose:pose,
       onPeers:function(h){ hs.add(h); return function(){ hs.delete(h); }; },
       leave:function(){ clearInterval(ping); pcs.forEach(function(e, id){ drop(id); }); try { ws.close(); } catch(e){} return Promise.resolve(); } };
     ws.onopen = function(){ ws.send(JSON.stringify({t:'join', room:name})); ping = setInterval(function(){ if (ws.readyState === 1) ws.send('{"t":"ping"}'); }, 25000); };
     ws.onmessage = function(ev){ var d; try { d = JSON.parse(ev.data); } catch(e){ return; }
       if (d.t === 'hello'){ me = d.id; d.peers.forEach(function(p){ peers.set(p.peer, p.presence || {}); }); done = true; resolve(room); fire(); if (Object.keys(mine).length) room.presence(mine); }
       else if (d.t === 'join'){ peers.set(d.peer, {}); fire(); if (local) voice.send(local === null ? null : (function(x){ local = null; return x; })(local)); }
-      else if (d.t === 'p'){ var p = peers.get(d.peer) || {}; merge(p, d.patch); peers.set(d.peer, p); fire(); }
-      else if (d.t === 'left'){ peers.delete(d.peer); drop(d.peer); fire(); }
+      else if (d.t === 'p'){ var p = peers.get(d.peer) || {}; merge(p, d.patch); peers.set(d.peer, p); addSample(d.peer, d.patch); var only = true; for (var k in d.patch) if (POSE.indexOf(k) < 0 && k !== 'q' && k !== 'hq' && k !== 'hf' && k !== 't') { only = false; break; } if (!only) fire(); }
+      else if (d.t === 'left'){ peers.delete(d.peer); bufs.delete(d.peer); offs.delete(d.peer); drop(d.peer); fire(); }
       else if (d.t === 'sig' && d.from && d.d){ onSig(d.from, d.d); } };
     ws.onerror = function(){ if (!done) reject(new Error('relay')); };
-    ws.onclose = function(){ clearInterval(ping); peers.clear(); fire(); if (!done) reject(new Error('relay')); };
+    ws.onclose = function(){ clearInterval(ping); peers.clear(); bufs.clear(); offs.clear(); fire(); if (!done) reject(new Error('relay')); };
   }); } };
 })();
