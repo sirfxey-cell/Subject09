@@ -1036,8 +1036,54 @@ function makeKind(T, li, kind){
   mergeSiblings(g, new Set([chest]));
   return {g:g, hips:hips, hy:hy, spine:spine, chest:chest, neck:neck, head:head, jaw:jaw, arms:arms, legs:legs, ph:Math.random()*6, tw:0, step:0, mats:Object.values(mats), glow:glow, h0:h0, kind:kind, sty0:P.sty, voice:P.voice, spdK:P.spd, climb:!!P.climb, freeze:!!P.freeze, stepK:P.step};
 }
+/* ======================= MONSTER POSTURES, EFFECTS AND ABILITIES ======================= */
+const KFX = {pts:null, n:600, i:0, pos:null, vel:null, life:null, col:null};
+function kfxInit(){ if (KFX.pts) return; const g = new THREE.BufferGeometry(); KFX.pos = new Float32Array(KFX.n*3); KFX.col = new Float32Array(KFX.n*3); KFX.vel = new Float32Array(KFX.n*3); KFX.life = new Float32Array(KFX.n); KFX.grav = new Float32Array(KFX.n); for (let i=0;i<KFX.n;i++) KFX.pos[i*3 + 1] = -999;
+  g.setAttribute('position', new THREE.BufferAttribute(KFX.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(KFX.col, 3));
+  KFX.pts = new THREE.Points(g, new THREE.PointsMaterial({size:.07, map:pTex, vertexColors:true, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, fog:false})); KFX.pts.frustumCulled = false; scene.add(KFX.pts);
+  }
+const _kv = V();
+function kEmit(p, vx, vy, vz, col, life, grav){ kfxInit(); const i = KFX.i = (KFX.i + 1) % KFX.n; KFX.pos[i*3] = p.x; KFX.pos[i*3 + 1] = p.y; KFX.pos[i*3 + 2] = p.z; KFX.vel[i*3] = vx; KFX.vel[i*3 + 1] = vy; KFX.vel[i*3 + 2] = vz; KFX.life[i] = life; KFX.grav[i] = grav; const c = new THREE.Color(col); KFX.col[i*3] = c.r; KFX.col[i*3 + 1] = c.g; KFX.col[i*3 + 2] = c.b; }
+function kfxTick(dt){ if (!KFX.pts) return; for (let i=0;i<KFX.n;i++){ if (KFX.life[i] <= 0) continue; KFX.life[i] -= dt; if (KFX.life[i] <= 0){ KFX.pos[i*3 + 1] = -999; continue; } KFX.vel[i*3 + 1] -= KFX.grav[i]*dt; KFX.pos[i*3] += KFX.vel[i*3]*dt; KFX.pos[i*3 + 1] += KFX.vel[i*3 + 1]*dt; KFX.pos[i*3 + 2] += KFX.vel[i*3 + 2]*dt; if (KFX.pos[i*3 + 1] < .02 && KFX.grav[i] > 0){ KFX.pos[i*3 + 1] = .02; KFX.vel[i*3] = KFX.vel[i*3 + 1] = KFX.vel[i*3 + 2] = 0; } const f = Math.min(1, KFX.life[i]); KFX.col[i*3] *= .995 + .005*f; } KFX.pts.geometry.attributes.position.needsUpdate = true; KFX.pts.geometry.attributes.color.needsUpdate = true; }
+/* extra body parts that change each monster's outline */
+function kindExtras(c){
+  const sk = c.mats[0], M = o => new THREE.MeshStandardMaterial(o);
+  if (c.kind === 'crawler'){ c.xleg = []; [-1, 1].forEach(s => [0, 1].forEach(j => { const sh = new THREE.Group(); sh.position.set(s*.12, .25 + j*.14, -.02); c.spine.add(sh); sh.add(new THREE.Mesh(orgLimb(.5, .026, .028, .02, .3), sk)); const el = new THREE.Group(); el.position.y = -.5; sh.add(el); el.add(new THREE.Mesh(orgLimb(.55, .02, .02, .012, .3), sk)); const cl = new THREE.Mesh(CONE, M({color:0x1a1410, roughness:.4})); cl.scale.set(.012, .06, .012); cl.position.y = -.57; cl.rotation.x = Math.PI; el.add(cl); c.xleg.push({sh:sh, el:el, s:s, j:j}); })); }
+  if (c.kind === 'sprinter'){ for (let k=0;k<9;k++){ const sp = new THREE.Mesh(CONE, M({color:0xd8ccb0, roughness:.35})); sp.scale.set(.018, .08 + Math.sin(k/8*Math.PI)*.07, .018); sp.position.set(0, .12 + k*.065, -.15 + Math.sin(k*.35)*.02); sp.rotation.x = -.6; c.spine.add(sp); } }
+  if (c.kind === 'butcher'){ const ch = M({color:0x5a5a5a, roughness:.3, metalness:.9}); for (let k=0;k<4;k++){ const a = -1.1 + k*.6, hk = new THREE.Group(); hk.position.set(Math.sin(a)*.4, .02, Math.cos(a)*.3); c.spine.add(hk); const lk = new THREE.Mesh(new THREE.TorusGeometry(.03, .006, 6, 12), ch); lk.position.y = -.05; hk.add(lk); const h = new THREE.Mesh(new THREE.TorusGeometry(.04, .008, 6, 14, Math.PI*1.3), ch); h.position.y = -.12; h.rotation.z = 1.2; hk.add(h); const meat = new THREE.Mesh(GIBG.meat, GIBM.meat); meat.position.y = -.2; meat.scale.setScalar(1.3); hk.add(meat); } }
+  if (c.kind === 'janitor'){ const tank = new THREE.Group(); tank.position.set(0, .45, -.24); c.spine.add(tank); const tm = M({color:0xb0a020, roughness:.5, metalness:.4}); [-1, 1].forEach(s => { const cy = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .42, 14), tm); cy.position.x = s*.08; tank.add(cy); const cap = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 8), tm); cap.position.set(s*.08, .21, 0); tank.add(cap); }); const hose = new THREE.Mesh(new THREE.TorusGeometry(.18, .015, 6, 16, Math.PI), M({color:0x111111, roughness:.6})); hose.position.set(0, .3, .05); hose.rotation.y = Math.PI/2; tank.add(hose); }
+  if (c.kind === 'mannequin'){ const crack = M({color:0x000000, roughness:1}); for (let k=0;k<5;k++) c.spine.add(ell(crack, .02 + Math.random()*.02, .002, .02, (Math.random() - .5)*.25, .2 + Math.random()*.4, .1)); }
+}
+/* postures: each kind moves in its own way on top of the shared walk cycle */
+function kindPose(m, dt, t, spd){ const c = m.c, k = c.kind, run = m.st === 'chase', w = Math.min(1, spd/2);
+  if (k === 'crawler' && !(m.cl > .5)){ c.spine.rotation.x = 1.25; c.hips.position.y = c.hy*.62; c.head.rotation.x = -1.15 + Math.sin(t*9)*.05*w;
+    c.arms.forEach((a, i) => { const ph = Math.sin(c.ph + (i ? Math.PI : 0)); a.sh.rotation.x = -1.6 + ph*.5*w; a.sh.rotation.z = a.s*.5; a.el.rotation.x = .9 + Math.max(0, ph)*.6*w; });
+    (c.xleg || []).forEach((L, i) => { const ph = Math.sin(c.ph*1.3 + i*1.6); L.sh.rotation.set(-1.1 + ph*.4*w, 0, L.s*(1.2 + L.j*.3)); L.el.rotation.x = 1.5 + Math.max(0, -ph)*.5*w; }); }
+  else if (k === 'crawler'){ (c.xleg || []).forEach((L, i) => { L.sh.rotation.set(-.3 + Math.sin(t*6 + i)*.3, 0, L.s*1.4); L.el.rotation.x = 1.4; }); }
+  if (k === 'sprinter'){ c.spine.rotation.x += .55 + w*.25; c.hips.position.y -= .1; c.head.rotation.x = -.7 - w*.2; c.arms.forEach((a, i) => { a.sh.rotation.x = .35 + Math.sin(c.ph + i*Math.PI)*.9*w; a.el.rotation.x = -.15; }); c.legs.forEach((L, i) => { L.kn.rotation.x += .5; }); }
+  if (k === 'butcher'){ c.spine.rotation.x += .32; c.head.rotation.x -= .3; c.spine.rotation.z += Math.sin(c.ph)*.08*w; if (m.charge > 0){ c.arms[1].sh.rotation.x = -2.4 + Math.sin(t*14)*.3; c.arms[1].el.rotation.x = -.4; } }
+  if (k === 'janitor'){ c.spine.rotation.x += .22; c.arms[1].sh.rotation.x = .25; c.arms[1].el.rotation.x = -.1; c.head.rotation.z += Math.sin(t*.9)*.12; }
+  if (k === 'mannequin'){ /* jerky: snaps between poses instead of moving smoothly */ m.mq = m.mq || {t:0}; m.mq.t -= dt; if (m.mq.t <= 0){ m.mq.t = .12 + Math.random()*.25; m.mq.a = [Math.random(), Math.random(), Math.random()]; } c.head.rotation.z = (m.mq.a[0] - .5)*1.2; c.arms[0].sh.rotation.x = (m.mq.a[1] - .7)*1.4; c.arms[1].sh.rotation.x = (m.mq.a[2] - .7)*1.4; }
+}
+/* effects coming off them */
+const _kh = V(), _kp = V();
+function kindFx(m, dt, t, d){ const c = m.c, k = c.kind; if (d > 22) return; m.fxT = (m.fxT || 0) - dt; if (m.fxT > 0) return; m.fxT = .05; c.head.getWorldPosition(_kh);
+  if (k === 'butcher'){ c.arms[1].hd.getWorldPosition(_kp); kEmit(_kp, 0, -.2, 0, 0x8a0000, 2.5, 6); if (Math.random() < .5) kEmit(_kh.clone().setY(_kh.y - .5), (Math.random() - .5)*.2, -.1, (Math.random() - .5)*.2, 0x6a0000, 2.5, 6); }
+  else if (k === 'crawler'){ kEmit(_kh, (Math.random() - .5)*.1, -.2, (Math.random() - .5)*.1, 0xd8e0c8, 1.6, 5); }
+  else if (k === 'sprinter'){ if (Math.random() < .6) kEmit(_kh, (Math.random() - .5)*.3, .25, (Math.random() - .5)*.3, 0x9a9a9a, 1.2, -.2); }
+  else if (k === 'mannequin'){ if (Math.random() < .3) kEmit(_kh.clone().setY(_kh.y - .6), (Math.random() - .5)*.2, -.05, (Math.random() - .5)*.2, 0x8a8070, 2, 1); }
+  else if (k === 'janitor'){ for (let j=0;j<2;j++) kEmit(_kh, (Math.random() - .5)*.5, .1 + Math.random()*.2, (Math.random() - .5)*.5, 0x4aff3a, 2.4, -.05); if (m.spd > 1){ c.arms[1].hd.getWorldPosition(_kp); _kp.y = .05; if (Math.random() < .5) kEmit(_kp, (Math.random() - .5)*1.5, .8 + Math.random(), (Math.random() - .5)*1.5, 0xffb040, .5, 6); } } }
+/* abilities that hit the local player */
+const KAB = {gas:0};
+function kindNear(m, d, dt){ const k = m.c.kind; if (k === 'janitor' && d < 5){ KAB.gas = Math.min(1, KAB.gas + dt*.8); } if (k === 'butcher' && m.spd > 2 && d < 9 && m.c.step){ if (!m.stompT || performance.now() > m.stompT){ m.stompT = performance.now() + 450; pulse(0, .6*(1 - d/9), 80); pulse(1, .6*(1 - d/9), 80); } } }
+function kindAbilityTick(dt){ KAB.gas = Math.max(0, KAB.gas - dt*.35); if (KAB.gas > .02){ flash.material.color.setHex(0x2aff1a); flash.material.opacity = Math.max(flash.material.opacity, KAB.gas*.35); if (!KAB.cough || performance.now() > KAB.cough){ KAB.cough = performance.now() + 2200; if (KAB.gas > .4) say('Toxic gas. Get away from it.', 1.5); } } else if (flash.material.color.getHex() === 0x2aff1a && flash.material.opacity < .02) flash.material.color.setHex(0xdadddf); }
+/* speed bursts (host side): the butcher charges, the sprinter pounces, the mannequin rushes while unseen */
+function kindBoost(m, dT, dt, frozen){ const k = m.c.kind; m.charge = Math.max(0, (m.charge || 0) - dt);
+  if (k === 'butcher' && m.st === 'chase' && dT < 12 && dT > 3 && !m.charge && (!m.chCd || performance.now() > m.chCd)){ m.charge = 1.6; m.chCd = performance.now() + 9000; screechAt(m.g.position.x, 2, m.g.position.z, .5); fxL.dip = .8; }
+  if (k === 'sprinter' && m.st === 'chase' && dT < 8 && dT > 2 && !m.charge && (!m.chCd || performance.now() > m.chCd)){ m.charge = .9; m.chCd = performance.now() + 5000; screechAt(m.g.position.x, 1.6, m.g.position.z, 1.8); }
+  return k === 'butcher' && m.charge > 0 ? 2.3 : k === 'sprinter' && m.charge > 0 ? 1.9 : k === 'mannequin' && m.st === 'chase' ? 1.4 : 1; }
 function makeCreature(T, li, kind){
-  return makeKind(T, li, kind || ['mannequin', 'butcher', 'crawler', 'sprinter'][li] || 'janitor');
+  const c = makeKind(T, li, kind || ['mannequin', 'butcher', 'crawler', 'sprinter'][li] || 'janitor'); kindExtras(c); return c;
 }
 function makeCreatureOld(T, li){
   const EYEC = [0xf4f8ff, 0xff2a1a, 0x7cff3a, 0xffd23a][li] || 0xffffff;
@@ -3441,7 +3487,7 @@ function monFollow(dt, hw, t){
     mc.set(p.x, p.y + 1.2*sc, p.z); const d = hw.distanceTo(mc), run = m.st === 'chase';
     m.lean += ((([.15, .45, .7, .55][lvIdx] || .4) + (run ? .25 : m.st === 'alert' ? .3 : 0)) - m.lean)*Math.min(1, dt*3);
     if ((run || m.st === 'alert') && d < 20){ let ly = Math.atan2(hw.x - p.x, hw.z - p.z) - m.g.rotation.y; m.c.lookYaw = Math.atan2(Math.sin(ly), Math.cos(ly)); } else m.c.lookYaw = Math.sin(t*.55 + mi*1.7)*.4;
-    const foot = animCreature(m.c, dt, spd, t, m.lean, run && d < 3.2); monsterOverlay(m, dt, t, hw);
+    const foot = animCreature(m.c, dt, spd, t, m.lean, run && d < 3.2); monsterOverlay(m, dt, t, hw); m.spd = spd; kindPose(m, dt, t, spd); kindFx(m, dt, t, d); kindNear(m, d, dt);
     if (foot && d < 24 && !(m.cl > .5)) stepAt(p.x, .1, p.z, .14*(m.c.stepK || 1)*(run ? 1.3 : .8), true);
     if (run && d < 3.2 && !m.near){ m.near = true; screechAt(p.x, p.y + 1.6*sc, p.z, (m.c.voice || 1)*1.1); pulse(0, .7, 180); pulse(1, .7, 180); } else if (d > 6) m.near = false;
     if (!safe){ near = Math.min(near, d); if (run || m.st === 'alert') chaseNear = Math.min(chaseNear, d); }
@@ -3482,7 +3528,7 @@ function monstersTick(dt, hw, t){
       if (dl > .15 && speedK > 0){ dirv.divideScalar(dl); const ang = Math.atan2(dirv.x, dirv.z); let da = ang - m.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da));
         const tr = SM.turn*(m.st === 'chase' ? 1.4 : .6); if (m.sty === 'robot') m.g.rotation.y += Math.sign(da)*Math.min(Math.abs(da), dt*tr*.6); else m.g.rotation.y += da*Math.min(1, dt*tr);
         const lunge = m.st === 'chase' && dT < 7; if (lunge && !m.lunge){ m.lunge = true; screechAt(p.x, p.y + 1.6*sc, p.z, (m.c.voice || 1)*1.2); pulse(0, .8, 200); pulse(1, .8, 200); } else if (!lunge && d > 10) m.lunge = false;
-        const turnK = Math.max(.2, Math.cos(Math.min(Math.PI/2, Math.abs(da)))), want = (lunge ? 1.6 : 1)*(m.halt > 0 && !lunge ? 0 : 1)* m.T.sp*speedK*SM.sp*(m.c.spdK || 1)*turnK*(m.sty === 'erratic' && m.st === 'chase' ? 1 + .35*Math.max(0, Math.sin(t*1.7 + mi)) : 1);
+        const turnK = Math.max(.2, Math.cos(Math.min(Math.PI/2, Math.abs(da)))), want = (lunge ? 1.6 : 1)*(m.halt > 0 && !lunge ? 0 : 1)* m.T.sp*speedK*SM.sp*(m.c.spdK || 1)*kindBoost(m, dT, dt, frozen)*turnK*(m.sty === 'erratic' && m.st === 'chase' ? 1 + .35*Math.max(0, Math.sin(t*1.7 + mi)) : 1);
         m.vs += (want - m.vs)*Math.min(1, dt*(want > m.vs ? SM.acc : SM.dec)); const step = Math.min(dl, m.vs*dt); p.x += dirv.x*step; p.z += dirv.z*step; spd = step/dt; }
       else if (m.st === 'alert'){ const ang = Math.atan2(tg.x - p.x, tg.z - p.z); let da = ang - m.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.g.rotation.y += da*Math.min(1, dt*6); }
       const sx = p.x, sz = p.z - 32, sd = Math.hypot(sx, sz); if (sd < 9.8){ p.x = sx/sd*9.8; p.z = 32 + sz/sd*9.8; }
@@ -3495,7 +3541,7 @@ function monstersTick(dt, hw, t){
       else if (m.st === 'idle'){ m.lkT = (m.lkT || 0) - dt; if (m.lkT <= 0){ m.lkT = 1 + Math.random()*2.2; m.lkY = (Math.random() - .5)*1.8; } m.c.lookYaw = m.lkY; m.c.lookPitch = Math.sin(t*.7 + mi)*.12; }
       else { m.c.lookYaw = Math.sin(t*.55 + mi*1.7)*.55; m.c.lookPitch = 0; }
       const foot = animCreature(m.c, dt, spd, t, m.lean, close);
-      monsterOverlay(m, dt, t, hw);
+      monsterOverlay(m, dt, t, hw); kindPose(m, dt, t, spd); kindFx(m, dt, t, d); kindNear(m, d, dt);
       if (foot && d < 24) stepAt(p.x, .1, p.z, .14*(m.c.stepK || 1)*(run ? 1.3 : .8)*(m.sty === 'heavy' ? 1.7 : m.sty === 'robot' ? 1.15 : m.sty === 'animal' ? .75 : 1), true);
       m.spd = spd; if (d < 3.2 && m.st === 'chase' && !m.near){ m.near = true; screechAt(p.x, p.y + 1.6*sc, p.z, (m.c.voice || 1)*1.1); pulse(0, .7, 180); pulse(1, .7, 180); } else if (!close && d > 6) m.near = false;
     }
@@ -5566,7 +5612,7 @@ renderer.setAnimationLoop(() => {
     pubT += dt; if (pubT > (state === 'arena' && R && R.peers().length > 16 ? .1 : .066)){ pubT = 0; pub(); }
     const seenIds = new Set();
     zonePeers().forEach(p => { if (p.presence.d) return; seenIds.add(p.peer); let a = avs.get(p.peer); if (!a){ a = makeAvatar(); avs.set(p.peer, a); } a.vid = p.peer; a.g.visible = true; const base = state === 'arena' ? dpTag(p) : p.presence, ip = R && R.pose ? R.pose(p.peer) : null; a.ip = !!(ip && ip.p); setAv(a, a.ip ? Object.assign({}, base, ip) : base, reveal); propRender(p, a); });
-    avs.forEach((a, k) => { if (!seenIds.has(k)){ scene.remove(a.g); avs.delete(k); } }); cmTick(dt, t); propTick(dt); propCleanup(seenIds); gibTick(dt); sinewTick(dt); dzStaticTick(); modTick(dt, t, hw); glitchTick(dt, t, hw);
+    avs.forEach((a, k) => { if (!seenIds.has(k)){ scene.remove(a.g); avs.delete(k); } }); cmTick(dt, t); propTick(dt); propCleanup(seenIds); gibTick(dt); sinewTick(dt); dzStaticTick(); kfxTick(dt); kindAbilityTick(dt); modTick(dt, t, hw); glitchTick(dt, t, hw);
     const showSelf = renderer.xr.isPresenting && !dead && (hands[0].has || hands[1].has);
     selfAv.g.visible = showSelf;
     if (showSelf){ const hh = headW(), yy = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ').y + rig.rotation.y; vrHandPose(); setAv(selfAv, {c:myColor, n:'', o:0, cs:myCosArr(), hq:myHq, hf:myHf, hd:myHd(), p:[hh.x, hh.y, hh.z], a:(hands[HL()].has ? hands[HL()].vis : hh).toArray(), b:(hands[1 - HL()].has ? hands[1 - HL()].vis : hh).toArray(), r:yy}, false); selfAv.head.visible = false; selfAv.tag.s.visible = false; selfAv.own.visible = false; hands.forEach(h => { h.mesh.visible = false; }); }
