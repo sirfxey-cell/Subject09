@@ -6427,7 +6427,7 @@ function esLobbyTick(dt, t, hw){ const P = ESL.plat, on = Math.hypot(hw.x - P.x,
   if (Math.hypot(hw.x - ESL.back.x, hw.z - ESL.back.z) < 1.4 && performance.now() > portalLock){ portalLock = performance.now() + 2500; ES.myEp = null; pub({ep:null}); fadeBlk.material.opacity = 1; fadeK = 0; fadeIn(.8); enterLobby(); setTimeout(() => esPlace(9.8, -13.3, -Math.PI/2), 60); return; }
   if (meIn && tEnd && Date.now() >= tEnd) esStartMatch(tEnd, reg.map(r => r.id)); }
 /* the shift: briefing, the door, the introduction, then the facility */
-function esStartMatch(t0, ids){ ES.myEp = null; esBriefBuild(); const R = esRand(t0); ES.match = {id:String(t0), t0:t0, ids:ids, seed:t0, step:'', R:R, dead:false};
+function esStartMatch(t0, ids){ ES.myEp = null; Object.assign(ESV, {hp:100, st:100, fd:100, inv:{food:0, aid:0}, picked:new Set(), mine:[], cyc:-1, night:false, hudK:''}); pub({ei:null, ed:null, d:null}); esBriefBuild(); const R = esRand(t0); ES.match = {id:String(t0), t0:t0, ids:ids, seed:t0, step:'', R:R, dead:false};
   zone = 'E' + t0; ES.where = 'brief'; ESL.blast.slab.position.y = 2.65; ESL.blast.open = 0; ESL.blastBox.min.y = 0; setBoxes(ES.boxes); esLight(0); esShadows(true);
   fadeBlk.material.opacity = 1; fadeK = 0; fadeIn(1.2); esPlace(-4 + R()*8, -9 - R()*4, Math.PI); pub({ep:null}); playS('slam', {vol:1.4}); say('Briefing room. The door opens in 30 seconds. Read the boards.', 5); }
 function esMatchTick(dt, t, hw){ const M = ES.match; if (!M) return; const el = Date.now() - M.t0, S = ESL;
@@ -6443,9 +6443,72 @@ function esMatchTick(dt, t, hw){ const M = ES.match; if (!M) return; const el = 
   if (M.step !== 'in'){ M.step = 'in'; esOv.visible = false; esLight(0); fadeBlk.material.opacity = 1; fadeK = 0; fadeIn(.9); esPlace(-3 + M.R()*6, -22 - M.R()*2, 0);
     S.blast.slab.position.y = 2.65; S.blastBox.min.y = 0; S.blastBox.max.y = 5.3; setBoxes(ES.boxes); playS('slam', {at:[0, 2, -18], vol:2.8, rate:.6}); playS('punch', {at:[0, 2, -18], vol:2.4, rate:.4}); noiseBurst(.9, .6, 120); [0, 1].forEach(i => pulse(i, 1, 500));
     esOv.visible = true; esOverlay(['DAY 01', 'YOUR SHIFT', 'HAS BEGUN'], ''); esOv.material.opacity = 1; setTimeout(() => { esOv.visible = false; }, 3500); M.tS = M.t0 + S.brief + 8000 + S.intro - 6000; ES.where = 'match'; say('The door is sealed behind you.', 3); } }
-function esLeave(){ ES.match = null; ES.where = ''; ES.myEp = null; esOv.visible = false; pub({ep:null}); fadeBlk.material.opacity = 1; fadeK = 0; fadeIn(.8); enterLobby(); }
+function esLeave(){ pub({ed:null, d:null, ei:null}); esHud.visible = false; ES.match = null; ES.where = ''; ES.myEp = null; esOv.visible = false; pub({ep:null}); fadeBlk.material.opacity = 1; fadeK = 0; fadeIn(.8); enterLobby(); }
 addEventListener('keydown', e => { if (e.code === 'KeyR' && state === 'es' && !e.repeat) esLeave(); });
-function esMainTick(dt, t, hw){ if (renderer.xr.isPresenting){ const by = gps.some(g => g && g.buttons && g.buttons[5] && g.buttons[5].pressed) && gps.filter(g => g && g.buttons && g.buttons[5] && g.buttons[5].pressed).length === 2; ES.outT = by ? (ES.outT || 0) + dt : 0; if (ES.outT > 2){ ES.outT = 0; esLeave(); return; } } if (ES.where === 'lobby') esLobbyTick(dt, t, hw); else if (ES.match) esMatchTick(dt, t, hw); }
+function esMainTick0(dt, t, hw){ if (renderer.xr.isPresenting){ const by = gps.some(g => g && g.buttons && g.buttons[5] && g.buttons[5].pressed) && gps.filter(g => g && g.buttons && g.buttons[5] && g.buttons[5].pressed).length === 2; ES.outT = by ? (ES.outT || 0) + dt : 0; if (ES.outT > 2){ ES.outT = 0; esLeave(); return; } } if (ES.where === 'lobby') esLobbyTick(dt, t, hw); else if (ES.match) esMatchTick(dt, t, hw); }
+function esMainTick(dt, t, hw){ esMainTick0(dt, t, hw); if (state === 'es' && ES.match){ esShiftTick(dt, t, hw); if (ES.where === 'spec') esSpecTick(dt); } else esHud.visible = false; }
+
+/* ======================= ENDLESS SHIFT: the shift itself. Day and night, health, stamina, hunger, food and first aid ======================= */
+const ESC = {day:300000, night:300000, restock:180000};
+const ESV = {hp:100, st:100, fd:100, inv:{food:0, aid:0}, lastY:0, fallV:0, picked:new Set(), dayN:0, night:false, k:0, hudK:'', drop:null};
+/* the HUD: a strip at the top of your view, the same in VR and on a screen */
+const esHudC = cv(1024, 128), esHudG = esHudC.getContext('2d'), esHudT = new THREE.CanvasTexture(esHudC);
+const esHud = new THREE.Mesh(new THREE.PlaneGeometry(.64, .08), new THREE.MeshBasicMaterial({map:esHudT, transparent:true, depthTest:false, depthWrite:false, fog:false})); esHud.position.set(0, .245, -.62); esHud.renderOrder = 1004; esHud.visible = false; camera.add(esHud);
+function esHudDraw(phase, left){ const g = esHudG, bar = (x, v, c, lab) => { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, 74, 200, 26); g.fillStyle = c; g.fillRect(x + 3, 77, Math.max(0, 194*v/100), 20); g.fillStyle = '#fff'; g.font = '600 18px "IBM Plex Mono", monospace'; g.fillText(lab, x + 8, 93); };
+  g.clearRect(0, 0, 1024, 128); g.fillStyle = 'rgba(8,10,12,.62)'; g.fillRect(140, 6, 744, 60); g.textAlign = 'center'; g.fillStyle = phase === 'NIGHT' ? '#ff5a3a' : '#ffd060'; g.font = '700 38px "IBM Plex Mono", monospace';
+  g.fillText('DAY ' + String(ESV.dayN).padStart(2, '0') + '   ' + phase + '   ' + Math.floor(left/60000) + ':' + String(Math.floor(left/1000)%60).padStart(2, '0'), 512, 50); g.textAlign = 'left';
+  bar(150, ESV.hp, '#d03030', 'HEALTH'); bar(410, ESV.st, '#30b0e0', 'STAMINA'); bar(670, ESV.fd, '#d0a020', 'HUNGER');
+  g.fillStyle = '#e8e8e8'; g.font = '600 18px "IBM Plex Mono", monospace'; g.fillText('FOOD x' + ESV.inv.food + '   FIRST AID x' + ESV.inv.aid, 150, 122); esHudT.needsUpdate = true; }
+/* where supplies turn up: in the food areas, restocked every few minutes */
+function esSupplySpots(){ if (ES.spots) return ES.spots; const S = []; const add = (x, y, z, k) => S.push({x:x, y:y, z:z, k:k});
+  for (let r=0;r<6;r++) for (let z=-37;z>-67;z-=3) [-1, 1].forEach(s => add(-2 + r*5 + s*.35, .65 + ((r + z)&1)*.45, z, 'food'));
+  for (let i=0;i<8;i++) add(19 + i, 1.16, -71, i % 2 ? 'aid' : 'food');
+  for (let i=0;i<6;i++) add(-44 + (i%3)*3, .78, -108 - (i/3|0)*.4, 'food'); for (let i=0;i<4;i++) add(-49.2, .5 + i*.4, -104.5, 'food');
+  for (let i=0;i<5;i++) add(-26 + i*1.3, .93, -133, 'aid'); for (let i=0;i<4;i++) add(-11.5, 1.25 + (i%2)*.4, -132.4 - (i/2|0)*.5, 'aid');
+  for (let i=0;i<6;i++) add(27.4, .6 + (i%3)*.5, -40 - i*4, 'food');
+  ES.spots = S; return S; }
+const ESI = {g:new THREE.Group(), m:new Map()}; ES.g.add(ESI.g);
+const esFoodG = new THREE.CylinderGeometry(.045, .045, .11, 12), esFoodM = [0xc83a2a, 0x2a6ab0, 0xd8b020, 0x3a9a4a].map(c => new THREE.MeshStandardMaterial({color:c, metalness:.5, roughness:.35}));
+const esAidG = new THREE.BoxGeometry(.24, .14, .18), esAidM = new THREE.MeshStandardMaterial({color:0xe8e8e4, roughness:.5}), esCrossM = new THREE.MeshBasicMaterial({color:0xd01818});
+function esItemMesh(k, i){ if (k === 'food'){ const m = new THREE.Mesh(esFoodG, esFoodM[i % 4]); const lid = new THREE.Mesh(new THREE.CylinderGeometry(.046, .046, .008, 12), new THREE.MeshStandardMaterial({color:0xb8bcc0, metalness:.8, roughness:.3})); lid.position.y = .058; m.add(lid); return m; }
+  const m = new THREE.Mesh(esAidG, esAidM); [[.1, .03], [.03, .1]].forEach(q => { const c = new THREE.Mesh(new THREE.PlaneGeometry(q[0], q[1]), esCrossM); c.position.set(0, 0, .091); m.add(c); }); return m; }
+/* which spots are stocked this restock: the same on every screen, from the match seed */
+function esStock(cyc){ const R = esRand(ES.match.seed + cyc*7919), sp = esSupplySpots(), out = []; sp.forEach((s, i) => { if (R() < (s.k === 'aid' ? .55 : .45)) out.push(i); }); return out; }
+function esItemsTick(dt, hw){ const M = ES.match, el = Date.now() - M.tS, cyc = Math.max(0, Math.floor(el/ESC.restock)), sp = esSupplySpots();
+  if (ESV.cyc !== cyc){ ESV.cyc = cyc; ESI.m.forEach(m => ESI.g.remove(m)); ESI.m.clear(); esStock(cyc).forEach(i => { const s = sp[i], m = esItemMesh(s.k, i); m.position.set(s.x, s.y + (s.k === 'food' ? .055 : .07), s.z); m.rotation.y = i; ESI.g.add(m); ESI.m.set(cyc + ':' + i, m); }); if (cyc > 0) say('Restock: fresh supplies in the grocery, the pharmacy, the break room and first aid.', 4); }
+  /* picked by anyone: gone for everyone */
+  zonePeers().forEach(p => { const a = p.presence && p.presence.ei; if (Array.isArray(a)) a.forEach(k => { if (!ESV.picked.has(k)) ESV.picked.add(k); }); });
+  ESI.m.forEach((m, k) => { if (ESV.picked.has(k)){ ESI.g.remove(m); ESI.m.delete(k); return; } m.rotation.y += dt*.6;
+    const hs = [hw]; if (renderer.xr.isPresenting) hands.forEach(h => { if (h.has) hs.push(h.vis); }); const near = hs.some((h, j) => j === 0 ? Math.hypot(h.x - m.position.x, h.z - m.position.z) < .9 && h.y - m.position.y < 2.2 : h.distanceTo(m.position) < .22);
+    if (near){ const kind = esSupplySpots()[+k.split(':')[1]].k; ESV.picked.add(k); ESI.g.remove(m); ESI.m.delete(k); ESV.inv[kind]++; playS('cloth', {vol:1}); beep(kind === 'aid' ? 900 : 700, .08, 'sine', .08); say(kind === 'aid' ? 'Picked up a first aid kit.' : 'Picked up food.', 1.6);
+      ESV.mine = (ESV.mine || []).concat(k).slice(-120); pub({ei:ESV.mine}); } }); }
+function esUse(kind){ if (!ESV.inv[kind]) return deny(kind === 'aid' ? 'No first aid kits.' : 'No food.'); ESV.inv[kind]--; if (kind === 'food'){ ESV.fd = Math.min(100, ESV.fd + 40); playS('squish', {vol:.5, rate:1.6}); say('You ate.', 1.5); } else { ESV.hp = Math.min(100, ESV.hp + 50); playS('cloth', {vol:1}); say('You patched yourself up.', 1.5); } }
+addEventListener('keydown', e => { if (state !== 'es' || ES.where !== 'match' || e.repeat) return; if (e.code === 'KeyF') esUse('food'); if (e.code === 'KeyT') esUse('aid'); });
+/* the body: stamina for running, hunger over time, damage from falls and starving */
+function esBodyTick(dt, hw){ const sp = ESV.lp ? Math.hypot(hw.x - ESV.lp.x, hw.z - ESV.lp.z)/Math.max(dt, 1e-3) : 0; ESV.lp = hw.clone();
+  if (sp > 4.6 && sp < 30){ ESV.st = Math.max(0, ESV.st - dt*16); ESV.stT = 1.2; } else { ESV.stT = (ESV.stT || 0) - dt; if (ESV.stT <= 0) ESV.st = Math.min(100, ESV.st + dt*(sp < .5 ? 18 : 10)); }
+  if (ESV.st <= 0){ vel.x *= .82; vel.z *= .82; ESV.tired = true; } if (ESV.tired && ESV.st > 25) ESV.tired = false;
+  ESV.fd = Math.max(0, ESV.fd - dt*100/1500); if (ESV.fd <= 0) esHurt(dt*1.2, 'You starved.');
+  if (ESV.fd < 35 && ESV.inv.food){ esUse('food'); } if (ESV.hp < 45 && ESV.inv.aid) esUse('aid');
+  const vy = vel.y; if (ESV.vy0 < -9.5 && vy > -1) esHurt((-ESV.vy0 - 9.5)*12, 'The fall killed you.'); ESV.vy0 = vy; }
+function esHurt(n, why){ if (ES.match.dead) return; ESV.hp -= n; if (n > 3){ flash.material.color.setHex(0x8a0000); flash.material.opacity = Math.min(.8, n/40); [0, 1].forEach(i => pulse(i, Math.min(1, n/30), 120)); }
+  if (ESV.hp <= 0){ ESV.hp = 0; esEliminate(why); } }
+/* day and night: the same clock for everyone in the shift */
+function esCycleTick(dt, t){ const M = ES.match, el = Math.max(0, Date.now() - M.tS), P = ESC.day + ESC.night, inC = el % P, night = inC >= ESC.day, left = night ? P - inC : ESC.day - inC; ESV.dayN = Math.floor(el/P) + 1;
+  if (night !== ESV.night){ ESV.night = night; ESV.t0 = performance.now(); if (night){ playS('alarm', {vol:1.4}) || beep(520, .8, 'square', .1); setTimeout(paChime, 600); esOv.visible = true; esOverlay(['', 'NIGHT SHIFT', 'HAS BEGUN'], '"Night shift has begun. Remain at your station."'); setTimeout(() => { esOv.visible = false; }, 4500); setTimeout(() => playS('poweroff', {vol:1.6}), 2600); }
+    else { paChime(); esOv.visible = true; esOverlay(['DAY ' + String(ESV.dayN).padStart(2, '0'), 'SHIFT', 'CONTINUES'], '"Day shift. Lighting restored."'); setTimeout(() => { esOv.visible = false; }, 3500); playS('powerup', {vol:1.4}); } }
+  /* the change: lights stutter, then go (or come back) */
+  const tr = Math.min(1, (performance.now() - (ESV.t0 || 0))/3200); let k = night ? tr : 1 - tr; if (tr < 1 && Math.random() < .35) k = Math.random() < .5 ? 0 : 1; if (Math.abs(k - ES.night) > .01) esLight(k);
+  lampOn = ES.night > .4; esOv.material.opacity = esOv.visible ? 1 : 0;
+  const key = ESV.dayN + (night ? 'N' : 'D') + Math.floor(left/1000) + '|' + Math.round(ESV.hp) + '|' + Math.round(ESV.st/4) + '|' + Math.round(ESV.fd) + '|' + ESV.inv.food + ESV.inv.aid; if (key !== ESV.hudK){ ESV.hudK = key; esHudDraw(night ? 'NIGHT' : 'DAY', left); } }
+function esEliminate(why){ const M = ES.match; if (!M || M.dead) return; M.dead = true; deathCut(1.3); say(why || 'You were eliminated.', 4); pub({ed:1, d:1}); setTimeout(() => esSpectateStart(), 1400); }
+function esSpectateStart(){ ES.where = 'spec'; ES.specI = 0; say('ELIMINATED. You are spectating. Press the trigger or click to switch players.', 5); }
+function esShiftTick(dt, t, hw){ if (ES.where !== 'match' && ES.where !== 'spec') { esHud.visible = false; return; } esHud.visible = true; esCycleTick(dt, t); if (ES.where === 'match'){ esItemsTick(dt, hw); esBodyTick(dt, hw); } }
+/* spectating: you ride behind a survivor; click or pull the trigger to switch */
+function esSpecTick(dt){ const S = zonePeers().filter(p => p.presence && !p.presence.d && Array.isArray(p.presence.p)); if (!S.length){ ES.specName = ''; return; } const p = S[ES.specI % S.length], q = p.presence.p, r = +p.presence.r || 0; ES.specName = String(p.presence.n || 'SURVIVOR');
+  const want = V(q[0] + Math.sin(r)*2.4, q[1] + .5, q[2] + Math.cos(r)*2.4), hw = headW(); rig.position.add(want.sub(hw).multiplyScalar(Math.min(1, dt*4))); vel.set(0, 0, 0); if (!renderer.xr.isPresenting){ yaw += (((r - yaw + Math.PI*3) % (Math.PI*2)) - Math.PI)*Math.min(1, dt*3); camera.rotation.set(-.2, yaw, 0); }
+  const tr = gps.some(g => g && g.buttons && g.buttons[0] && g.buttons[0].pressed); if (tr && !ES.specTr) ES.specI++; ES.specTr = tr; }
+addEventListener('pointerdown', () => { if (state === 'es' && ES.where === 'spec') ES.specI++; });
 
 /* ---------- going in and out, light for day and night ---------- */
 ES.sun = new THREE.HemisphereLight(0xf4f2ec, 0x8a857a, .95); ES.dir = new THREE.DirectionalLight(0xfff6e8, .35); ES.dir.position.set(.3, 1, .2); ES.g.add(ES.sun, ES.dir);
