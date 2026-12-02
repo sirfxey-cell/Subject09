@@ -6051,10 +6051,10 @@ function esPoolTex(){ const t = mkTex(128, 128, (g, w, h) => { const gr = g.crea
 function esPool(x, z, r){ (ES.fix = ES.fix || []).push([x, z, r]); }
 function esMats(){ if (ES.M) return ES.M; const T = esTextures(), m = o => { const x = new THREE.MeshStandardMaterial(Object.assign({vertexColors:true}, o)); x.userData.keep = true; return x; };
   ES.M = {conc:m({map:T.conc, roughness:.92}), block:m({map:T.block, roughness:.9}), wfloor:m({map:T.wfloor, roughness:.42, metalness:.05}), tile:m({map:T.tile, roughness:.35}), wood:m({map:T.wood, roughness:.7}), fabric:m({map:T.fabric, roughness:.95}),
-    card:m({map:T.card, roughness:.9}), metal:m({map:T.metal, roughness:.45, metalness:.6}), roof:m({map:T.metal, roughness:.7, metalness:.3, emissive:0x2a2c30}), paint:m({roughness:.6}), ceil:m({map:T.ceil, roughness:.95, emissive:0x3a3a36}), spill:m({roughness:.04, metalness:.15, transparent:true, opacity:.88, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1}), plaster:m({map:T.plaster, roughness:.85}), pool:new THREE.MeshBasicMaterial({map:esPoolTex(), vertexColors:true, transparent:true, opacity:.55, blending:THREE.AdditiveBlending, depthWrite:false, fog:true}), gravel:m({map:T.gravel, roughness:1}), leaf:m({map:T.leaf, roughness:.85, side:THREE.DoubleSide}),
+    card:m({map:T.card, roughness:.9}), metal:m({map:T.metal, roughness:.45, metalness:.6}), lfloor:m({map:T.wfloor, roughness:.42, metalness:.05}), roof:m({map:T.metal, roughness:.7, metalness:.3, emissive:0x2a2c30}), paint:m({roughness:.6}), ceil:m({map:T.ceil, roughness:.95, emissive:0x3a3a36}), spill:m({roughness:.04, metalness:.15, transparent:true, opacity:.88, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1}), plaster:m({map:T.plaster, roughness:.85}), pool:new THREE.MeshBasicMaterial({map:esPoolTex(), vertexColors:true, transparent:true, opacity:.55, blending:THREE.AdditiveBlending, depthWrite:false, fog:true}), gravel:m({map:T.gravel, roughness:1}), leaf:m({map:T.leaf, roughness:.85, side:THREE.DoubleSide}),
     glow:new THREE.MeshBasicMaterial({vertexColors:true, fog:true}), eglow:new THREE.MeshBasicMaterial({vertexColors:true, fog:false, color:0x331010}), glass:new THREE.MeshStandardMaterial({color:0xb8d0d8, transparent:true, opacity:.22, roughness:.05, metalness:.2, depthWrite:false, side:THREE.DoubleSide})};
   /* tiling in metres for each material */
-  ES.tile = {conc:4, block:3.2, wfloor:6, tile:2.4, wood:1.2, fabric:.6, card:.9, metal:1.5, paint:1, ceil:2.4, gravel:3, leaf:1.5, glow:1, eglow:1, glass:1, plaster:3, pool:1, spill:1, roof:2};
+  ES.tile = {conc:4, block:3.2, wfloor:6, tile:2.4, wood:1.2, fabric:.6, card:.9, metal:1.5, paint:1, ceil:2.4, gravel:3, leaf:1.5, glow:1, eglow:1, glass:1, plaster:3, pool:1, spill:1, roof:2, lfloor:6};
   [['conc', .008], ['block', .006], ['wfloor', .004], ['wood', .006], ['card', .005], ['plaster', .003], ['tile', .003], ['gravel', .015]].forEach(q => { ES.M[q[0]].bumpMap = ES.M[q[0]].map; ES.M[q[0]].bumpScale = q[1]; });
   return ES.M; }
 /* ---------- the builder: boxes and cylinders merged per area and material ---------- */
@@ -6260,6 +6260,14 @@ function esBuild(){ if (ES.built) return; ES.built = true; const M = esMats(), R
   /* emergency lights every 18 m along the walls, red at night */
   for (let x=-90;x<=90;x+=18){ ES.emerg.push(V(x, 3.6, -1)); ES.emerg.push(V(x, 3.6, -175)); } for (let z=-12;z>=-170;z-=18){ ES.emerg.push(V(-95, 3.6, z)); ES.emerg.push(V(95, 3.6, z)); }
   ES.emerg.forEach(p => eb('eglow', p.x - .25, p.y, p.z - .25, p.x + .25, p.y + .15, p.z + .25, 0xff2a18, false, true));
+  /* the briefing room: seats facing the screen, a podium, lockers, wall panels, pipes, floor markings */
+  for (let r=0;r<4;r++) for (let i=0;i<8;i++){ const x = -5.6 + i*1.6, z = -7 - r*1.7; esF('chair', x, z, 2); }
+  eb('wood', -1.2, 0, -3.6, 1.2, 1.15, -4.4, 0x3a3e44, true); eb('metal', -1.25, 1.15, -3.55, 1.25, 1.2, -4.45, 0x6a7078);
+  for (let i=0;i<9;i++){ eb('metal', -13.95, 0, -14.4 + i*.62, -13.45, 1.9, -14.95 + i*.62, i % 2 ? 0x5a6a7a : 0x4a5a6a, true); eb('paint', -13.44, 1.5, -14.5 + i*.62, -13.43, 1.6, -14.85 + i*.62, 0x222222); }
+  for (let x=-13;x<=12;x+=2.5) eb('fabric', x, 1, -2.02, x + 2.3, 5, -2.08, 0x3a4048); for (let z=-3;z>=-17;z-=2.5) [[-13.85, -13.95], [13.85, 13.95]].forEach(q => eb('fabric', q[0], .8, z, q[1], 1.6, z - 2.3, 0x3a4048));
+  eb('paint', -14, 5.6, -2.5, 14, 5.75, -2.65, 0x8a2020); eb('metal', -14, 5.35, -2.8, 14, 5.5, -2.95, 0x9a9ea2); eb('metal', -14, 5.4, -17.4, 14, 5.6, -17.6, 0x6a7078);
+  [-5.8, 5.8].forEach(x => eb('paint', x - .06, .006, -2.5, x + .06, .012, -17.6, 0xe0b818, false, true)); for (let i=0;i<10;i++) eb('paint', -4.5 + i*.9, .006, -16.6, -4.05 + i*.9, .012, -17.6, i % 2 ? 0x111111 : 0xe0b818, false, true);
+  for (let z=-5;z>=-15;z-=5) [-12.5, 12.5].forEach(x => { eb('glow', x - .3, 5.95, z - .6, x + .3, 5.99, z + .6, 0xf4f6f0); esPool(x, z, 3); });
   esDetail(R); esFlush(); esBake(); }
 /* ---------- detail: structure, an abandoned store's mess, dressed rooms ---------- */
 function esDetail(R){ const pick = a => a[(R()*a.length)|0], goods = [0xc03030, 0x2a6ab0, 0xe0c030, 0x30a050, 0xe8e8e0, 0xd07020, 0x7a3aa0];
@@ -6296,22 +6304,148 @@ function esDetail(R){ const pick = a => a[(R()*a.length)|0], goods = [0xc03030, 
 function esSpill(x, z, r, col, a){ const C = esChunk(x, z, 'spill'), b = C.p.length/3, n = 9; _ec.set(col); C.p.push(x, .007, z); C.n.push(0, 1, 0); C.u.push(.5, .5); C.c.push(_ec.r, _ec.g, _ec.b);
   for (let i=0;i<=n;i++){ const t = i/n*6.283, rr = r*(.6 + Math.random()*.5); C.p.push(x + Math.cos(t)*rr, .007, z + Math.sin(t)*rr); C.n.push(0, 1, 0); C.u.push(.5 + Math.cos(t)*.5, .5 + Math.sin(t)*.5); C.c.push(_ec.r, _ec.g, _ec.b); if (i) C.i.push(b, b + i + 1, b + i); } }
 /* ---------- baked light on the floor: soft contact shadows under everything, light pools from the fixtures ---------- */
-function esBake(){ const W = 2048, Hh = 2048, X0 = -96, Z0 = -176, SX = W/192, SZ = Hh/176, px = x => (x - X0)*SX, pz = z => (z - Z0)*SZ;
+function esBake(X0, Z0, WM, HM, mats, fix, tag){ X0 = X0 === undefined ? -96 : X0; Z0 = Z0 === undefined ? -176 : Z0; WM = WM || 192; HM = HM || 176; mats = mats || ['tile', 'wfloor', 'gravel', 'spill']; fix = fix || ES.fix || []; tag = tag || 'eslm'; const W = 2048, Hh = 2048, SX = W/WM, SZ = Hh/HM, px = x => (x - X0)*SX, pz = z => (z - Z0)*SZ;
   const sh = document.createElement('canvas'); sh.width = W; sh.height = Hh; const g = sh.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, Hh);
   const tall = document.createElement('canvas'); tall.width = W; tall.height = Hh; const t = tall.getContext('2d'); t.fillStyle = '#fff'; t.fillRect(0, 0, W, Hh);
-  ES.boxes.forEach(b => { if (b.min.y > .6) return; const h = b.max.y - b.min.y, x0 = px(b.min.x), x1 = px(b.max.x), z0 = pz(b.min.z), z1 = pz(b.max.z);
+  ES.boxes.forEach(b => { if (b.min.y > .6 || b.max.x < X0 || b.min.x > X0 + WM || b.max.z < Z0 || b.min.z > Z0 + HM) return; const h = b.max.y - b.min.y, x0 = px(b.min.x), x1 = px(b.max.x), z0 = pz(b.min.z), z1 = pz(b.max.z);
     g.fillStyle = 'rgba(0,0,0,' + Math.min(.75, .35 + h*.1) + ')'; g.fillRect(x0 - 1, z0 - 1, x1 - x0 + 2, z1 - z0 + 2); if (h > 1.6){ t.fillStyle = 'rgba(0,0,0,' + Math.min(.5, h*.05) + ')'; t.fillRect(x0 - 6, z0 - 6, x1 - x0 + 12, z1 - z0 + 12); } });
   const c = document.createElement('canvas'); c.width = W; c.height = Hh; const o = c.getContext('2d');
   o.fillStyle = '#fff'; o.fillRect(0, 0, W, Hh); o.globalCompositeOperation = 'multiply'; o.filter = 'blur(26px)'; o.drawImage(tall, 0, 0); o.filter = 'blur(5px)'; o.drawImage(sh, 0, 0); o.filter = 'blur(1.5px)'; o.drawImage(sh, 0, 0); o.filter = 'none';
   /* green channel: where the overhead lights fall (only lit in the daytime) */
   const L = document.createElement('canvas'); L.width = W; L.height = Hh; const l = L.getContext('2d'); l.fillStyle = '#000'; l.fillRect(0, 0, W, Hh); l.globalCompositeOperation = 'lighter';
-  (ES.fix || []).forEach(f => { const r = f[2]*SX, gr = l.createRadialGradient(px(f[0]), pz(f[1]), 0, px(f[0]), pz(f[1]), r); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); l.fillStyle = gr; l.fillRect(px(f[0]) - r, pz(f[1]) - r, r*2, r*2); });
+  fix.forEach(f => { const r = f[2]*SX, gr = l.createRadialGradient(px(f[0]), pz(f[1]), 0, px(f[0]), pz(f[1]), r); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); l.fillStyle = gr; l.fillRect(px(f[0]) - r, pz(f[1]) - r, r*2, r*2); });
   const A = o.getImageData(0, 0, W, Hh), B = l.getImageData(0, 0, W, Hh); for (let i=0;i<A.data.length;i+=4){ A.data[i + 1] = B.data[i]; A.data[i + 2] = 0; } o.globalCompositeOperation = 'source-over'; o.putImageData(A, 0, 0);
-  const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.minFilter = THREE.LinearFilter; ES.lm = tex; ES.lmK = {value:1};
-  ['tile', 'wfloor', 'gravel', 'spill'].forEach(k => { const m = ES.M[k]; m.onBeforeCompile = s => { s.uniforms.esLM = {value:tex}; s.uniforms.esDay = ES.lmK;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLmUv;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvec4 wpL = modelMatrix*vec4(transformed, 1.0); vLmUv = vec2((wpL.x + 96.0)/192.0, (wpL.z + 176.0)/176.0);');
+  const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.minFilter = THREE.LinearFilter; ES.lm = tex; ES.lmK = ES.lmK || {value:1}; const lmO = {value:new THREE.Vector4(X0, Z0, WM, HM)};
+  mats.forEach(k => { const m = ES.M[k]; m.onBeforeCompile = s => { s.uniforms.esLM = {value:tex}; s.uniforms.esDay = ES.lmK; s.uniforms.esLmO = lmO;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLmUv; uniform vec4 esLmO;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvec4 wpL = modelMatrix*vec4(transformed, 1.0); vLmUv = vec2((wpL.x - esLmO.x)/esLmO.z, (wpL.z - esLmO.y)/esLmO.w);');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D esLM; uniform float esDay; varying vec2 vLmUv;').replace('#include <color_fragment>', '#include <color_fragment>\nvec4 lmS = texture2D(esLM, vLmUv); diffuseColor.rgb *= lmS.r*(1.0 + lmS.g*esDay*.9);'); };
-    m.customProgramCacheKey = () => 'eslm' + k; m.needsUpdate = true; }); }
+    m.customProgramCacheKey = () => tag + k; m.needsUpdate = true; }); }
+
+/* ======================= ENDLESS SHIFT: getting in. The door in the main lobby, the entrance hall, the platform, the briefing room, the blast door ======================= */
+const ESL = {z:300, plat:V(0, 0, 270), cap:20, count:40000, brief:30000, intro:18000};
+ESL.door = V(11.5, 1.3, -13.3);
+/* the door in the main lobby's right wall */
+(function(){ const d = new THREE.Group(); d.position.set(11.62, 0, -13.3); d.rotation.y = -Math.PI/2; LG.add(d);
+  const pan = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.2, .08), new THREE.MeshStandardMaterial({color:0x3a3d40, roughness:.4, metalness:.7, map:TX.metal})); pan.position.y = 1.6; d.add(pan);
+  [[0, 3.25, 2.5, .14], [-1.18, 1.6, .14, 3.3], [1.18, 1.6, .14, 3.3]].forEach(q => { const b = new THREE.Mesh(new THREE.BoxGeometry(q[2], q[3], .12), LM.haz); b.position.set(q[0], q[1], .03); d.add(b); });
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.1, .42), new THREE.MeshBasicMaterial({map:labelTex('ENDLESS SHIFT', '#ffb020', 1024, 200, 120), transparent:true, fog:false})); sg.position.set(0, 2.55, .06); d.add(sg);
+  const sub = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .22), new THREE.MeshBasicMaterial({map:labelTex('SURVIVAL  /  UP TO 20 PLAYERS', '#d8d8d8', 1024, 120, 60), transparent:true, fog:false})); sub.position.set(0, 2.15, .06); d.add(sub); })();
+/* ---------- the entrance hall: concrete, machinery, and a door the size of a building ---------- */
+function eslBuild(){ if (ESL.built) return; ESL.built = true; esBuild(); const Z = ESL.z, R = esRand(4242);
+  eb('lfloor', -24, -.1, Z + 12, 24, 0, Z - 46, 0xb8b8b8); eb('conc', -24.4, 0, Z + 12, -24, 16, Z - 46, 0xb8b4ac, true); eb('conc', 24, 0, Z + 12, 24.4, 16, Z - 46, 0xb8b4ac, true); eb('conc', -24, 0, Z + 12.4, 24, 16, Z + 12, 0xb8b4ac, true); eb('conc', -24, 0, Z - 46, 24, 16, Z - 46.4, 0x9a968e, true);
+  eb('roof', -24, 16, Z + 12, 24, 16.3, Z - 46, 0x8a9098); for (let z=Z + 8;z>Z - 46;z-=8){ eb('metal', -24, 14.6, z - .2, 24, 15.2, z + .2, 0x4a4e54); ecyl('glow', -10, 13.8, z, .45, .14, 14, 0xf6f2e4); ecyl('glow', 10, 13.8, z, .45, .14, 14, 0xf6f2e4); esPool(-10, z, 6); esPool(10, z, 6); }
+  for (let z=Z + 6;z>Z - 44;z-=10) [-23.6, 23.6].forEach(x => { eb('metal', x - .4, 0, z - .4, x + .4, 16, z + .4, 0x5a6068, true); eb('paint', x - .45, 0, z - .45, x + .45, 1.6, z + .45, 0xe0b818); });
+  /* the giant door: steel leaves, ribs, hazard frame, pistons */
+  const DZ = Z - 45.9; eb('metal', -14, 0, DZ, 14, 13, DZ + .6, 0x5a5f66, true); for (let y=.8;y<13;y+=1.6) eb('metal', -14, y, DZ + .6, 14, y + .35, DZ + .85, 0x6a7078); eb('metal', -.15, 0, DZ + .6, .15, 13, DZ + .9, 0x2a2a2a);
+  for (let x=-13;x<=13;x+=3.25) eb('metal', x - .2, 0, DZ + .6, x + .2, 13, DZ + .8, 0x4a4f56);
+  eb('paint', -15.2, 0, DZ - .1, -14, 14.2, DZ + 1, 0xe0b818, true); eb('paint', 14, 0, DZ - .1, 15.2, 14.2, DZ + 1, 0xe0b818, true); eb('paint', -15.2, 13, DZ - .1, 15.2, 14.2, DZ + 1, 0xe0b818);
+  for (let i=0;i<14;i++) eb('paint', -15.21, i, DZ + 1.01, -14, i + .5, DZ + 1.02, 0x111111); for (let i=0;i<14;i++) eb('paint', 14, i, DZ + 1.01, 15.21, i + .5, DZ + 1.02, 0x111111);
+  [-1, 1].forEach(s => { ecyl('metal', s*17.5, 0, DZ + 1.6, .55, 12, 14, 0x3a3e44, true); ecyl('metal', s*17.5, 12, DZ + 1.6, .32, 2.5, 12, 0xc8ccd0); eb('paint', s*17.5 - .7, 0, DZ + .9, s*17.5 + .7, 1.2, DZ + 2.3, 0xe0b818, true); });
+  ES.lbBeacons = [-16.5, 16.5].map(x => { const m = new THREE.Mesh(new THREE.SphereGeometry(.35, 14, 10), new THREE.MeshBasicMaterial({color:0x552200, fog:false})); m.position.set(x, 14.6, DZ + 1.2); ES.g.add(m); return m; });
+  esSign('ENDLESS SHIFT', 0, 14.9, DZ + 1.05, 0, 12, 0x101010, '#ffb020');
+  /* machinery and security along the walls */
+  for (let i=0;i<4;i++){ const z = Z - 4 - i*9; eb('metal', -23.9, 0, z, -21.5, 3.2, z - 3.6, 0x4a5258, true); eb('metal', -21.5, 2.6, z - .4, -21.4, 3, z - 3.2, 0x2a2e32); ecyl('metal', -22.7, 3.2, z - 1.8, .5, 1.6, 12, 0x5a6268);
+    eb('paint', 21.8, 0, z, 23.9, 2.2, z - 1.4, 0x2a2e32, true); eb('glow', 21.79, 1.2, z - .2, 21.78, 1.9, z - 1.2, 0x2a5a3a); }
+  eb('wood', 14, 0, Z + 2, 20, 1.1, Z - 1, 0x3a3e44, true); eb('glow', 14.2, 1.1, Z + 1.8, 19.8, 1.12, Z - .8, 0x1a3a4a); esSign('SECURITY CHECKPOINT', 17, 3.6, Z - 1.2, 0, 5, 0x2a2a2a, '#e8e8e8');
+  [['AUTHORIZED PERSONNEL ONLY', -12, 6, Z + 11.9, Math.PI], ['NIGHT SHIFT: DO NOT ENTER AFTER LIGHTS OUT', 0, 9, Z + 11.9, Math.PI], ['REMAIN ON THE PLATFORM', 0, 5.2, Z - 20, 0]].forEach(q => esSign(q[0], q[1], q[2], q[3], q[4], q[0].length*.32, 0x8a1010, '#ffffff'));
+  /* the platform */
+  const P = ESL.plat; ecyl('metal', P.x, 0, P.z, 5.4, .18, 48, 0x4a4e54, false); ecyl('lfloor', P.x, .18, P.z, 5.1, .02, 48, 0x8a8e94);
+  for (let i=0;i<24;i++){ const a = i/24*6.283; eb('paint', P.x + Math.cos(a)*5.25 - .12, .19, P.z + Math.sin(a)*5.25 - .12, P.x + Math.cos(a)*5.25 + .12, .21, P.z + Math.sin(a)*5.25 + .12, 0x111111); }
+  ESL.ring = new THREE.Mesh(new THREE.TorusGeometry(5.3, .07, 8, 96), new THREE.MeshBasicMaterial({color:0x30ff70, fog:false})); ESL.ring.rotation.x = Math.PI/2; ESL.ring.position.set(P.x, .2, P.z); ES.g.add(ESL.ring);
+  ESL.beam = new THREE.Mesh(new THREE.CylinderGeometry(5.3, 5.3, 6, 64, 1, true), new THREE.MeshBasicMaterial({color:0x30ff70, transparent:true, opacity:.05, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide, fog:false})); ESL.beam.position.set(P.x, 3.2, P.z); ES.g.add(ESL.beam);
+  const pc = cv(1024, 512); ESL.disp = {c:pc, g:pc.getContext('2d'), t:new THREE.CanvasTexture(pc), k:''}; eb('metal', P.x - .2, 0, P.z - 6.4, P.x + .2, 3.4, P.z - 6.6, 0x2a2e32, true);
+  const dm = new THREE.Mesh(new THREE.PlaneGeometry(4, 2), new THREE.MeshBasicMaterial({map:ESL.disp.t, fog:false})); dm.position.set(P.x, 4.1, P.z - 6.45); ES.g.add(dm); const fr = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.2, .12), new THREE.MeshStandardMaterial({color:0x1a1c1e, metalness:.6, roughness:.4})); fr.position.set(P.x, 4.1, P.z - 6.53); ES.g.add(fr);
+  /* the way back */
+  ESL.back = V(0, 1.3, Z + 11.6); eb('metal', -1.4, 0, Z + 11.95, 1.4, 3, Z + 11.7, 0x3a3d40); esSign('MAIN LOBBY', 0, 3.4, Z + 11.6, Math.PI, 2.6, 0x0a3a7a, '#ffffff');
+  /* the checkpoint: a row of turnstiles, a detector arch, a glass booth */
+  for (let i=0;i<7;i++){ const x = -9 + i*3; if (i === 3) continue; eb('metal', x - .15, 0, Z - 6, x + .15, 1.05, Z - 7.2, 0x8a9096, true); eb('paint', x - .16, 1.05, Z - 6, x + .16, 1.1, Z - 7.2, 0x1a1a1a); ecyl('metal', x + .6, .9, Z - 6.6, .04, .05, 6, 0xb0b4b8); eb('metal', x + .15, .92, Z - 6.58, x + 1.2, .96, Z - 6.62, 0xc8ccd0); eb('glow', x - .05, 1.1, Z - 6.2, x + .05, 1.12, Z - 6.4, i % 2 ? 0x30ff70 : 0xff3020); }
+  eb('paint', -1.3, 0, Z - 6.4, -1.05, 2.5, Z - 7, 0xd8d8d8, true); eb('paint', 1.05, 0, Z - 6.4, 1.3, 2.5, Z - 7, 0xd8d8d8, true); eb('paint', -1.3, 2.5, Z - 6.4, 1.3, 2.8, Z - 7, 0xd8d8d8); eb('glow', -.9, 2.55, Z - 6.39, .9, 2.65, Z - 6.38, 0x30ff70);
+  eb('glass', 12, 0, Z - 5, 18, 3, Z - 5.1); eb('glass', 18, 0, Z - 5, 18.1, 3, Z - 10); eb('metal', 12, 3, Z - 5, 18.2, 3.2, Z - 10.2, 0x3a3e44); eb('wood', 12.5, 0, Z - 9.4, 17.5, 1, Z - 10, 0x3a3e44, true); eb('glow', 13, 1.05, Z - 9.5, 15, 1.5, Z - 9.55, 0x1a4a5a); eb('glow', 15.4, 1.05, Z - 9.5, 17.2, 1.5, Z - 9.55, 0x1a4a5a);
+  /* freight waiting to go in: crates, a wrapped pallet, a forklift */
+  [[-18, Z - 14], [-16.6, Z - 14], [-18, Z - 15.5], [-18, Z - 14, 1.1]].forEach(q => eb('wood', q[0] - .6, q[2] || 0, q[1] - .6, q[0] + .6, (q[2] || 0) + 1.1, q[1] + .6, 0x9a7a52, true));
+  esF('pallet', 18, Z - 20, 0); eb('card', 17.4, .14, Z - 20.5, 18.6, 1.6, Z - 19.5, 0xffffff, true); eb('paint', 15, 0, Z - 26, 16.4, 1.3, Z - 28.6, 0xe0b010, true); eb('paint', 15.1, 1.3, Z - 26.2, 16.3, 2.4, Z - 27.4, 0xe0b010); eb('metal', 14.8, 0, Z - 28.6, 15, 3.2, Z - 29.6, 0x2a2a2a); eb('metal', 15.8, 0, Z - 28.6, 16, 3.2, Z - 29.6, 0x2a2a2a);
+  /* floor markings: walkway lines to the platform, hazard border round the door */
+  [-3, 3].forEach(x => eb('paint', x - .08, .006, Z + 10, x + .08, .012, Z - 24, 0xe0b818, false, true)); for (let i=0;i<30;i++) eb('paint', -15 + i, .006, Z - 43, -14.5 + i, .012, Z - 44.5, i % 2 ? 0x111111 : 0xe0b818, false, true);
+  for (let i=0;i<14;i++) eb('paint', -2.4 + (i % 2)*2.4, .006, Z + 8 - i*2.3, -.6 + (i % 2)*2.4, .012, Z + 7.2 - i*2.3, 0xe8e8e8, false, true);
+  /* cable trays, vents and wall panels */
+  [-20, 20].forEach(x => { eb('metal', x - .3, 11, Z + 12, x + .3, 11.1, Z - 46, 0x8a8a8a); for (let z=Z + 11;z>Z - 46;z-=1) eb('metal', x - .31, 11, z, x + .31, 11.2, z - .05, 0x7a7a7a); });
+  for (let z=Z + 8;z>Z - 40;z-=12) [-23.95, 23.95].forEach(x => { eb('metal', x - .05, 8, z, x + .05, 9.6, z - 3, 0x5a6068); for (let k=0;k<8;k++) eb('paint', x - .06, 8.1 + k*.18, z - .1, x + .06, 8.16 + k*.18, z - 2.9, 0x2a2e32); });
+  for (let z=Z + 10;z>Z - 44;z-=4) [-23.9, 23.9].forEach(x => eb('paint', x - .04, 0, z, x + .04, 1.2, z - 3.8, 0x6a6e72));
+  esFlush(); esBake(-24, Z - 46, 48, 58, ['lfloor'], ES.fix, 'eslb');
+  /* shafts of light down onto the great door */
+  [-9, 0, 9].forEach(x => { const c = new THREE.Mesh(new THREE.ConeGeometry(4.5, 14, 24, 1, true), new THREE.MeshBasicMaterial({color:0xffe8c0, transparent:true, opacity:.05, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide, fog:false})); c.position.set(x, 8, Z - 41); ES.g.add(c); }); }
+ESL.platH = (x, z) => Math.hypot(x - ESL.plat.x, z - ESL.plat.z) < 5.4 ? .2 : 0;
+const _esTerrain0 = esTerrain; esTerrain = (x, z) => z > 150 ? ESL.platH(x, z) : _esTerrain0(x, z);
+/* ---------- the briefing room: one room for everyone in the match, boards on every wall ---------- */
+function esBoard(lines, w, h, x, y, z, ry, title, col){ const c = cv(1024, Math.round(1024*h/w)), g = c.getContext('2d'); g.fillStyle = '#0c1014'; g.fillRect(0, 0, c.width, c.height); g.strokeStyle = col || '#ffb020'; g.lineWidth = 8; g.strokeRect(8, 8, c.width - 16, c.height - 16);
+  g.fillStyle = col || '#ffb020'; g.font = '700 54px "IBM Plex Mono", monospace'; g.fillText(title, 40, 82); g.fillStyle = '#e8eaec'; g.font = '500 32px "IBM Plex Mono", monospace'; let yy = 150; lines.forEach(l => { const words = l.split(' '); let cur = ''; words.forEach(wd => { if (g.measureText(cur + wd).width > c.width - 90){ g.fillText(cur, 44, yy); yy += 42; cur = ''; } cur += wd + ' '; }); g.fillText(cur, 44, yy); yy += 50; });
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({map:t, fog:false})); m.position.set(x, y, z); m.rotation.y = ry; ES.g.add(m);
+  const fr = new THREE.Mesh(new THREE.BoxGeometry(w + .24, h + .24, .1), new THREE.MeshStandardMaterial({color:0x202428, metalness:.7, roughness:.35})); fr.position.z = -.06; m.add(fr); const lip = new THREE.Mesh(new THREE.BoxGeometry(w + .3, .05, .2), new THREE.MeshBasicMaterial({color:new THREE.Color(col || '#ffb020'), fog:false})); lip.position.set(0, -h/2 - .15, .02); m.add(lip); return {m:m, c:c, g:g, t:t}; }
+function esMapBoard(x, y, z, ry){ const c = cv(1024, 940), g = c.getContext('2d'); g.fillStyle = '#0c1014'; g.fillRect(0, 0, 1024, 940); const X = v => 40 + (v + 96)/192*944, Z = v => 60 + (-v)/176*860;
+  g.fillStyle = '#ffb020'; g.font = '700 40px monospace'; g.fillText('FACILITY MAP', 40, 44); const col = {showroom:'#3a5a8a', kitchen:'#6a5a3a', garden:'#3a6a3a', employee:'#6a3a3a', food:'#8a6a2a', warehouse:'#4a4a5a', bulk:'#4a4a4a', docks:'#5a4a3a', front:'#3a3a3a', safe:'#2a6a4a', security:'#7a2a2a', exit:'#aa2020'};
+  ES.areas.forEach(a => { if (a.x0 < -100 || a.z1 > 2) return; g.fillStyle = col[a.kind] || '#333'; g.fillRect(X(a.x0), Z(a.z1), X(a.x1) - X(a.x0), Z(a.z0) - Z(a.z1)); g.strokeStyle = '#0c1014'; g.lineWidth = 2; g.strokeRect(X(a.x0), Z(a.z1), X(a.x1) - X(a.x0), Z(a.z0) - Z(a.z1)); });
+  g.fillStyle = '#fff'; g.font = '600 20px monospace'; ES.areas.forEach(a => { if (a.x0 < -100 || a.z1 > 2 || a.x1 - a.x0 < 12) return; g.fillText(a.n.toUpperCase(), X(a.x0) + 6, Z((a.z0 + a.z1)/2)); });
+  g.fillStyle = '#30ff70'; g.beginPath(); g.arc(X(0), Z(-10), 9, 0, 6.283); g.fill(); g.fillText('YOU ARE HERE', X(0) + 14, Z(-10) + 7);
+  const t = new THREE.CanvasTexture(c); const m = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 4.95), new THREE.MeshBasicMaterial({map:t, fog:false})); m.position.set(x, y, z); m.rotation.y = ry; ES.g.add(m); }
+function esBriefBuild(){ if (ESL.briefBuilt) return; ESL.briefBuilt = true;
+  ESL.main = esBoard(['YOUR SHIFT STARTS WHEN THE DOOR OPENS.'], 8, 3.2, 0, 3.6, -2.15, Math.PI, 'SUBJECT 09: ENDLESS SHIFT');
+  esBoard(['WELCOME TO ENDLESS SHIFT. Your objective is to survive inside the facility and find a way out.', '1. Daytime lasts 5 minutes.', '2. Nighttime lasts 5 minutes.', '3. Three monsters roam the facility at night.', '4. Monsters chase players they detect.', '5. Getting caught results in elimination.', '6. Collect furniture and supplies to build defenses.', '7. Monsters can eventually destroy your structures.', '8. Search for clues and components to unlock the emergency exit.', '9. Eliminated players enter spectator mode.', '10. Work together if you want to survive.'], 5.6, 4.6, -13.85, 2.9, -6.2, Math.PI/2, 'RULES');
+  esBoard(['Explore the facility.', 'Collect resources.', 'Build a shelter.', 'Survive the night.', 'Discover the escape sequence.', 'Escape the building.', '', 'ESCAPE: find the security office, piece together the access code, restore backup power, unlock the loading dock, survive until the exit opens.'], 4.4, 4.2, -13.85, 2.9, -12.6, Math.PI/2, 'YOUR OBJECTIVES', '#30ff70');
+  esBoard(['THE EMPLOYEE: tall, patrols the showroom. Sees you, hears you, searches where it lost you.', 'THE STOCKER: huge, slow, patrols the warehouse. Hears everything. Breaks barricades.', 'THE CUSTOMER: fast, unpredictable, checks hiding places and vanishes.'], 5.2, 3.6, 13.85, 3.2, -6.4, -Math.PI/2, 'NIGHT SHIFT THREATS', '#ff4a3a');
+  esBoard(['DAY (5 min): lights on, monsters dormant. Explore, gather, build.', 'NIGHT (5 min): lights cut, emergency lights only, three monsters hunt.', '', 'BUILDING: grab furniture, carry it, rotate it, stack it. Metal shelving holds out longest; chairs and lamps break fast.', '', 'SURVIVAL: watch your health, stamina and hunger. Food and first aid are in the grocery, the pharmacy, the break room and the first aid room. They restock.', '', 'RADIO: your wrist radio reaches teammates anywhere. Nearby voices carry without it.'], 5.2, 4.6, 13.85, 2.9, -12.6, -Math.PI/2, 'HOW IT WORKS', '#7ac0ff');
+  esMapBoard(-7.6, 3, -2.2, Math.PI);
+  /* the blast door: a slab that rises into the wall, warning lights either side */
+  const d = new THREE.Group(); d.position.set(0, 0, -18.15); ES.g.add(d); const slab = new THREE.Mesh(new THREE.BoxGeometry(9.2, 5.3, .5), new THREE.MeshStandardMaterial({color:0x5a5f66, metalness:.75, roughness:.38, map:TX.metal})); slab.position.y = 2.65; d.add(slab);
+  for (let i=0;i<6;i++){ const r = new THREE.Mesh(new THREE.BoxGeometry(9.2, .22, .16), new THREE.MeshStandardMaterial({color:0x3a3e44, metalness:.7, roughness:.4})); r.position.set(0, .5 + i*.85, .3); slab.add(r); r.position.y -= 2.65; }
+  const st = new THREE.Mesh(new THREE.PlaneGeometry(9, .5), new THREE.MeshBasicMaterial({map:TX.haz})); st.position.set(0, -2.3, .26); slab.add(st); ESL.blast = {g:d, slab:slab, open:0};
+  ESL.warn = [-5.4, 5.4].map(x => { const m = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 8), new THREE.MeshBasicMaterial({color:0x441800, fog:false})); m.position.set(x, 5.3, -18); ES.g.add(m); return m; });
+  ESL.blastBox = {min:V(-4.6, 0, -18.4), max:V(4.6, 5.3, -17.9)}; ES.boxes.push(ESL.blastBox); }
+/* the title card and subtitles, painted on a sheet in front of your eyes */
+const esOvC = cv(1024, 512), esOvG = esOvC.getContext('2d'), esOvT = new THREE.CanvasTexture(esOvC);
+const esOv = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .6), new THREE.MeshBasicMaterial({map:esOvT, transparent:true, opacity:0, depthTest:false, depthWrite:false, fog:false})); esOv.position.set(0, .02, -.7); esOv.renderOrder = 1005; esOv.visible = false; camera.add(esOv);
+function esOverlay(lines, sub){ const g = esOvG; g.clearRect(0, 0, 1024, 512); g.textAlign = 'center'; lines.forEach((l, i) => { g.fillStyle = i === 1 ? '#ffb020' : '#f2f2ee'; g.font = (i === 1 ? '800 110px ' : '600 52px ') + '"IBM Plex Mono", monospace'; g.fillText(l, 512, 110 + i*112); }); if (sub){ g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(40, 430, 944, 64); g.fillStyle = '#e8e8e8'; g.font = '500 28px "IBM Plex Mono", monospace'; g.fillText(sub, 512, 472); } esOvT.needsUpdate = true; }
+function paChime(){ [784, 659, 523].forEach((f, i) => setTimeout(() => beep(f, .5, 'sine', .09), i*320)); }
+
+/* ---------- the flow, the same clock on every screen ---------- */
+ES.where = ''; ES.match = null; ES.myEp = null;
+function esPlace(x, z, yawW){ const hw = headW(); rig.position.x += x - hw.x; rig.position.z += z - hw.z; rig.position.y = esTerrain(x, z); vel.set(0, 0, 0); hist.length = 0;
+  if (renderer.xr.isPresenting){ const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); const before = headW(); rig.rotation.y = yawW - e.y; rig.position.add(before.sub(headW())); } else { rig.rotation.y = 0; yaw = yawW; pitch = 0; camera.rotation.set(0, yaw, 0); } }
+function esToLobby(){ eslBuild(); esEnterFacility(0, ESL.z + 8, 0); ES.where = 'lobby'; zone = 'Es'; ES.match = null; ES.myEp = null; esLight(0); esShadows(false); say('ENDLESS SHIFT. Stand on the platform at the far end to join the next shift. Up to 20 players.', 6); pub(); }
+const esOpen = () => isOwner || amMod();
+function esLobbyDoorTick(hw){ if (state === 'lobby' && !modeRoom && performance.now() > portalLock && Math.hypot(hw.x - ESL.door.x, hw.z - ESL.door.z) < 1.1 && hw.y < 3){ if (!esOpen()){ portalLock = performance.now() + 2500; deny('ENDLESS SHIFT is still being built. Opening soon.'); return; } portalLock = performance.now() + 2500; fadeBlk.material.opacity = 1; fadeK = 0; fadeIn(.8); playS('dooropen', {vol:1.5}); esToLobby(); } }
+/* who is on the platform: everyone stamps the moment they stepped on; the first 20 stamps are in, the earliest one starts the clock */
+function esRoster(){ const L = []; if (ES.myEp) L.push({id:myId(), ep:ES.myEp, me:true}); zonePeers().forEach(p => { const e = p.presence && p.presence.ep; if (typeof e === 'number') L.push({id:p.peer, ep:e}); }); L.sort((a, b) => a.ep - b.ep || (a.id < b.id ? -1 : 1)); return L; }
+function esLobbyTick(dt, t, hw){ const P = ESL.plat, on = Math.hypot(hw.x - P.x, hw.z - P.z) < 5.1 && hw.y < 3.5;
+  if (on && !ES.myEp){ ES.myEp = Date.now(); pub({ep:ES.myEp}); playS('ui_conf', {vol:.8}); } else if (!on && ES.myEp){ ES.myEp = null; pub({ep:null}); }
+  const L = esRoster(), reg = L.slice(0, ESL.cap), meIn = reg.some(r => r.me), tEnd = reg.length ? reg[0].ep + ESL.count : 0, left = tEnd ? Math.max(0, tEnd - Date.now()) : 0, full = L.length > ESL.cap && on && !meIn;
+  const col = !reg.length ? 0x30ff70 : full ? 0xff3020 : 0xffb020; ESL.ring.material.color.setHex(col); ESL.beam.material.color.setHex(col); ESL.beam.material.opacity = reg.length ? .07 + .04*Math.sin(t*4) : .04;
+  const k = (reg.length ? Math.ceil(left/1000) : 'x') + '|' + reg.length + '|' + full + '|' + meIn; if (k !== ESL.disp.k){ ESL.disp.k = k; const g = ESL.disp.g; g.fillStyle = '#0a0c0e'; g.fillRect(0, 0, 1024, 512); g.textAlign = 'center';
+    g.fillStyle = '#ffb020'; g.font = '700 60px "IBM Plex Mono", monospace'; g.fillText('NEXT SHIFT', 512, 90); g.fillStyle = reg.length ? '#f2f2ee' : '#30ff70'; g.font = '800 170px "IBM Plex Mono", monospace'; g.fillText(reg.length ? '0:' + String(Math.ceil(left/1000)).padStart(2, '0') : 'OPEN', 512, 270);
+    g.font = '600 54px "IBM Plex Mono", monospace'; g.fillStyle = full ? '#ff4a3a' : '#e8e8e8'; g.fillText(full ? 'FULL: WAIT FOR THE NEXT SHIFT' : 'REGISTERED ' + reg.length + ' / ' + ESL.cap, 512, 380); g.fillStyle = '#8a9096'; g.font = '500 34px "IBM Plex Mono", monospace'; g.fillText(meIn ? 'YOU ARE IN. STAY ON THE PLATFORM.' : 'STEP ON THE PLATFORM TO JOIN', 512, 460); ESL.disp.t.needsUpdate = true;
+    if (meIn && reg.length && left <= 5000 && left > 0) beep(880, .08, 'square', .06); }
+  ES.lbBeacons.forEach((b, i) => b.material.color.setHex(reg.length && Math.sin(t*6 + i*3) > 0 ? 0xff7a10 : 0x552200));
+  if (Math.hypot(hw.x - ESL.back.x, hw.z - ESL.back.z) < 1.4 && performance.now() > portalLock){ portalLock = performance.now() + 2500; ES.myEp = null; pub({ep:null}); fadeBlk.material.opacity = 1; fadeK = 0; fadeIn(.8); enterLobby(); setTimeout(() => esPlace(9.8, -13.3, -Math.PI/2), 60); return; }
+  if (meIn && tEnd && Date.now() >= tEnd) esStartMatch(tEnd, reg.map(r => r.id)); }
+/* the shift: briefing, the door, the introduction, then the facility */
+function esStartMatch(t0, ids){ ES.myEp = null; esBriefBuild(); const R = esRand(t0); ES.match = {id:String(t0), t0:t0, ids:ids, seed:t0, step:'', R:R, dead:false};
+  zone = 'E' + t0; ES.where = 'brief'; ESL.blast.slab.position.y = 2.65; ESL.blast.open = 0; ESL.blastBox.min.y = 0; setBoxes(ES.boxes); esLight(0); esShadows(true);
+  fadeBlk.material.opacity = 1; fadeK = 0; fadeIn(1.2); esPlace(-4 + R()*8, -9 - R()*4, Math.PI); pub({ep:null}); playS('slam', {vol:1.4}); say('Briefing room. The door opens in 30 seconds. Read the boards.', 5); }
+function esMatchTick(dt, t, hw){ const M = ES.match; if (!M) return; const el = Date.now() - M.t0, S = ESL;
+  /* briefing: a countdown on the big screen */
+  if (el < S.brief){ const s = Math.ceil((S.brief - el)/1000); if (S.main.k !== s){ S.main.k = s; const g = S.main.g, c = S.main.c; g.fillStyle = '#0c1014'; g.fillRect(20, 110, c.width - 40, c.height - 130); g.fillStyle = '#f2f2ee'; g.textAlign = 'center'; g.font = '800 120px "IBM Plex Mono", monospace'; g.fillText('0:' + String(s).padStart(2, '0'), c.width/2, 260); g.font = '500 34px "IBM Plex Mono", monospace'; g.fillStyle = '#8a9096'; g.fillText((M.ids.length) + ' WORKERS ON THIS SHIFT', c.width/2, 330); g.textAlign = 'left'; S.main.t.needsUpdate = true; } return; }
+  /* the door: alarm, warning lights, the locks, then it lifts */
+  const de = el - S.brief; if (M.step === ''){ M.step = 'door'; playS('alarm', {vol:1.6}) || beep(660, .6, 'square', .1); setTimeout(() => playS('servo', {at:[0, 3, -18], vol:2, rate:.6}), 1200); setTimeout(() => playS('rumble', {vol:1.6}) || noiseBurst(4, .3, 200), 1800); say('THE DOOR IS OPENING.', 3); }
+  if (de < 8000){ S.warn.forEach((w, i) => w.material.color.setHex(Math.sin(t*9 + i*3) > 0 ? 0xff5010 : 0x441800)); const u = Math.max(0, (de - 1800)/6200); S.blast.slab.position.y = 2.65 + u*u*5.2; if (u > .9 && S.blastBox.min.y < 50){ S.blastBox.min.y = 100; S.blastBox.max.y = 101; setBoxes(ES.boxes); } if (Math.random() < dt*3) [0, 1].forEach(i => pulse(i, .15, 40)); return; }
+  /* the introduction: shots of the store, the lights flickering, the PA */
+  const ie = de - 8000, shots = [[44, -19.5, 0, 'YOUR SHIFT HAS BEGUN', ['SUBJECT 09', 'ENDLESS SHIFT', '']], [-60, -41, -Math.PI/2, '"Attention. All personnel must remain inside the facility."', ['', '', '']], [40, -150, Math.PI*.15, '"Your shift has officially begun."', ['', '', '']]];
+  if (ie < S.intro - 6000){ const k = Math.min(2, Math.floor(ie/4000)), ks = 'shot' + k, lt = ie - k*4000; if (M.step !== ks){ M.step = ks; fadeBlk.material.opacity = 1; fadeK = 0; fadeIn(.6); const s = shots[k]; esPlace(s[0], s[1], s[2]); rig.position.y = esTerrain(s[0], s[1]); esOv.visible = true; esOverlay(s[4], s[3]); if (k === 1) paChime(); if (k === 0) playS('scrape', {vol:1.2, rate:.6}); if (k === 2) playS('slam', {vol:.8, rate:.5}); }
+    esOv.material.opacity = Math.min(1, lt/500, (4000 - lt)/400); esLight(Math.random() < .08 ? .7 : 0); vel.set(0, 0, 0); return; }
+  if (M.step !== 'in'){ M.step = 'in'; esOv.visible = false; esLight(0); fadeBlk.material.opacity = 1; fadeK = 0; fadeIn(.9); esPlace(-3 + M.R()*6, -22 - M.R()*2, 0);
+    S.blast.slab.position.y = 2.65; S.blastBox.min.y = 0; S.blastBox.max.y = 5.3; setBoxes(ES.boxes); playS('slam', {at:[0, 2, -18], vol:2.8, rate:.6}); playS('punch', {at:[0, 2, -18], vol:2.4, rate:.4}); noiseBurst(.9, .6, 120); [0, 1].forEach(i => pulse(i, 1, 500));
+    esOv.visible = true; esOverlay(['DAY 01', 'YOUR SHIFT', 'HAS BEGUN'], ''); esOv.material.opacity = 1; setTimeout(() => { esOv.visible = false; }, 3500); M.tS = M.t0 + S.brief + 8000 + S.intro - 6000; ES.where = 'match'; say('The door is sealed behind you.', 3); } }
+function esLeave(){ ES.match = null; ES.where = ''; ES.myEp = null; esOv.visible = false; pub({ep:null}); fadeBlk.material.opacity = 1; fadeK = 0; fadeIn(.8); enterLobby(); }
+addEventListener('keydown', e => { if (e.code === 'KeyR' && state === 'es' && !e.repeat) esLeave(); });
+function esMainTick(dt, t, hw){ if (renderer.xr.isPresenting){ const by = gps.some(g => g && g.buttons && g.buttons[5] && g.buttons[5].pressed) && gps.filter(g => g && g.buttons && g.buttons[5] && g.buttons[5].pressed).length === 2; ES.outT = by ? (ES.outT || 0) + dt : 0; if (ES.outT > 2){ ES.outT = 0; esLeave(); return; } } if (ES.where === 'lobby') esLobbyTick(dt, t, hw); else if (ES.match) esMatchTick(dt, t, hw); }
 
 /* ---------- going in and out, light for day and night ---------- */
 ES.sun = new THREE.HemisphereLight(0xf4f2ec, 0x8a857a, .95); ES.dir = new THREE.DirectionalLight(0xfff6e8, .35); ES.dir.position.set(.3, 1, .2); ES.g.add(ES.sun, ES.dir);
@@ -6323,7 +6457,7 @@ function esEnterFacility(x, z, ry){ esBuild(); clearMonsters(); rosterReset(); w
   state = 'es'; round = null; amMon = false; dead = false; zone = 'E'; setBoxes(ES.boxes); terrain = esTerrain; esShadows(true); lampOn = false; moonL.intensity = 0; hemi.intensity = .05; esLight(0);
   rig.position.set(x, 0, z); rig.rotation.y = 0; vel.set(0, 0, 0); hist.length = 0; if (!renderer.xr.isPresenting){ yaw = ry || 0; camera.rotation.set(0, yaw, 0); } }
 function esShadows(on){ if (renderer.shadowMap.enabled !== on){ renderer.shadowMap.enabled = on; renderer.shadowMap.type = THREE.PCFSoftShadowMap; } lamp.castShadow = on; if (on){ lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.camera.near = .25; lamp.shadow.camera.far = 32; lamp.shadow.bias = -.0006; lamp.shadow.radius = 3; } }
-function esTick(dt, t, hw){ /* the emergency lights nearest to you are real lights at night */
+function esTick(dt, t, hw){ esMainTick(dt, t, hw); /* the emergency lights nearest to you are real lights at night */
   if (ES.night > .05){ const near = ES.emerg.slice().sort((a, b) => a.distanceToSquared(hw) - b.distanceToSquared(hw)); ES.red.forEach((l, i) => { const p = near[i]; l.position.set(p.x, p.y - .3, p.z); l.intensity = ES.night*(1.6 + Math.sin(t*3 + i)*.15); }); } else ES.red.forEach(l => { l.intensity = 0; }); }
 
 /* ---------- Main loop ---------- */
@@ -6363,7 +6497,7 @@ renderer.setAnimationLoop(() => {
     if (state === 'es') esTick(dt, t, hw);
     if (state === 'lobby'){
       lobbyAnim(t, dt, hw); dpDoorTick(dt, hw);
-      if (!modeRoom) lobbyPortals.forEach(p => { if (near3(p.pos, 1.1)) usePortal(p.m); }); cycleTick(dt, t, hw); backBlend(); if (modeRoom !== 'm') roomTick(dt, t, hw); cmSwTick();
+      if (!modeRoom) lobbyPortals.forEach(p => { if (near3(p.pos, 1.1)) usePortal(p.m); }); cycleTick(dt, t, hw); backBlend(); esLobbyDoorTick(hw); if (modeRoom !== 'm') roomTick(dt, t, hw); cmSwTick();
       hands.forEach((h, hi) => { if (!h.has){ h.pr = false; return; } tmp.copy(h.vis); term.worldToLocal(tmp); const inside = Math.abs(tmp.x) < TW/2 && Math.abs(tmp.y) < TH/2 && tmp.z < .09 && tmp.z > -.12; if (inside && !h.pr){ termHit((tmp.x/TW + .5)*768, (.5 - tmp.y/TH)*512); pulse(hi, .35, 35); } h.pr = inside; });
     } else if (state === 'level' && !dead){
       cycleLevelTick(); walkTick(dt); backTick(hw); if (round) roundTick();
