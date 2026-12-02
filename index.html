@@ -6232,7 +6232,7 @@ function esBuild(){ if (ES.built) return; ES.built = true; const M = esMats(), R
   for (let x=-8;x<=92;x+=8) for (let z=-36;z>=-136;z-=8){ ecyl('glow', x, WH - .8, z, .35, .12, 12, 0xf8f8f0); ecyl('metal', x, WH - .68, z, .4, .1, 12, 0x3a3a3a); esPool(x, z, 5.5, .015, 0xe8e8e0); }
   for (let x=-4;x<=92;x+=12) for (let z=-146;z>=-172;z-=10){ ecyl('glow', x, WH - .8, z, .35, .12, 12, 0xf8f8f0); esPool(x, z, 5, .015, 0xd8d8d0); }
   const goods = [0xc03030, 0x2a6ab0, 0xe0c030, 0x30a050, 0xe8e8e0, 0xd07020, 0x7a3aa0, 0x404040];
-  for (let r=0;r<6;r++){ const x = -2 + r*5; eb('metal', x - .05, 0, -36, x + .05, 2.2, -68, 0x8a9096, true); for (let s=-1;s<=1;s+=2) for (let k=0;k<5;k++){ const y = .15 + k*.45; eb('metal', x + s*.05, y, -36, x + s*.6, y + .03, -68, 0xb8bcc0); for (let z=-36.2;z>-68;z-=.34) if (R() < .9){ const c = pick(goods), h = .18 + R()*.18; eb('card', x + s*.1, y + .03, z, x + s*.55, y + .03 + h, z - .3, c); } } }
+  for (let r=0;r<6;r++){ const x = -2 + r*5; eb('metal', x - .05, 0, -36, x + .05, 2.2, -68, 0x8a9096, true); for (let s=-1;s<=1;s+=2) for (let k=0;k<5;k++){ const y = .15 + k*.45; eb('metal', x + s*.05, y, -36, x + s*.6, y + .03, -68, 0xb8bcc0, true); for (let z=-36.2;z>-68;z-=.34) if (R() < .9){ const c = pick(goods), h = .18 + R()*.18; eb('card', x + s*.1, y + .03, z, x + s*.55, y + .03 + h, z - .3, c); } } }
   for (let i=0;i<12;i++){ const z = -34 - i*2.6; eb('metal', 27, 0, z, 30, 2.4, z - 2.5, 0xd8dadc, true); eb('glass', 26.95, .2, z - .1, 26.9, 2.2, z - 2.4); eb('glow', 27.05, 2.25, z - .1, 27.1, 2.3, z - 2.4, 0xe8f4ff); for (let k=0;k<4;k++) for (let j=0;j<6;j++) eb('card', 27.2, .3 + k*.5, z - .2 - j*.38, 27.6, .3 + k*.5 + .3, z - .5 - j*.38, pick(goods)); }
   eb('wood', 18, 0, -70, 26, 1.1, -72, 0xe8e8e8, true); eb('paint', 18, 1.1, -69.9, 26, 1.14, -72.1, 0x3a6a8a); esSign('PHARMACY  /  FIRST AID', 22, 3.6, -72.2, 0, 4.5, 0x1a6a3a, '#ffffff');
   esSign('GROCERY', 12, 7, -32, 0, 4, 0x8a1a1a, '#ffffff');
@@ -6240,7 +6240,9 @@ function esBuild(){ if (ES.built) return; ES.built = true; const M = esMats(), R
   for (let r=0;r<8;r++){ const x = 37 + r*7.4; [[-34, -77], [-83, -136]].forEach(seg => { const z0 = seg[0], z1 = seg[1];
       for (let z=z0;z>=z1;z-=2.7){ [-1.2, 1.2].forEach(dx => eb('metal', x + dx - .05, 0, z - .05, x + dx + .05, 9.6, z + .05, 0x2a5aa8)); }
       [.15, 2.4, 4.6, 6.8, 9.0].forEach(y => { [-1.2, 1.2].forEach(dx => eb('paint', x + dx - .06, y, z0, x + dx + .06, y + .14, z1, 0xe07018)); });
-      ES.boxes.push({min:V(x - 1.25, 0, z1), max:V(x + 1.25, 9.6, z0)});
+      /* every level is a ledge you can push off and climb; the stock sits back from the edge */
+      [.15, 2.4, 4.6, 6.8, 9.0].forEach((y, li) => { ES.boxes.push({min:V(x - 1.25, y, z1), max:V(x + 1.25, y + .3, z0)}); if (li < 4) ES.boxes.push({min:V(x - .95, y + .3, z1), max:V(x + .95, y + 1.9, z0)}); });
+      ES.boxes.push({min:V(x - 1.25, 0, z1), max:V(x + 1.25, .15, z0)});
       for (let z=z0 - .1;z>z1 + 1;z-=1.35) [.15, 2.4, 4.6, 6.8, 9.0].forEach(y => { if (R() < .82){ eb('wood', x - 1.1, y + .14, z, x + 1.1, y + .28, z - 1.15, 0xa88a62); const h = .6 + R()*1.4; if (R() < .5) eb('card', x - 1.05, y + .28, z - .05, x + 1.05, y + .28 + h, z - 1.1, 0xffffff); else { const c = pick(goods); for (let k=0;k<3;k++) eb('card', x - 1.05 + k*.7, y + .28, z - .05, x - .38 + k*.7, y + .28 + h*(.7 + R()*.3), z - 1.1, c); } } }); });
     eb('paint', x - .1, 10.2, -34, x + .1, 10.9, -34.2, 0x0a3a7a); esSign('AISLE ' + (r + 1), x, 10.6, -33.8, 0, 2.2, 0x0a3a7a, '#ffffff'); }
   /* bulk floor: pallet stacks, mattresses, shelving units */
@@ -6259,6 +6261,7 @@ function esBuild(){ if (ES.built) return; ES.built = true; const M = esMats(), R
   esSign('LOADING DOCKS', 44, 9, -140.5, 0, 6, 0x0a3a7a, '#ffd800');
   /* emergency lights every 18 m along the walls, red at night */
   for (let x=-90;x<=90;x+=18){ ES.emerg.push(V(x, 3.6, -1)); ES.emerg.push(V(x, 3.6, -175)); } for (let z=-12;z>=-170;z-=18){ ES.emerg.push(V(-95, 3.6, z)); ES.emerg.push(V(95, 3.6, z)); }
+  for (let z=-40;z>=-136;z-=16) ES.emerg.push(V(32.5, 3.6, z + .3)); [-40.5, -63.5, -86.5].forEach(z => { for (let x=-84;x<=-20;x+=16) ES.emerg.push(V(x, 3, z)); }); for (let z=-106;z>=-170;z-=16) ES.emerg.push(V(-30, 3.2, z)); [-104, -122, -152].forEach(z => ES.emerg.push(V(-73, 3.6, z)));
   ES.emerg.forEach(p => eb('eglow', p.x - .25, p.y, p.z - .25, p.x + .25, p.y + .15, p.z + .25, 0xff2a18, false, true));
   /* the briefing room: seats facing the screen, a podium, lockers, wall panels, pipes, floor markings */
   for (let r=0;r<4;r++) for (let i=0;i<8;i++){ const x = -5.6 + i*1.6, z = -7 - r*1.7; esF('chair', x, z, 2); }
