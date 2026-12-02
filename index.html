@@ -1857,7 +1857,7 @@ function enterLobby(m){
   setTimeout(() => lookPass('lobby'), 60);
   if (typeof exitedGame !== 'undefined' && exitedGame && roomCap && !R && !banned){ exitedGame = false; joinRoom('pub-1', 'Public Server'); }
   if (typeof stopSpeech === 'function') stopSpeech(); dpBots = 0; waitSolo = 0; botAv.forEach(a => scene.remove(a.g)); botAv.clear(); if (typeof dpMusic === 'function'){ dpMusic(''); botsClear(); } dpLight = 1; dpStageOK = false; dpForce = false;
-  walkEnd(); lobbyG.position.z = 0; if (lvGroup) lvGroup.position.z = 0; lvPre = -1; lvDeco = -1; const wasDead = dead || !!kill; kill = null; tension = 0; fxL.power = 1; fxL.powerT0 = 0; spinners.length = 0; vents.length = 0; if (wasDead){ fadeIn(1.8); if (ac){ beep(220, 1.6, 'sine', .05); beep(330, 1.8, 'sine', .04, .3); } }
+  ES.g.visible = false; walkEnd(); lobbyG.position.z = 0; if (lvGroup) lvGroup.position.z = 0; lvPre = -1; lvDeco = -1; const wasDead = dead || !!kill; kill = null; tension = 0; fxL.power = 1; fxL.powerT0 = 0; spinners.length = 0; vents.length = 0; if (wasDead){ fadeIn(1.8); if (ac){ beep(220, 1.6, 'sine', .05); beep(330, 1.8, 'sine', .04, .3); } }
   if (cut.on) endCut(); arenaG.visible = false; H = null; lastDp = null;
   rosterReset(); deathT0 = -1; deathG.visible = false; deathG.userData = {};
   round = null; amMon = false; caught = []; dead = false; reveal = false; clearMonsters(); spec.visible = false; state = 'lobby'; zone = 'L'; lampOn = false;
@@ -6017,6 +6017,261 @@ function exitGame(){
   }, 1000);
 }
 
+/* ======================= ENDLESS SHIFT: the facility ======================= */
+/* One enormous abandoned store. Built once, merged into a few big meshes per area so the headset only draws what is in view. */
+const ES = {g:new THREE.Group(), boxes:[], built:false, items:[], furn:[], signs:[], lights:[], emerg:[], zoneOf:null, M:null, T:null};
+ES.g.visible = false; scene.add(ES.g);
+const esRand = seed => { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s/4294967296; }; };
+/* ---------- textures: painted once, tiled by world size ---------- */
+function esTextures(){ if (ES.T) return ES.T; const R = esRand(77), n = (g, w, h, k, a, c) => { for (let i=0;i<k;i++){ g.fillStyle = 'rgba(' + c + ',' + (Math.random()*a) + ')'; g.fillRect(Math.random()*w, Math.random()*h, 1 + Math.random()*2, 1 + Math.random()*2); } };
+  const blot = (g, w, h, k, r, a, c) => { for (let i=0;i<k;i++){ const x = Math.random()*w, y = Math.random()*h, rr = r*(.3 + Math.random()), gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(' + c + ',' + a*Math.random() + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr*2, rr*2); } };
+  const T = {};
+  T.conc = mkTex(512, 512, (g, w, h) => { g.fillStyle = '#9c9a95'; g.fillRect(0, 0, w, h); blot(g, w, h, 60, 120, .18, '60,58,54'); blot(g, w, h, 40, 90, .12, '200,198,190'); n(g, w, h, 16000, .25, '30,30,30'); n(g, w, h, 6000, .2, '230,230,225');
+    g.strokeStyle = 'rgba(40,38,35,.35)'; g.lineWidth = 2; for (let y=0;y<=h;y+=128){ g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } for (let i=0;i<9;i++){ const x = Math.random()*w; g.fillStyle = 'rgba(70,55,40,.12)'; g.fillRect(x, 0, 3 + Math.random()*10, h*(.3 + Math.random()*.7)); } });
+  T.block = mkTex(512, 512, (g, w, h) => { g.fillStyle = '#b8b6b0'; g.fillRect(0, 0, w, h); for (let y=0;y<h;y+=64) for (let x=(y/64)%2 ? -64 : 0;x<w;x+=128){ const v = 178 + Math.random()*22|0; g.fillStyle = 'rgb(' + v + ',' + (v - 1) + ',' + (v - 4) + ')'; g.fillRect(x + 3, y + 3, 122, 58); } n(g, w, h, 12000, .2, '40,40,40'); blot(g, w, h, 25, 80, .12, '80,70,55'); });
+  T.wfloor = mkTex(1024, 1024, (g, w, h) => { g.fillStyle = '#8e8f8e'; g.fillRect(0, 0, w, h); blot(g, w, h, 90, 200, .14, '50,50,50'); blot(g, w, h, 60, 160, .1, '190,190,185'); n(g, w, h, 30000, .18, '20,20,20');
+    for (let i=0;i<6;i++){ g.strokeStyle = 'rgba(20,20,20,.12)'; g.lineWidth = 14 + Math.random()*8; g.beginPath(); let x = Math.random()*w; g.moveTo(x, 0); for (let y=0;y<=h;y+=64){ x += (Math.random() - .5)*60; g.lineTo(x, y); } g.stroke(); }
+    g.strokeStyle = 'rgba(30,30,30,.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 2); g.lineTo(w, 2); g.moveTo(2, 0); g.lineTo(2, h); g.stroke(); });
+  T.tile = mkTex(512, 512, (g, w, h) => { for (let y=0;y<4;y++) for (let x=0;x<4;x++){ const v = 196 + Math.random()*16|0; g.fillStyle = 'rgb(' + v + ',' + (v - 2) + ',' + (v - 6) + ')'; g.fillRect(x*128, y*128, 128, 128); } n(g, w, h, 9000, .12, '60,60,60'); blot(g, w, h, 20, 90, .08, '90,80,60');
+    g.strokeStyle = 'rgba(90,88,84,.9)'; g.lineWidth = 3; for (let k=0;k<=4;k++){ g.beginPath(); g.moveTo(k*128, 0); g.lineTo(k*128, h); g.moveTo(0, k*128); g.lineTo(w, k*128); g.stroke(); } });
+  T.plaster = mkTex(512, 512, (g, w, h) => { g.fillStyle = '#e4e2dc'; g.fillRect(0, 0, w, h); blot(g, w, h, 40, 140, .05, '120,115,105'); n(g, w, h, 9000, .05, '0,0,0'); for (let i=0;i<3;i++){ const x = Math.random()*w; g.fillStyle = 'rgba(80,70,60,.06)'; g.fillRect(x, h*.75, 2, h*.25); } });
+  T.wood = mkTex(512, 512, (g, w, h) => { g.fillStyle = '#c8a27a'; g.fillRect(0, 0, w, h); for (let i=0;i<180;i++){ const y = Math.random()*h; g.strokeStyle = 'rgba(' + (90 + Math.random()*40|0) + ',' + (55 + Math.random()*30|0) + ',30,' + (.08 + Math.random()*.18) + ')'; g.lineWidth = .6 + Math.random()*2.2; g.beginPath(); g.moveTo(0, y); for (let x=0;x<=w;x+=32) g.lineTo(x, y + Math.sin(x*.02 + i)*3); g.stroke(); }
+    for (let i=0;i<5;i++){ const x = Math.random()*w, y = Math.random()*h; g.strokeStyle = 'rgba(80,45,20,.35)'; for (let r=3;r<16;r+=3){ g.beginPath(); g.ellipse(x, y, r*2.2, r*.8, 0, 0, 6.283); g.stroke(); } } });
+  T.fabric = mkTex(256, 256, (g, w, h) => { g.fillStyle = '#d0d0d0'; g.fillRect(0, 0, w, h); for (let y=0;y<h;y+=2){ g.fillStyle = 'rgba(0,0,0,' + (.04 + Math.random()*.05) + ')'; g.fillRect(0, y, w, 1); } for (let x=0;x<w;x+=2){ g.fillStyle = 'rgba(255,255,255,' + (.03 + Math.random()*.05) + ')'; g.fillRect(x, 0, 1, h); } n(g, w, h, 3000, .15, '0,0,0'); });
+  T.card = mkTex(512, 512, (g, w, h) => { g.fillStyle = '#b48a5a'; g.fillRect(0, 0, w, h); n(g, w, h, 8000, .15, '70,45,20'); g.fillStyle = 'rgba(205,180,130,.75)'; g.fillRect(0, h*.46, w, h*.08); g.fillStyle = 'rgba(40,30,20,.75)'; g.font = '700 46px sans-serif'; g.fillText('THIS SIDE UP', 40, 120); g.font = '600 30px sans-serif'; g.fillText('ITEM 4471-B   QTY 12', 40, 380); g.fillRect(40, 400, 180, 60); g.fillStyle = '#b48a5a'; for (let i=0;i<30;i++) g.fillRect(44 + i*6, 404, 2 + (i%3), 52);
+    g.strokeStyle = 'rgba(60,35,15,.5)'; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8); });
+  T.metal = TX.metal;
+  T.ceil = TX.ceil;
+  T.gravel = mkTex(512, 512, (g, w, h) => { g.fillStyle = '#7a756c'; g.fillRect(0, 0, w, h); for (let i=0;i<9000;i++){ const v = 80 + Math.random()*110|0; g.fillStyle = 'rgb(' + v + ',' + (v - 6) + ',' + (v - 14) + ')'; g.beginPath(); g.arc(Math.random()*w, Math.random()*h, 1 + Math.random()*3, 0, 6.283); g.fill(); } });
+  T.leaf = mkTex(256, 256, (g, w, h) => { g.fillStyle = '#2e4a22'; g.fillRect(0, 0, w, h); for (let i=0;i<1400;i++){ const v = 40 + Math.random()*80|0; g.fillStyle = 'rgba(' + (v*.5|0) + ',' + v + ',' + (v*.35|0) + ',.8)'; g.beginPath(); g.ellipse(Math.random()*w, Math.random()*h, 2 + Math.random()*5, 1 + Math.random()*2, Math.random()*3, 0, 6.283); g.fill(); } });
+  Object.values(T).forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; });
+  ES.T = T; return T; }
+function esPoolTex(){ const t = mkTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,250,235,.55)'); gr.addColorStop(.5, 'rgba(255,248,230,.18)'); gr.addColorStop(1, 'rgba(255,248,230,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }); return t; }
+/* a soft pool of light on the floor under a fixture: cheap, and it is most of what makes a lit room read as lit */
+function esPool(x, z, r, y, col){ const C = esChunk(x, z, 'pool'), b = C.p.length/3; _ec.set(col || 0xffffff); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(q => { C.p.push(x + q[0]*r, y || .015, z + q[1]*r); C.n.push(0, 1, 0); C.u.push((q[0] + 1)/2, (q[1] + 1)/2); C.c.push(_ec.r, _ec.g, _ec.b); }); C.i.push(b, b + 2, b + 1, b, b + 3, b + 2); }
+function esMats(){ if (ES.M) return ES.M; const T = esTextures(), m = o => { const x = new THREE.MeshStandardMaterial(Object.assign({vertexColors:true}, o)); x.userData.keep = true; return x; };
+  ES.M = {conc:m({map:T.conc, roughness:.92}), block:m({map:T.block, roughness:.9}), wfloor:m({map:T.wfloor, roughness:.42, metalness:.05}), tile:m({map:T.tile, roughness:.35}), wood:m({map:T.wood, roughness:.7}), fabric:m({map:T.fabric, roughness:.95}),
+    card:m({map:T.card, roughness:.9}), metal:m({map:T.metal, roughness:.45, metalness:.6}), paint:m({roughness:.6}), ceil:m({map:T.ceil, roughness:.95, emissive:0x3a3a36}), plaster:m({map:T.plaster, roughness:.85}), pool:new THREE.MeshBasicMaterial({map:esPoolTex(), vertexColors:true, transparent:true, opacity:.55, blending:THREE.AdditiveBlending, depthWrite:false, fog:true}), gravel:m({map:T.gravel, roughness:1}), leaf:m({map:T.leaf, roughness:.85, side:THREE.DoubleSide}),
+    glow:new THREE.MeshBasicMaterial({vertexColors:true, fog:true}), eglow:new THREE.MeshBasicMaterial({vertexColors:true, fog:false, color:0x331010}), glass:new THREE.MeshStandardMaterial({color:0xb8d0d8, transparent:true, opacity:.22, roughness:.05, metalness:.2, depthWrite:false, side:THREE.DoubleSide})};
+  /* tiling in metres for each material */
+  ES.tile = {conc:4, block:3.2, wfloor:6, tile:2.4, wood:1.2, fabric:.6, card:.9, metal:1.5, paint:1, ceil:2.4, gravel:3, leaf:1.5, glow:1, eglow:1, glass:1, plaster:3, pool:1};
+  return ES.M; }
+/* ---------- the builder: boxes and cylinders merged per area and material ---------- */
+const ESB = {chunks:new Map(), cur:null};
+function esChunk(x, z, mat){ const k = Math.floor(x/36) + ',' + Math.floor(z/36) + ',' + mat; let c = ESB.chunks.get(k); if (!c){ c = {mat:mat, p:[], n:[], u:[], c:[], i:[]}; ESB.chunks.set(k, c); } return c; }
+const _ec = new THREE.Color();
+/* an axis-aligned box from min to max corners; col is a hex tint; solid adds a collider */
+function eb(mat, x0, y0, z0, x1, y1, z1, col, solid, noAO){ if (x1 < x0) [x0, x1] = [x1, x0]; if (y1 < y0) [y0, y1] = [y1, y0]; if (z1 < z0) [z0, z1] = [z1, z0];
+  const C = esChunk((x0 + x1)/2, (z0 + z1)/2, mat), ts = ES.tile[mat] || 1; _ec.set(col === undefined ? 0xffffff : col);
+  const F = [[[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], 1, 0, 0, z1 - z0, y1 - y0, 'zy'], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], -1, 0, 0, z1 - z0, y1 - y0, 'zy'],
+    [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], 0, 1, 0, x1 - x0, z1 - z0, 'xz'], [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], 0, -1, 0, x1 - x0, z1 - z0, 'xz'],
+    [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], 0, 0, 1, x1 - x0, y1 - y0, 'xy'], [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], 0, 0, -1, x1 - x0, y1 - y0, 'xy']];
+  F.forEach(f => { const b = C.p.length/3; for (let k=0;k<4;k++){ const v = f[k]; C.p.push(v[0], v[1], v[2]); C.n.push(f[4], f[5], f[6]);
+      const uu = f[9] === 'zy' ? v[2] : v[0], vv = f[9] === 'xz' ? v[2] : v[1]; C.u.push(uu/ts, vv/ts);
+      /* baked light: darker low down and in corners, a little brighter on top faces */
+      let ao = noAO ? 1 : Math.min(1, .55 + .45*Math.min(1, v[1]/1.4)); if (f[5] > 0) ao = Math.min(1.08, ao + .08); if (f[5] < 0) ao *= .7; C.c.push(_ec.r*ao, _ec.g*ao, _ec.b*ao); }
+    C.i.push(b, b + 1, b + 2, b, b + 2, b + 3); });
+  if (solid) ES.boxes.push({min:V(x0, y0, z0), max:V(x1, y1, z1)}); }
+/* a soft box with rounded edges: cushions, mattresses, pillows */
+function ebr(mat, x0, y0, z0, x1, y1, z1, col, rad, solid){ if (x1 < x0) [x0, x1] = [x1, x0]; if (y1 < y0) [y0, y1] = [y1, y0]; if (z1 < z0) [z0, z1] = [z1, z0];
+  const r = Math.min(rad, (x1 - x0)/2 - .001, (y1 - y0)/2 - .001, (z1 - z0)/2 - .001), C = esChunk((x0 + x1)/2, (z0 + z1)/2, mat), ts = ES.tile[mat] || 1, N = 4; _ec.set(col === undefined ? 0xffffff : col);
+  const ix0 = x0 + r, ix1 = x1 - r, iy0 = y0 + r, iy1 = y1 - r, iz0 = z0 + r, iz1 = z1 - r, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  const faces = [[0, 1, 2, 1], [0, 1, 2, -1], [1, 2, 0, 1], [1, 2, 0, -1], [2, 0, 1, 1], [2, 0, 1, -1]], lo = [x0, y0, z0], hi = [x1, y1, z1];
+  faces.forEach(f => { const b = C.p.length/3, ax = f[0], u = f[1], w = f[2], s = f[3];
+    for (let j=0;j<=N;j++) for (let i=0;i<=N;i++){ const p = [0, 0, 0]; p[ax] = s > 0 ? hi[ax] : lo[ax]; p[u] = lo[u] + (hi[u] - lo[u])*i/N; p[w] = lo[w] + (hi[w] - lo[w])*j/N;
+      const q = [cl(p[0], ix0, ix1), cl(p[1], iy0, iy1), cl(p[2], iz0, iz1)], d = [p[0] - q[0], p[1] - q[1], p[2] - q[2]], l = Math.hypot(d[0], d[1], d[2]) || 1;
+      const v = [q[0] + d[0]/l*r, q[1] + d[1]/l*r, q[2] + d[2]/l*r]; C.p.push(v[0], v[1], v[2]); C.n.push(d[0]/l, d[1]/l, d[2]/l); C.u.push(v[u]/ts, v[w]/ts);
+      const ao = Math.min(1, .6 + .4*Math.min(1, v[1]/1.2))*(d[1]/l < -.5 ? .75 : 1); C.c.push(_ec.r*ao, _ec.g*ao, _ec.b*ao); }
+    for (let j=0;j<N;j++) for (let i=0;i<N;i++){ const a = b + j*(N + 1) + i, c = a + N + 1; if ((s > 0) === (ax !== 1)) C.i.push(a, c, a + 1, a + 1, c, c + 1); else C.i.push(a, a + 1, c, a + 1, c + 1, c); } });
+  if (solid) ES.boxes.push({min:V(x0, y0, z0), max:V(x1, y1, z1)}); }
+function ecyl(mat, x, y0, z, r, h, seg, col, solid, r2){ const C = esChunk(x, z, mat), ts = ES.tile[mat] || 1; _ec.set(col === undefined ? 0xffffff : col); const rt = r2 === undefined ? r : r2;
+  for (let i=0;i<seg;i++){ const a0 = i/seg*6.283, a1 = (i + 1)/seg*6.283, b = C.p.length/3; const P = [[Math.cos(a0)*r, 0, Math.sin(a0)*r], [Math.cos(a1)*r, 0, Math.sin(a1)*r], [Math.cos(a1)*rt, h, Math.sin(a1)*rt], [Math.cos(a0)*rt, h, Math.sin(a0)*rt]];
+    P.forEach((p, k) => { C.p.push(x + p[0], y0 + p[1], z + p[2]); const a = k === 0 || k === 3 ? a0 : a1; C.n.push(Math.cos(a), 0, Math.sin(a)); C.u.push((k === 0 || k === 3 ? i : i + 1)/seg*r*6.283/ts, p[1]/ts); const ao = Math.min(1, .6 + .4*Math.min(1, (y0 + p[1])/1.4)); C.c.push(_ec.r*ao, _ec.g*ao, _ec.b*ao); });
+    C.i.push(b, b + 2, b + 1, b, b + 3, b + 2);
+    const t = C.p.length/3; C.p.push(x, y0 + h, z, x + Math.cos(a0)*rt, y0 + h, z + Math.sin(a0)*rt, x + Math.cos(a1)*rt, y0 + h, z + Math.sin(a1)*rt); for (let k=0;k<3;k++){ C.n.push(0, 1, 0); C.c.push(_ec.r, _ec.g, _ec.b); } C.u.push(0, 0, Math.cos(a0)*rt/ts, Math.sin(a0)*rt/ts, Math.cos(a1)*rt/ts, Math.sin(a1)*rt/ts); C.i.push(t, t + 2, t + 1); }
+  if (solid) ES.boxes.push({min:V(x - r, y0, z - r), max:V(x + r, y0 + h, z + r)}); }
+function esFlush(){ const M = esMats(); ESB.chunks.forEach(c => { if (!c.i.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(c.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(c.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(c.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c.c, 3));
+    g.setIndex(c.p.length/3 > 65535 ? new THREE.Uint32BufferAttribute(c.i, 1) : new THREE.Uint16BufferAttribute(c.i, 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, M[c.mat]); m.matrixAutoUpdate = false; if (c.mat === 'glass') m.renderOrder = 3; ES.g.add(m); }); ESB.chunks.clear(); }
+/* furniture pieces are written in their own frame, then turned in quarter turns and placed */
+function esPut(fn, x, z, rot, y){ const r = ((rot || 0) % 4 + 4) % 4, cs = [1, 0, -1, 0][r], sn = [0, 1, 0, -1][r];
+  const tf = (lx, lz) => [x + lx*cs - lz*sn, z + lx*sn + lz*cs];
+  const box = (mat, a, b, c, d, e, f, col, solid) => { const p = tf(a, c), q = tf(d, f); if (mat === 'fabric') ebr(mat, p[0], (y || 0) + b, p[1], q[0], (y || 0) + e, q[1], col, .07, solid); else eb(mat, p[0], (y || 0) + b, p[1], q[0], (y || 0) + e, q[1], col, solid); };
+  const cyl = (mat, a, b, c, rr, h, seg, col, solid, r2) => { const p = tf(a, c); ecyl(mat, p[0], (y || 0) + b, p[1], rr, h, seg, col, solid, r2); };
+  fn(box, cyl); }
+/* ---------- furniture ---------- */
+const ESF = {
+  sofa:(b, c, col) => { b('fabric', -1.05, .1, -.45, 1.05, .42, .45, col, true); b('fabric', -1.05, .42, -.45, 1.05, .9, -.22, col); [-1, 1].forEach(s => b('fabric', s*1.05, .1, -.45, s*.86, .64, .45, col));
+    [-.58, 0, .58].forEach(x => { b('fabric', x - .27, .42, -.22, x + .27, .55, .42, _ecMix(col, .92)); b('fabric', x - .25, .55, -.22, x + .25, .86, -.12, _ecMix(col, .95)); }); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(q => b('wood', q[0]*.98, 0, q[1]*.38, q[0]*.92, .1, q[1]*.32, 0x4a3426)); },
+  armchair:(b, c, col) => { b('fabric', -.45, .1, -.45, .45, .42, .45, col, true); b('fabric', -.45, .42, -.45, .45, .95, -.24, col); [-1, 1].forEach(s => b('fabric', s*.45, .1, -.45, s*.33, .62, .45, col)); b('fabric', -.33, .42, -.24, .33, .54, .42, _ecMix(col, .92)); },
+  bed:(b, c, col) => { b('wood', -.82, 0, -1.08, .82, .32, 1.08, 0x8a6a4a, true); b('fabric', -.77, .32, -1.03, .77, .56, 1.03, 0xe9e6df); b('fabric', -.79, .5, -.25, .79, .6, 1.05, col); b('wood', -.82, 0, -1.12, .82, 1.15, -1.06, 0x7a5a3c);
+    [-.36, .36].forEach(x => b('fabric', x - .3, .56, -.98, x + .3, .7, -.62, 0xf2f0ea)); },
+  nightstand:(b) => { b('wood', -.25, 0, -.2, .25, .55, .2, 0xd9cdb8, true); b('metal', -.06, .38, .2, .06, .4, .22, 0x999999); b('paint', -.24, .28, .2, .24, .285, .205, 0x6b5a4a); },
+  lamp:(b, c) => { c('paint', 0, 0, 0, .16, .03, 14, 0x222222); c('metal', 0, .03, 0, .015, 1.45, 8, 0x333333); c('glow', 0, 1.42, 0, .22, .32, 16, 0xf4e7c8, false, .16); },
+  table:(b) => { b('wood', -.9, .7, -.45, .9, .75, .45, 0xb08a62, true); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(q => b('wood', q[0]*.84, 0, q[1]*.39, q[0]*.78, .7, q[1]*.33, 0x8a6a48)); },
+  chair:(b) => { b('wood', -.23, .44, -.23, .23, .48, .23, 0xa88458, true); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(q => b('wood', q[0]*.21, 0, q[1]*.21, q[0]*.18, .44, q[1]*.18, 0x8a6a48)); b('wood', -.23, .48, -.23, .23, .92, -.19, 0xa88458); },
+  coffee:(b) => { b('wood', -.5, .4, -.3, .5, .44, .3, 0x5a4232, true); b('wood', -.46, .12, -.26, .46, .15, .26, 0x5a4232); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(q => b('wood', q[0]*.47, 0, q[1]*.27, q[0]*.43, .4, q[1]*.23, 0x3a2a20)); },
+  shelf:(b, c, col) => { b('wood', -.4, 0, -.15, .4, 2, -.13, col || 0xe6e0d4, true); [-1, 1].forEach(s => b('wood', s*.4, 0, -.15, s*.38, 2, .15, col || 0xe6e0d4)); for (let k=0;k<6;k++) b('wood', -.38, k*.38, -.13, .38, k*.38 + .025, .15, col || 0xe6e0d4);
+    for (let k=0;k<5;k++){ let x = -.36; while (x < .3){ const w = .03 + Math.random()*.04, h = .22 + Math.random()*.1; if (Math.random() < .85) b('card', x, k*.38 + .025, -.1, x + w, k*.38 + .025 + h, .12, [0x8a2020, 0x204a6a, 0x2a5a2a, 0xd0c090, 0x3a3a3a, 0x7a5a30][(Math.random()*6)|0]); x += w + .004; } } },
+  wardrobe:(b) => { b('wood', -.55, 0, -.3, .55, 2.1, .3, 0xefe9de, true); b('paint', -.005, .05, .3, .005, 2.05, .305, 0x9a948a); [-1, 1].forEach(s => b('metal', s*.06, 1, .3, s*.08, 1.3, .33, 0x888888)); },
+  tvunit:(b) => { b('wood', -.9, 0, -.22, .9, .5, .22, 0x3a3a3a, true); b('paint', -.6, .55, -.04, .6, 1.25, .0, 0x0a0a0a); b('paint', -.08, .5, -.05, .08, .56, .05, 0x111111); },
+  desk:(b) => { b('wood', -.7, .72, -.35, .7, .75, .35, 0xe8e4dc, true); [-1, 1].forEach(s => b('metal', s*.68, 0, -.33, s*.64, .72, .33, 0x555555)); b('paint', -.25, .75, -.25, .25, 1.05, -.22, 0x111111); },
+  cab:(b) => { b('wood', -.3, .08, -.3, .3, .88, .3, 0xf0eee8, true); b('paint', -.3, 0, -.28, .3, .08, .26, 0x2a2a2a); b('paint', -.32, .88, -.32, .32, .92, .32, 0x6a6660); b('metal', -.15, .8, .3, .15, .82, .32, 0x999999); },
+  fridge:(b) => { b('metal', -.36, 0, -.35, .36, 1.85, .35, 0xe8eaec, true); b('paint', -.35, 1.15, .35, .35, 1.16, .36, 0x777777); b('metal', .26, .5, .35, .29, 1.05, .4, 0xbbbbbb); b('metal', .26, 1.25, .35, .29, 1.7, .4, 0xbbbbbb); },
+  stove:(b, c) => { b('metal', -.3, 0, -.3, .3, .9, .3, 0xd8dadc, true); b('paint', -.29, .9, -.29, .29, .92, .29, 0x1a1a1a); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(q => c('metal', q[0]*.13, .92, q[1]*.13, .07, .01, 10, 0x333333)); b('paint', -.25, .15, .3, .25, .7, .31, 0x111111); },
+  cart:(b, c) => { const k = 0x8a9096; b('metal', -.28, .45, -.45, .28, .47, .45, k, true); [-1, 1].forEach(s => { b('metal', s*.28, .45, -.45, s*.27, .95, .45, k); }); b('metal', -.28, .45, -.45, .28, .95, -.44, k); b('metal', -.28, .45, .44, .28, .95, .45, k); for (let i=-4;i<=4;i++) b('metal', i*.065, .47, -.45, i*.065 + .006, .95, .45, k);
+    b('paint', -.3, .95, .45, .3, 1.0, .52, 0xc02020); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(q => { b('metal', q[0]*.24, .08, q[1]*.4, q[0]*.22, .45, q[1]*.38, k); c('paint', q[0]*.23, 0, q[1]*.39, .05, .08, 8, 0x222222); }); },
+  pallet:(b) => { for (let i=0;i<5;i++) b('wood', -.6, .11, -.5 + i*.22, .6, .14, -.4 + i*.22, 0xb89870, true); for (let i=0;i<3;i++) b('wood', -.6 + i*.55, 0, -.5, -.5 + i*.55, .11, .5, 0xa08060); },
+  rack:(b) => { b('metal', -.6, 0, -.25, .6, .03, .25, 0x9aa0a6, true); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(q => b('metal', q[0]*.6, 0, q[1]*.25, q[0]*.57, 1.8, q[1]*.22, 0x6a7078)); for (let k=1;k<5;k++) b('metal', -.6, k*.45, -.25, .6, k*.45 + .03, .25, 0x9aa0a6); },
+  bin:(b) => { b('paint', -.3, 0, -.2, .3, .38, .2, 0x2a5a8a, true); b('paint', -.31, .38, -.21, .31, .42, .21, 0x1e4a72); },
+  mattress:(b) => { b('fabric', -.76, 0, -1, .76, .28, 1, 0xf0eeea, true); b('fabric', -.77, .2, -1.01, .77, .22, 1.01, 0x6a8ab0); },
+  tree:(b, c) => { c('paint', 0, 0, 0, .3, .45, 12, 0x4a4040, true, .26); c('wood', 0, .45, 0, .05, 1.2, 7, 0x6a5038); c('leaf', 0, 1.1, 0, .65, 1.6, 10, 0x4a7a3a, false, .05); c('leaf', 0, 1.7, 0, .45, 1.1, 10, 0x5a8a44, false, .02); },
+  plant:(b, c) => { c('paint', 0, 0, 0, .2, .32, 10, 0x8a5a3a, true, .17); c('leaf', 0, .3, 0, .32, .55, 9, 0x3a6a2e, false, .1); },
+  patio:(b, c) => { c('metal', 0, .72, 0, .55, .03, 18, 0x2a2a2a, true); c('metal', 0, 0, 0, .04, .72, 6, 0x2a2a2a); c('paint', 0, .75, 0, .03, 1.6, 6, 0xdddddd); c('fabric', 0, 2.3, 0, 1.2, .3, 12, 0xe8d8b0, false, .05); },
+};
+function _ecMix(col, k){ const c = new THREE.Color(col); return c.multiplyScalar(k).getHex(); }
+function esF(type, x, z, rot, col, y){ esPut((b, c) => ESF[type](b, c, col), x, z, rot, y); }
+/* ---------- signs ---------- */
+function esSign(text, x, y, z, rotY, w, bg, fg){ const t = labelTex(text, fg || '#f2f2ee', 1024, 200, 120); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w*200/1024), new THREE.MeshBasicMaterial({map:t, transparent:true})); m.position.set(x, y, z); m.rotation.y = rotY || 0;
+  const back = new THREE.Mesh(new THREE.BoxGeometry(w*1.04, w*200/1024*1.15, .06), new THREE.MeshStandardMaterial({color:bg || 0x1a2a3a, roughness:.6})); back.position.set(0, 0, -.035); m.add(back); ES.g.add(m); return m; }
+/* ---------- the layout: one real store, departments you learn your way around ---------- */
+/* x runs west (-96) to east (96), z runs from the front (0) to the docks at the back (-176) */
+ES.areas = [];
+const esArea = (n, x0, x1, z0, z1, kind) => ES.areas.push({n:n, x0:Math.min(x0, x1), x1:Math.max(x0, x1), z0:Math.min(z0, z1), z1:Math.max(z0, z1), kind:kind});
+function esTerrain(x, z){ if (x >= 58 && x <= 61.5 && z <= -4 && z >= -18) return Math.min(4.5, Math.max(0, (-4 - z)/14*4.5)); if (x >= 18 && x <= 61.5 && z < -18 && z >= -20.5) return 4.5; if (x >= 18 && x < 58 && z <= -2 && z >= -20.5) return 4.5; return 0; }
+function esBuild(){ if (ES.built) return; ES.built = true; const M = esMats(), R = esRand(9001), pick = a => a[(R()*a.length)|0];
+  const WH = 12, wall = (x0, z0, x1, z1, h, mat, col) => eb(mat || 'conc', x0, 0, z0, x1, h || WH, z1, col || 0xd8d6d0, true);
+  /* ===== shell: floors, outer walls, roof ===== */
+  eb('tile', -96, -.1, 0, -8, 0, -100, 0xffffff); eb('tile', -8, -.1, 0, 96, 0, -30, 0xffffff);
+  eb('wfloor', -8, -.1, -30, 96, 0, -176, 0xffffff); eb('wfloor', -50, -.1, -100, -8, 0, -176, 0xd8d8d8); eb('tile', -96, -.1, -100, -50, 0, -130, 0xf0f0f0); eb('gravel', -96, -.1, -130, -50, 0, -176, 0xffffff);
+  wall(-96.4, 0, 96.4, .4); wall(-96.4, -176, 96.4, -176.4); wall(-96.4, 0, -96, -176); wall(96, 0, 96.4, -176);
+  eb('metal', -96, WH, 0, 96, WH + .3, -176, 0x3a3e44); for (let x=-88;x<=88;x+=8) eb('metal', x - .15, WH - 1.2, -30, x + .15, WH, -176, 0x5a5e64);
+  for (let z=-34;z>=-170;z-=12) eb('metal', -8, WH - .5, z - .1, 96, WH - .35, z + .1, 0x4a4e54);
+  /* ===== front: entrance hall, the briefing room, mezzanine with the security office ===== */
+  esArea('entrance', -96, -14, 0, -20, 'front');
+  const bw = (x0, z0, x1, z1) => eb('plaster', x0, 0, z0, x1, 6, z1, 0xe6e4de, true);
+  bw(-14.3, -2, -14, -18.3); bw(14, -2, 14.3, -18.3); bw(-14.3, -2, 14.3, -1.7); bw(-14.3, -18, -4.5, -18.3); bw(4.5, -18, 14.3, -18.3); eb('block', -4.5, 5.2, -18, 4.5, 6, -18.3, 0xe6e4de);
+  eb('ceil', -14, 6, -2, 14, 6.2, -18, 0xffffff); esArea('briefing', -14, 14, -2, -18, 'safe');
+  for (let x=-10;x<=10;x+=5) for (let z=-5;z>=-15;z-=5){ eb('glow', x - .6, 5.95, z - .3, x + .6, 5.99, z + .3, 0xf4f6f0); esPool(x, z, 3); }
+  /* the mezzanine: a solid storage block with the security office on top, reached by stairs */
+  eb('block', 18, 0, -2, 58, 4.5, -20.5, 0xcfcac0, true); eb('conc', 18, 4.4, -2, 61.5, 4.55, -20.5, 0xb0b0b0);
+  for (let i=0;i<20;i++){ const z0 = -4 - i*.7; eb('conc', 58, 0, z0, 61.5, (i + 1)*.225, z0 - .7, 0xa8a8a8); }
+  eb('metal', 61.5, 0, -4, 61.6, 5.5, -20.5, 0xd0a020, true); eb('metal', 18, 4.55, -20.4, 61.5, 5.6, -20.5, 0xd0a020, true);
+  for (let x=19;x<=60;x+=1.5) eb('metal', x, 4.55, -20.45, x + .05, 5.6, -20.5, 0xd0a020);
+  eb('block', 30, 4.55, -3, 50, 7.6, -3.2, 0xdedad2, true); eb('block', 30, 4.55, -3, 30.2, 7.6, -16, 0xdedad2, true); eb('block', 49.8, 4.55, -3, 50, 7.6, -16, 0xdedad2, true); eb('block', 30, 4.55, -16, 36, 7.6, -16.2, 0xdedad2, true); eb('block', 38, 4.55, -16, 50, 7.6, -16.2, 0xdedad2, true); eb('block', 36, 6.7, -16, 38, 7.6, -16.2, 0xdedad2);
+  eb('ceil', 30, 7.6, -3, 50, 7.7, -16.2); eb('glass', 38.5, 5.5, -16.05, 49.5, 7.3, -16.15, 0xffffff);
+  esArea('security', 30, 50, -3, -16, 'security');
+  esF('desk', 34, -6, 2); esF('desk', 40, -6, 2); esF('desk', 46, -6, 2); esF('chair', 34, -7, 0, 0, 4.55); esF('chair', 40, -7, 0, 0, 4.55); esF('shelf', 31, -10, 1, 0x7a7a7a);
+  for (let k=0;k<6;k++) eb('paint', 32 + k*2.8, 5.6, -3.35, 34.4 + k*2.8, 7, -3.3, 0x0e1418); eb('glow', 32.1, 5.7, -3.42, 48.8, 6.9, -3.4, 0x5a8a9a);
+  for (let x=33;x<=48;x+=5) eb('glow', x - .6, 7.55, -9.5, x + .6, 7.58, -9.2, 0xf4f6f0);
+  esSign('SECURITY', 40, 7.0, -16.3, Math.PI, 3.2, 0x2a2a2a, '#e8e8e8');
+  /* entrance hall: customer service, carts, the doors that do not open any more */
+  eb('wood', -60, 0, -6, -40, 1.1, -8, 0x5a5a62, true); eb('paint', -60, 1.1, -5.9, -40, 1.14, -8.1, 0xe8e8e8); esSign('CUSTOMER SERVICE', -50, 4.2, -8.2, 0, 6, 0x0a3a7a, '#ffd800');
+  for (let i=0;i<4;i++) for (let k=0;k<7;k++) esF('cart', -88 + i*2.2, -4 - k*.5, 2);
+  for (let x=-90;x<=-20;x+=10) eb('glass', x, 0, -.1, x + 8, 3.2, -.2);
+  /* ===== cross aisle with hanging department signs ===== */
+  esSign('SHOWROOM', -52, 7.5, -24, 0, 7, 0x0a3a7a, '#ffd800'); esSign('WAREHOUSE  /  GROCERY', 44, 9, -24, 0, 9, 0x0a3a7a, '#ffd800');
+  /* ===== showroom: display rooms in rows, a marked path between them ===== */
+  esArea('showroom', -96, -8, -30, -100, 'showroom');
+  eb('ceil', -96, 6, -30, -8, 6.2, -100); wall(-8.3, -30, -8, -60, 6, 'block', 0xe6e4de); wall(-8.3, -66, -8, -100, 6, 'block', 0xe6e4de); eb('block', -96, 6, -29.8, -8, 12, -30.1, 0xe0ddd6, true);
+  for (let x=-92;x<=-12;x+=4) for (let z=-34;z>=-98;z-=4){ eb('glow', x - .6, 5.95, z - .3, x + .6, 5.99, z + .3, 0xf4f6f0); if ((x + z) % 8 === 0) esPool(x, z, 3.6); }
+  const ROOMS = ['living', 'bed', 'dining', 'kitchen', 'office', 'kids', 'living', 'bed', 'dining', 'study'];
+  const fabrics = [0x7a8a9a, 0x9a7a6a, 0x5a6a5a, 0xc8c0b0, 0x8a3a3a, 0x3a4a6a, 0xa09060, 0x6a6a6a];
+  const room = (x0, z0, open, type) => { /* 8 x 7 m, open on the aisle side; dir = +1 opens toward -z */
+    const zb = z0, zf = z0 - open*7, cx = x0 + 4, cz = (zb + zf)/2, wc = pick([0xe9e6df, 0xd8d2c4, 0xc9d3d6, 0xe2d6c6, 0xd5dccd]);
+    eb('plaster', x0, 0, zb, x0 + 8, 2.9, zb - open*.15, wc, true); eb('plaster', x0, 0, zb, x0 + .15, 2.9, zf, wc, true); eb('plaster', x0 + 7.85, 0, zb, x0 + 8, 2.9, zf, wc, true); eb('paint', x0, 2.9, zb, x0 + 8, 2.98, zb - open*.15, 0xf4f4f0); esPool(cx, cz, 4.2, .018, 0xfff0d8);
+    eb('paint', x0 + .15, .005, zb - open*.15, x0 + 7.85, .012, zf, pick([0xb8a890, 0x8a7a6a, 0xa0a8a8, 0x9a9080]));
+    const f = (t, lx, lz, r, c) => { const rr = open > 0 ? (r + 2)%4 : r, x = cx - lx*open, z = cz - lz*open; esF(t, x, z, rr, c); ES.furn.push({t:t, x:x, z:z, r:rr, c:c}); };
+    const back = -3.1, fab = pick(fabrics);
+    if (type === 'living'){ f('sofa', 0, back + .6, 0, fab); f('coffee', 0, back + 2.1, 0); f('armchair', -2.6, back + 2.2, 1, pick(fabrics)); f('tvunit', 0, 2.6, 2); f('shelf', 3.4, back + .35, 0); f('lamp', -3.3, back + .5, 0); }
+    if (type === 'bed'){ f('bed', 0, back + 1.25, 0, fab); f('nightstand', -1.25, back + .3, 0); f('nightstand', 1.25, back + .3, 0); f('wardrobe', 3.2, back + 2.6, 3); f('lamp', -3.3, back + .5, 0); }
+    if (type === 'dining'){ f('table', 0, 0, 0); [-.55, .55].forEach(x => { f('chair', x, -.7, 2); f('chair', x, .7, 0); }); f('chair', -1.2, 0, 1); f('chair', 1.2, 0, 3); f('shelf', -3.3, back + .35, 0, 0x5a4232); f('wardrobe', 3.1, back + .4, 0); }
+    if (type === 'kitchen'){ for (let i=-3;i<=3;i++) f(i === 0 ? 'stove' : 'cab', i*.62, back + .35, 0); f('fridge', 3.3, back + .4, 0); f('table', 0, 1.2, 1); f('chair', -.8, 1.2, 1); f('chair', .8, 1.2, 3); }
+    if (type === 'office'){ f('desk', 0, back + 1, 0); f('chair', 0, back + 1.8, 2); f('shelf', -2.5, back + .35, 0, 0x3a3a3a); f('shelf', -1.6, back + .35, 0, 0x3a3a3a); f('lamp', 2.8, back + .5, 0); }
+    if (type === 'kids'){ f('bed', -2.2, back + 1.2, 0, 0x6a9ad0); f('nightstand', -.8, back + .3, 0); f('shelf', 2.6, back + .35, 0, 0xf0d070); f('bin', 1.6, 1.4, 0); f('bin', 2.4, 1.6, 1); f('chair', 0, 1, 0); }
+    if (type === 'study'){ f('desk', -1.5, back + 1, 0); f('armchair', 2, 0, 3, fab); f('shelf', 3.4, back + .35, 0, 0x5a4232); f('shelf', 2.5, back + .35, 0, 0x5a4232); f('coffee', .5, .8, 1); }
+    eb('glow', x0 + 2.4, 2.88, cz - .3, x0 + 5.6, 2.9, cz + .3, 0xfff2d8, false, true); };
+  [[-31, 1], [-50, -1], [-54, 1], [-73, -1], [-77, 1], [-96, -1]].forEach((rw, ri) => { for (let i=0;i<10;i++) room(-94 + i*8.2, rw[0], rw[1], ROOMS[(i + ri*3)%ROOMS.length]); });
+  /* the walking path, arrows painted on the floor */
+  [-40.5, -63.5, -86.5].forEach(z => { for (let x=-90;x<=-14;x+=6){ eb('paint', x, .006, z - .25, x + 2.2, .012, z + .25, 0xd8c020, false, true); eb('paint', x + 2.2, .006, z - .6, x + 2.7, .012, z + .6, 0xd8c020, false, true); } });
+  esSign('LIVING ROOMS  /  BEDROOMS', -52, 4.5, -40.5, 0, 6, 0x0a3a7a, '#ffd800');
+  /* ===== kitchens ===== */
+  esArea('kitchens', -96, -50, -100, -130, 'kitchen'); eb('ceil', -96, 6, -100, -50, 6.2, -130); eb('block', -50.3, 0, -100, -50, 6, -130, 0xe6e4de, true);
+  for (let x=-92;x<=-54;x+=4) for (let z=-103;z>=-128;z-=4){ eb('glow', x - .6, 5.95, z - .3, x + .6, 5.99, z + .3, 0xf4f6f0); if ((x + z) % 8 === 0) esPool(x, z, 3.6); }
+  for (let r=0;r<4;r++){ const z = -104 - r*6.5; for (let i=0;i<9;i++){ const x = -92 + i*.62; esF(i % 4 === 2 ? 'stove' : 'cab', x, z, 0); } esF('fridge', -86, z, 0); esF('fridge', -85.2, z, 0); for (let i=0;i<5;i++) esF('cab', -76 + i*.62, z - 2.2, 2); eb('paint', -76.3, 0, z - 1.9, -73.2, .92, z - 2.5, 0xe0dcd4, true); }
+  for (let r=0;r<3;r++) for (let i=0;i<3;i++){ esF('table', -68 + i*6, -106 - r*8, 0); esF('chair', -68 + i*6 - .5, -106.7 - r*8, 2); esF('chair', -68 + i*6 + .5, -105.3 - r*8, 0); }
+  esSign('KITCHENS', -73, 4.5, -100.5, 0, 4.5, 0x0a3a7a, '#ffd800');
+  /* ===== garden centre: a glass roof, gravel, trees and patio sets ===== */
+  esArea('garden', -96, -50, -130, -176, 'garden'); eb('glass', -96, 0, -130, -50, 6, -130.1); eb('paint', -74, 0, -130.05, -70, 3, -130.15, 0x223322);
+  for (let x=-96;x<-50;x+=4) for (let z=-130;z>-176;z-=4) eb('glass', x + .05, 7.95, z - .05, x + 3.95, 8, z - 3.95);
+  for (let x=-96;x<=-50;x+=4) eb('metal', x - .05, 7.9, -130, x + .05, 8.1, -176, 0xe8e8e8); for (let z=-130;z>=-176;z-=4) eb('metal', -96, 7.9, z - .05, -50, 8.1, z + .05, 0xe8e8e8);
+  eb('block', -50.3, 0, -130, -50, 8, -176, 0xd8d6d0, true);
+  for (let x=-92;x<=-56;x+=6) for (let z=-136;z>=-170;z-=8) esF(R() < .5 ? 'tree' : 'plant', x + R()*2, z + R()*2, 0);
+  for (let i=0;i<5;i++){ const x = -88 + i*8, z = -150; eb('wood', x - 2, .75, z - .5, x + 2, .8, z + .5, 0x8a6a4a, true); for (let k=0;k<8;k++) esF('plant', x - 1.7 + k*.48, z, 0, 0, .8); }
+  for (let i=0;i<4;i++) esF('patio', -86 + i*9, -165, 0); esSign('GARDEN CENTER', -73, 5.5, -130.3, 0, 5, 0x1a4a1a, '#f0f0d0');
+  /* ===== employee wing: a corridor and the rooms off it ===== */
+  esArea('employee', -50, -8, -100, -176, 'employee'); eb('ceil', -50, 3.4, -100, -8, 3.6, -176);
+  eb('block', -50, 0, -100, -32, 6, -100.3, 0xd0ccc4, true); eb('block', -28, 0, -100, -8, 6, -100.3, 0xd0ccc4, true); eb('block', -32, 3.4, -100, -28, 6, -100.3, 0xd0ccc4); eb('block', -8.3, 0, -100, -8, 6, -146, 0xd0ccc4, true); eb('block', -8.3, 0, -150, -8, 6, -176, 0xd0ccc4, true); eb('block', -8.3, 3.4, -146, -8, 6, -150, 0xd0ccc4);
+  esSign('EMPLOYEES ONLY', -30, 4.3, -99.8, 0, 4, 0x7a1010, '#ffffff');
+  const ROOMW = [['BREAK ROOM', -102, -116, 'break'], ['LOCKERS', -116, -130, 'lockers'], ['RESTROOMS', -130, -140, 'wc'], ['MAINTENANCE', -140, -158, 'maint'], ['STORAGE', -158, -176, 'store']];
+  const ROOME = [['ELECTRICAL', -102, -118, 'elec'], ['MANAGER', -118, -130, 'office'], ['FIRST AID', -130, -142, 'aid'], ['STOCK ROOM', -142, -158, 'store'], ['GENERATOR', -158, -176, 'gen']];
+  const er = (x0, x1, z0, z1, doorX, label, kind) => { const dz = (z0 + z1)/2; eb('block', x0, 0, z0, x1, 3.4, z0 - .2, 0xd6d2ca, true); eb('block', doorX - .1, 0, z0, doorX + .1, 3.4, dz + .7, 0xd6d2ca, true); eb('block', doorX - .1, 0, dz - .7, doorX + .1, 3.4, z1, 0xd6d2ca, true); eb('block', doorX - .1, 2.3, dz + .7, doorX + .1, 3.4, dz - .7, 0xd6d2ca);
+    esSign(label, doorX + (doorX < -29 ? .12 : -.12), 2.75, dz, doorX < -29 ? Math.PI/2 : -Math.PI/2, 1.8, 0x2a2a2a, '#ffffff'); esArea(label.toLowerCase(), x0, x1, z0, z1, kind);
+    for (let z=z0 - 3;z>z1;z-=5){ eb('glow', (x0 + x1)/2 - .6, 3.38, z - .3, (x0 + x1)/2 + .6, 3.4, z + .3, 0xf4f6f0); esPool((x0 + x1)/2, z, 3); } };
+  ROOMW.forEach(r => er(-50, -31, r[1], r[2], -31, r[0], r[3])); ROOME.forEach(r => er(-29, -8, r[1], r[2], -29, r[0], r[3]));
+  for (let z=-104;z>-176;z-=6){ eb('glow', -30.6, 3.38, z - .3, -29.4, 3.4, z + .3, 0xf4f6f0); esPool(-30, z, 2.2); }
+  /* furnishing the staff rooms */
+  esF('table', -44, -108, 0); esF('table', -38, -108, 0); [-44, -38].forEach(x => { esF('chair', x - .5, -108.8, 2); esF('chair', x + .5, -107.2, 0); }); esF('fridge', -49.4, -104, 1); esF('fridge', -49.4, -105, 1); eb('paint', -49.5, 0, -110, -48.7, 1.9, -112, 0x8a1a1a, true); eb('glow', -48.69, .9, -110.2, -48.68, 1.8, -111.8, 0xd0e8ff);
+  for (let i=0;i<10;i++) eb('metal', -49.5, 0, -118 - i*.55, -48.9, 1.9, -118.5 - i*.55, 0x6a7a8a, true);
+  eb('wood', -49.5, 0, -142, -47, .95, -150, 0x6a5038, true); for (let i=0;i<6;i++) esF('rack', -36, -143 - i*2.4, 1);
+  for (let i=0;i<8;i++) eb('metal', -28.7, 0, -104 - i*1.6, -27.9, 2.2, -105.2 - i*1.6, 0x7a8288, true); eb('paint', -10, 0, -103, -8.6, 2.6, -117, 0x5a6268, true);
+  for (let i=0;i<5;i++) esF('rack', -12, -144 - i*2.6, 1); eb('metal', -22, 0, -162, -12, 2.6, -172, 0x5a6a5a, true); eb('paint', -21, 2.6, -164, -13, 2.75, -170, 0x3a4a3a); eb('paint', -27.5, 0, -165, -26, 1.6, -169, 0x2a2a2a, true);
+  esF('desk', -18, -122, 2); esF('chair', -18, -123, 0); esF('shelf', -10, -120, 3, 0x5a4232); eb('wood', -27, 0, -132, -20, .9, -134, 0xe8e8e8, true); eb('paint', -12, 0, -132, -9, 2, -134, 0xf0f0f0, true); eb('paint', -11.9, 1.2, -131.98, -9.1, 1.6, -131.9, 0xc02020);
+  /* ===== warehouse: grocery gondolas, coolers, the pharmacy, and the big racks ===== */
+  esArea('grocery', -6, 32, -32, -72, 'food'); esArea('warehouse', 32, 96, -30, -140, 'warehouse'); esArea('bulk', -6, 32, -74, -138, 'bulk');
+  for (let x=-8;x<=92;x+=8) for (let z=-36;z>=-136;z-=8){ ecyl('glow', x, WH - .8, z, .35, .12, 12, 0xf8f8f0); ecyl('metal', x, WH - .68, z, .4, .1, 12, 0x3a3a3a); esPool(x, z, 5.5, .015, 0xe8e8e0); }
+  for (let x=-4;x<=92;x+=12) for (let z=-146;z>=-172;z-=10){ ecyl('glow', x, WH - .8, z, .35, .12, 12, 0xf8f8f0); esPool(x, z, 5, .015, 0xd8d8d0); }
+  const goods = [0xc03030, 0x2a6ab0, 0xe0c030, 0x30a050, 0xe8e8e0, 0xd07020, 0x7a3aa0, 0x404040];
+  for (let r=0;r<6;r++){ const x = -2 + r*5; eb('metal', x - .05, 0, -36, x + .05, 2.2, -68, 0x8a9096, true); for (let s=-1;s<=1;s+=2) for (let k=0;k<5;k++){ const y = .15 + k*.45; eb('metal', x + s*.05, y, -36, x + s*.6, y + .03, -68, 0xb8bcc0); for (let z=-36.2;z>-68;z-=.34) if (R() < .9){ const c = pick(goods), h = .18 + R()*.18; eb('card', x + s*.1, y + .03, z, x + s*.55, y + .03 + h, z - .3, c); } } }
+  for (let i=0;i<12;i++){ const z = -34 - i*2.6; eb('metal', 27, 0, z, 30, 2.4, z - 2.5, 0xd8dadc, true); eb('glass', 26.95, .2, z - .1, 26.9, 2.2, z - 2.4); eb('glow', 27.05, 2.25, z - .1, 27.1, 2.3, z - 2.4, 0xe8f4ff); for (let k=0;k<4;k++) for (let j=0;j<6;j++) eb('card', 27.2, .3 + k*.5, z - .2 - j*.38, 27.6, .3 + k*.5 + .3, z - .5 - j*.38, pick(goods)); }
+  eb('wood', 18, 0, -70, 26, 1.1, -72, 0xe8e8e8, true); eb('paint', 18, 1.1, -69.9, 26, 1.14, -72.1, 0x3a6a8a); esSign('PHARMACY  /  FIRST AID', 22, 3.6, -72.2, 0, 4.5, 0x1a6a3a, '#ffffff');
+  esSign('GROCERY', 12, 7, -32, 0, 4, 0x8a1a1a, '#ffffff');
+  /* pallet racks: orange beams, blue uprights, wrapped pallets of stock up to the roof */
+  for (let r=0;r<8;r++){ const x = 37 + r*7.4; [[-34, -77], [-83, -136]].forEach(seg => { const z0 = seg[0], z1 = seg[1];
+      for (let z=z0;z>=z1;z-=2.7){ [-1.2, 1.2].forEach(dx => eb('metal', x + dx - .05, 0, z - .05, x + dx + .05, 9.6, z + .05, 0x2a5aa8)); }
+      [.15, 2.4, 4.6, 6.8, 9.0].forEach(y => { [-1.2, 1.2].forEach(dx => eb('paint', x + dx - .06, y, z0, x + dx + .06, y + .14, z1, 0xe07018)); });
+      ES.boxes.push({min:V(x - 1.25, 0, z1), max:V(x + 1.25, 9.6, z0)});
+      for (let z=z0 - .1;z>z1 + 1;z-=1.35) [.15, 2.4, 4.6, 6.8, 9.0].forEach(y => { if (R() < .82){ eb('wood', x - 1.1, y + .14, z, x + 1.1, y + .28, z - 1.15, 0xa88a62); const h = .6 + R()*1.4; if (R() < .5) eb('card', x - 1.05, y + .28, z - .05, x + 1.05, y + .28 + h, z - 1.1, 0xffffff); else { const c = pick(goods); for (let k=0;k<3;k++) eb('card', x - 1.05 + k*.7, y + .28, z - .05, x - .38 + k*.7, y + .28 + h*(.7 + R()*.3), z - 1.1, c); } } }); });
+    eb('paint', x - .1, 10.2, -34, x + .1, 10.9, -34.2, 0x0a3a7a); esSign('AISLE ' + (r + 1), x, 10.6, -33.8, 0, 2.2, 0x0a3a7a, '#ffffff'); }
+  /* bulk floor: pallet stacks, mattresses, shelving units */
+  for (let i=0;i<6;i++) for (let k=0;k<5;k++){ const x = -2 + i*5.6, z = -80 - k*10; esF('pallet', x, z, 0); eb('card', x - .55, .14, z - .45, x + .55, .14 + .8 + R()*.9, z + .45, R() < .5 ? 0xffffff : pick(goods), true); }
+  for (let i=0;i<4;i++) for (let k=0;k<6;k++) esF('mattress', -1 + i*2.2, -132 + k*.3, 0, 0, k*.29);
+  for (let i=0;i<10;i++) esF('rack', 20 + (i%5)*1.4, -128 - (i/5|0)*3, 0); for (let i=0;i<12;i++) esF('bin', 8 + (i%4)*.7, -126 - (i/4|0)*.5, 0, 0, 0);
+  esSign('BULK  /  MATTRESSES', 12, 6, -74, 0, 6, 0x0a3a7a, '#ffd800');
+  /* ===== loading docks: bay doors, trailers backed in, a forklift, containers ===== */
+  esArea('docks', -8, 96, -140, -176, 'docks'); for (let x=-8;x<=96;x+=26) if (x < 90) eb('conc', x, 0, -140, x + 14, WH, -140.4, 0xd0d0cc, true);
+  for (let i=0;i<8;i++){ const x = -2 + i*11.5; eb('metal', x, 0, -175.9, x + 3.6, 4.2, -175.7, 0x8a8f94); for (let k=0;k<20;k++) eb('metal', x, k*.21, -175.68, x + 3.6, k*.21 + .03, -175.6, 0x6a6f74); eb('paint', x - .3, 0, -175.6, x, 4.4, -175.3, 0xe0c020); eb('paint', x + 3.6, 0, -175.6, x + 3.9, 4.4, -175.3, 0xe0c020); eb('paint', x, 0, -175.6, x + 3.6, .05, -173.5, 0x3a3a3a); esSign('DOOR ' + (i + 1), x + 1.8, 5, -175.6, 0, 1.6, 0x111111, '#ffd800'); }
+  for (let i=0;i<3;i++){ const x = 4 + i*16, z = -158; eb('metal', x - 1.25, 0, z - 3, x + 1.25, 2.6, z + 3, [0x8a2a1a, 0x1a4a6a, 0x5a5a5a][i], true); for (let k=-2.9;k<3;k+=.25) eb('metal', x - 1.27, .1, k + z, x + 1.27, 2.5, k + z + .08, _ecMix([0x8a2a1a, 0x1a4a6a, 0x5a5a5a][i], .8)); }
+  eb('paint', 60, 0, -150, 61.4, 1.2, -152.6, 0xe0b010, true); eb('paint', 60.1, 1.2, -150.2, 61.3, 2.3, -151.4, 0xe0b010); eb('metal', 59.9, 0, -152.6, 60.1, 3, -153.6, 0x333333);
+  for (let i=0;i<10;i++) esF('pallet', 70 + (i%5)*1.6, -160 - (i/5|0)*1.6, 0, 0, (i%3)*.15);
+  /* the emergency exit: the way out */
+  eb('metal', 86, 0, -175.95, 94, 5, -175.7, 0x6a1a1a); eb('paint', 85.5, 5, -175.7, 94.5, 5.4, -175.5, 0xe0c020); esSign('EMERGENCY EXIT', 90, 6, -175.5, 0, 4.5, 0x8a1010, '#ffffff'); esArea('exit', 84, 96, -166, -176, 'exit');
+  esSign('LOADING DOCKS', 44, 9, -140.5, 0, 6, 0x0a3a7a, '#ffd800');
+  /* emergency lights every 18 m along the walls, red at night */
+  for (let x=-90;x<=90;x+=18){ ES.emerg.push(V(x, 3.6, -1)); ES.emerg.push(V(x, 3.6, -175)); } for (let z=-12;z>=-170;z-=18){ ES.emerg.push(V(-95, 3.6, z)); ES.emerg.push(V(95, 3.6, z)); }
+  ES.emerg.forEach(p => eb('eglow', p.x - .25, p.y, p.z - .25, p.x + .25, p.y + .15, p.z + .25, 0xff2a18, false, true));
+  esFlush(); }
+/* ---------- going in and out, light for day and night ---------- */
+ES.sun = new THREE.HemisphereLight(0xf4f2ec, 0x8a857a, .95); ES.dir = new THREE.DirectionalLight(0xfff6e8, .35); ES.dir.position.set(.3, 1, .2); ES.g.add(ES.sun, ES.dir);
+ES.red = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xff2010, 0, 22, 1.8); ES.g.add(l); return l; });
+ES.night = 0;
+function esLight(k){ ES.night = k; const M = esMats(); ES.sun.intensity = .95*(1 - k) + .05*k; ES.sun.color.setRGB(.96 - k*.6, .95 - k*.75, .93 - k*.6); ES.dir.intensity = .35*(1 - k);
+  M.glow.color.setScalar(1 - k*.93); M.pool.opacity = .55*(1 - k); M.ceil.emissive.setScalar(.23*(1 - k*.9)); M.eglow.color.setRGB(.2 + k*.8, .06 + k*.1, .06 + k*.04); scene.fog.color.setRGB(.11 - k*.09, .115 - k*.1, .12 - k*.1); scene.fog.density = .008 + k*.03; }
+function esEnterFacility(x, z, ry){ esBuild(); clearMonsters(); rosterReset(); walkEnd(); lobbyG.visible = false; if (lvGroup) lvGroup.visible = false; arenaG.visible = false; ES.g.visible = true;
+  state = 'es'; round = null; amMon = false; dead = false; zone = 'E'; setBoxes(ES.boxes); terrain = esTerrain; lampOn = false; moonL.intensity = 0; hemi.intensity = .05; esLight(0);
+  rig.position.set(x, 0, z); rig.rotation.y = 0; vel.set(0, 0, 0); hist.length = 0; if (!renderer.xr.isPresenting){ yaw = ry || 0; camera.rotation.set(0, yaw, 0); } }
+function esTick(dt, t, hw){ /* the emergency lights nearest to you are real lights at night */
+  if (ES.night > .05){ const near = ES.emerg.slice().sort((a, b) => a.distanceToSquared(hw) - b.distanceToSquared(hw)); ES.red.forEach((l, i) => { const p = near[i]; l.position.set(p.x, p.y - .3, p.z); l.intensity = ES.night*(1.6 + Math.sin(t*3 + i)*.15); }); } else ES.red.forEach(l => { l.intensity = 0; }); }
+
 /* ---------- Main loop ---------- */
 drawTerm(); drawHud(); initNet(); askMic();
 if (document.fonts) Promise.all([document.fonts.load('500 30px "IBM Plex Sans Condensed"'), document.fonts.load('400 16px "IBM Plex Mono"'), document.fonts.load('40px "Caveat"'), document.fonts.load('40px "Permanent Marker"'), document.fonts.load('24px "Special Elite"')]).then(() => { LABELS.forEach(f => f()); drawTerm(); drawHud(); boards.forEach(b => { b.last = ''; }); avs.forEach(a => { a.name = ''; }); prev.name = ''; }).catch(() => {});
@@ -6051,6 +6306,7 @@ renderer.setAnimationLoop(() => {
     flash.material.opacity = Math.max(0, flash.material.opacity - rdt*(dead ? .7 : 2));
     const hw = headW();
     if (state === 'arena') arenaTick(dt, t, hw);
+    if (state === 'es') esTick(dt, t, hw);
     if (state === 'lobby'){
       lobbyAnim(t, dt, hw); dpDoorTick(dt, hw);
       if (!modeRoom) lobbyPortals.forEach(p => { if (near3(p.pos, 1.1)) usePortal(p.m); }); cycleTick(dt, t, hw); backBlend(); if (modeRoom !== 'm') roomTick(dt, t, hw); cmSwTick();
