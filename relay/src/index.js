@@ -97,11 +97,28 @@ async function isOwner(st, code) {
   const hex = [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join(''); if (hex !== OWNER_HASH) return false;
   await st.put('okey', h); return true;
 }
+async function subUntil(env, sub) { const r = await fetch('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(sub), { headers: { Authorization: 'Bearer ' + String(env.STRIPE_KEY).trim() } }); if (!r.ok) return 0; const s = await r.json();
+  return s.status === 'active' || s.status === 'trialing' ? (s.current_period_end || (s.items && s.items.data && s.items.data[0] && s.items.data[0].current_period_end) || 0)*1000 + 864e5 : 0; }
 async function banOf(st, pid) { if (!pid) return null; const b = await st.get('ban:' + pid); if (!b) return null; if (b.until !== -1 && b.until < Date.now()) { await st.delete('ban:' + pid); return null; } return b; }
 async function dropVideo(st, r) { if (r && r.vid) { const ks = []; for (let i = 0; i < r.vid.n; i++) ks.push('vid:' + r.id + ':' + i); for (let i = 0; i < ks.length; i += 100) await st.delete(ks.slice(i, i + 100)); } }
 async function reports(room, req) {
   const st = room.state.storage, url = new URL(req.url), path = url.pathname;
   if (path === '/r/banned') { const b = await banOf(st, clip(url.searchParams.get('pid'), 40)); return J(b ? { until: b.until, why: b.why } : {}); }
+  // ---------- purchases: Stripe checkout sessions are verified here (secret STRIPE_KEY lives only on the relay) ----------
+  if (path === '/r/claim' && req.method === 'POST') {
+    let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); }
+    const sid = clip(d.session, 120), pid = clip(d.pid, 40); if (!/^cs_[A-Za-z0-9_]+$/.test(sid) || !pid) return J({ err: 'bad' }, 400);
+    if (!room.env.STRIPE_KEY) return J({ err: 'Purchases are not set up yet.' }, 503);
+    if (await st.get('paid:' + sid)) return J({ err: 'Already claimed.' }, 409);
+    const sr = await fetch('https://api.stripe.com/v1/checkout/sessions/' + sid, { headers: { Authorization: 'Bearer ' + String(room.env.STRIPE_KEY).trim() } }); if (!sr.ok) return J({ err: 'Could not check that payment.' }, 502);
+    const cs = await sr.json(); if (cs.status !== 'complete' || (cs.mode === 'payment' && cs.payment_status !== 'paid')) return J({ err: 'That payment is not finished.' }, 402);
+    await st.put('paid:' + sid, { pid, at: Date.now() });
+    if (cs.mode === 'subscription' && cs.subscription) { const until = await subUntil(room.env, cs.subscription); await st.put('vip:' + pid, { sub: cs.subscription, until, chk: Date.now() }); return J({ vip: until }); }
+    const amt = +cs.amount_total || 0, table = { 199: 500, 499: 1500, 999: 4000, 1999: 9000 }; return J({ coins: table[amt] || Math.round(amt*2.6) });
+  }
+  if (path === '/r/vip') { const pid = clip(url.searchParams.get('pid'), 40), v = pid && await st.get('vip:' + pid); if (!v) return J({});
+    if (room.env.STRIPE_KEY && Date.now() - (v.chk || 0) > 6*3600e3) { try { v.until = await subUntil(room.env, v.sub); v.chk = Date.now(); await st.put('vip:' + pid, v); } catch (e) {} }
+    return J({ until: v.until }); }
   if (path === '/r/mods') { const m = (await st.get('mods')) || null; return J(m ? { n: m.n, p: m.p, at: m.at } : {}); }
   if (path === '/r/report' && req.method === 'POST') {
     let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); }
