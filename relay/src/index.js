@@ -85,6 +85,7 @@ export class Room {
 // ---------- Reports: players report others (with an optional video); the owner reviews them and picks a ban length ----------
 const OWNER_HASH = '0e8de4485b0160a2dd913e687f397e4e1cf26fcffea89513f80e42fc2f66d895';
 const REASONS = ['Cheating or glitching', 'Harassment or bullying', 'Hate speech', 'Inappropriate behavior', 'Inappropriate name', 'Other'];
+const ITEMS = { c500: { price: '1.99', coins: 500 }, c1500: { price: '4.99', coins: 1500 }, c4000: { price: '9.99', coins: 4000 }, vip: { price: '4.99', vip: 31 } };
 const CHUNK = 1500000, MAX_VIDEO = 60000000, KEEP = 80;
 const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
@@ -108,17 +109,28 @@ async function reports(room, req) {
   if (path === '/r/claim' && req.method === 'POST') {
     let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); }
     const sid = clip(d.session, 120), pid = clip(d.pid, 40); if (!/^cs_[A-Za-z0-9_]+$/.test(sid) || !pid) return J({ err: 'bad' }, 400);
-    if (!room.env.STRIPE_KEY) return J({ err: 'Purchases are not set up yet.' }, 503);
+    if (!(room.env || {}).STRIPE_KEY) return J({ err: 'Purchases are not set up yet.' }, 503);
     if (await st.get('paid:' + sid)) return J({ err: 'Already claimed.' }, 409);
-    const sr = await fetch('https://api.stripe.com/v1/checkout/sessions/' + sid, { headers: { Authorization: 'Bearer ' + String(room.env.STRIPE_KEY).trim() } }); if (!sr.ok) return J({ err: 'Could not check that payment.' }, 502);
+    const sr = await fetch('https://api.stripe.com/v1/checkout/sessions/' + sid, { headers: { Authorization: 'Bearer ' + String((room.env || {}).STRIPE_KEY).trim() } }); if (!sr.ok) return J({ err: 'Could not check that payment.' }, 502);
     const cs = await sr.json(); if (cs.status !== 'complete' || (cs.mode === 'payment' && cs.payment_status !== 'paid')) return J({ err: 'That payment is not finished.' }, 402);
     await st.put('paid:' + sid, { pid, at: Date.now() });
     if (cs.mode === 'subscription' && cs.subscription) { const until = await subUntil(room.env, cs.subscription); await st.put('vip:' + pid, { sub: cs.subscription, until, chk: Date.now() }); return J({ vip: until }); }
     const amt = +cs.amount_total || 0, table = { 199: 500, 499: 1500, 999: 4000, 1999: 9000 }; return J({ coins: table[amt] || Math.round(amt*2.6) });
   }
   if (path === '/r/vip') { const pid = clip(url.searchParams.get('pid'), 40), v = pid && await st.get('vip:' + pid); if (!v) return J({});
-    if (room.env.STRIPE_KEY && Date.now() - (v.chk || 0) > 6*3600e3) { try { v.until = await subUntil(room.env, v.sub); v.chk = Date.now(); await st.put('vip:' + pid, v); } catch (e) {} }
+    if ((room.env || {}).STRIPE_KEY && v.sub && Date.now() - (v.chk || 0) > 6*3600e3) { try { v.until = await subUntil(room.env, v.sub); v.chk = Date.now(); await st.put('vip:' + pid, v); } catch (e) {} }
     return J({ until: v.until }); }
+  // ---------- PayPal.Me orders: the player makes an order with a code, pays with that code in the note, the owner checks PayPal and gives it ----------
+  if (path === '/r/order' && req.method === 'POST') {
+    let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); }
+    const pid = clip(d.pid, 40), item = clip(d.item, 10); if (!pid || !ITEMS[item]) return J({ err: 'bad' }, 400);
+    const rl = ((await st.get('orl:' + pid)) || []).filter(t => Date.now() - t < 3600e3); if (rl.length >= 8) return J({ err: 'Too many orders. Try again later.' }, 429); rl.push(Date.now()); await st.put('orl:' + pid, rl);
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ref = 'S09-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+    await st.put('ord:' + id, { id, ref, pid, name: clip(d.name, 20), item, at: Date.now(), st: 'open' });
+    const all = await st.list({ prefix: 'ord:' }); if (all.size > 150) { const old = [...all.values()].sort((a, b) => a.at - b.at).slice(0, all.size - 150); for (const o of old) await st.delete('ord:' + o.id); }
+    return J({ ok: 1, ref, price: ITEMS[item].price });
+  }
+  if (path === '/r/grants') { const pid = clip(url.searchParams.get('pid'), 40); if (!pid) return J({}); const g = (await st.get('gr:' + pid)) || []; if (g.length) await st.delete('gr:' + pid); return J({ grants: g }); }
   if (path === '/r/mods') { const m = (await st.get('mods')) || null; return J(m ? { n: m.n, p: m.p, at: m.at } : {}); }
   if (path === '/r/report' && req.method === 'POST') {
     let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); }
@@ -161,6 +173,12 @@ async function reports(room, req) {
       if (d.rid) { const r = await st.get('rep:' + clip(d.rid, 20)); if (r) { r.st = 'banned'; r.ban = ms; await st.put('rep:' + r.id, r); } } return J({ ok: 1 }); }
     if (d.op === 'setmods') { const n = (Array.isArray(d.n) ? d.n : []).map(x => clip(x, 20)).filter(Boolean).slice(0, 60), p = (Array.isArray(d.p) ? d.p : []).map(x => clip(x, 40)).filter(Boolean).slice(0, 120);
       await st.put('mods', { n, p, at: Date.now() }); return J({ ok: 1 }); }
+    if (d.op === 'orders') { const all = await st.list({ prefix: 'ord:' }); return J({ orders: [...all.values()].sort((a, b) => (a.st === 'open' ? 0 : 1) - (b.st === 'open' ? 0 : 1) || b.at - a.at).slice(0, 60) }); }
+    if (d.op === 'grant' || d.op === 'reject') { const o = await st.get('ord:' + clip(d.oid, 20)); if (!o) return J({ err: 'Order not found.' }, 404); if (o.st !== 'open') return J({ err: 'Already handled.' }, 409);
+      o.st = d.op === 'grant' ? 'given' : 'rejected'; await st.put('ord:' + o.id, o);
+      if (d.op === 'grant') { const it = ITEMS[o.item], g = (await st.get('gr:' + o.pid)) || []; g.push({ id: o.id, coins: it.coins || 0, vip: it.vip || 0, item: o.item }); await st.put('gr:' + o.pid, g);
+        if (it.vip) { const v = (await st.get('vip:' + o.pid)) || {}; v.until = Math.max(v.until || 0, Date.now()) + it.vip*864e5; v.chk = Date.now(); await st.put('vip:' + o.pid, v); } }
+      return J({ ok: 1 }); }
     if (d.op === 'unban') { await st.delete('ban:' + clip(d.pid, 40)); return J({ ok: 1 }); }
     if (d.op === 'dismiss') { const r = await st.get('rep:' + clip(d.rid, 20)); if (r) { r.st = 'dismissed'; await st.put('rep:' + r.id, r); } return J({ ok: 1 }); }
     if (d.op === 'delete') { const r = await st.get('rep:' + clip(d.rid, 20)); if (r) { await dropVideo(st, r); await st.delete(['rep:' + r.id, 'code:' + r.code]); } return J({ ok: 1 }); }

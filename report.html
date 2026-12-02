@@ -21,7 +21,7 @@ small{display:block;color:var(--dim);margin-top:16px;font-size:13px}
 <button id="go" disabled>SEND VIDEO</button>
 <div class="bar"><i id="pr"></i></div><div id="msg"></div>
 <small>On a Quest: record with the Meta button, then open this page in the headset browser and pick the video. Only the owner can watch it.</small>
-</main><script src="config.js?v=2"></script><script>
+</main><script src="config.js?v=3"></script><script>
 const base = (window.S09_RELAY_URL || 'wss://relay.subject09.app').replace(/^wss:/, 'https:').replace(/^ws:/, 'http:').replace(/\/?(\?.*)?$/, '');
 const $ = id => document.getElementById(id), code = $('code'), file = $('file'), go = $('go'), msg = $('msg');
 const q = new URLSearchParams(location.search).get('code'); if (q) code.value = q.toUpperCase().slice(0, 6);
