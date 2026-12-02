@@ -1857,7 +1857,7 @@ function enterLobby(m){
   setTimeout(() => lookPass('lobby'), 60);
   if (typeof exitedGame !== 'undefined' && exitedGame && roomCap && !R && !banned){ exitedGame = false; joinRoom('pub-1', 'Public Server'); }
   if (typeof stopSpeech === 'function') stopSpeech(); dpBots = 0; waitSolo = 0; botAv.forEach(a => scene.remove(a.g)); botAv.clear(); if (typeof dpMusic === 'function'){ dpMusic(''); botsClear(); } dpLight = 1; dpStageOK = false; dpForce = false;
-  ES.g.visible = false; walkEnd(); lobbyG.position.z = 0; if (lvGroup) lvGroup.position.z = 0; lvPre = -1; lvDeco = -1; const wasDead = dead || !!kill; kill = null; tension = 0; fxL.power = 1; fxL.powerT0 = 0; spinners.length = 0; vents.length = 0; if (wasDead){ fadeIn(1.8); if (ac){ beep(220, 1.6, 'sine', .05); beep(330, 1.8, 'sine', .04, .3); } }
+  ES.g.visible = false; if (typeof esShadows === 'function' && lamp.castShadow) esShadows(false); walkEnd(); lobbyG.position.z = 0; if (lvGroup) lvGroup.position.z = 0; lvPre = -1; lvDeco = -1; const wasDead = dead || !!kill; kill = null; tension = 0; fxL.power = 1; fxL.powerT0 = 0; spinners.length = 0; vents.length = 0; if (wasDead){ fadeIn(1.8); if (ac){ beep(220, 1.6, 'sine', .05); beep(330, 1.8, 'sine', .04, .3); } }
   if (cut.on) endCut(); arenaG.visible = false; H = null; lastDp = null;
   rosterReset(); deathT0 = -1; deathG.visible = false; deathG.userData = {};
   round = null; amMon = false; caught = []; dead = false; reveal = false; clearMonsters(); spec.visible = false; state = 'lobby'; zone = 'L'; lampOn = false;
@@ -6048,13 +6048,14 @@ function esTextures(){ if (ES.T) return ES.T; const R = esRand(77), n = (g, w, h
   ES.T = T; return T; }
 function esPoolTex(){ const t = mkTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,250,235,.55)'); gr.addColorStop(.5, 'rgba(255,248,230,.18)'); gr.addColorStop(1, 'rgba(255,248,230,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }); return t; }
 /* a soft pool of light on the floor under a fixture: cheap, and it is most of what makes a lit room read as lit */
-function esPool(x, z, r, y, col){ const C = esChunk(x, z, 'pool'), b = C.p.length/3; _ec.set(col || 0xffffff); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(q => { C.p.push(x + q[0]*r, y || .015, z + q[1]*r); C.n.push(0, 1, 0); C.u.push((q[0] + 1)/2, (q[1] + 1)/2); C.c.push(_ec.r, _ec.g, _ec.b); }); C.i.push(b, b + 2, b + 1, b, b + 3, b + 2); }
+function esPool(x, z, r){ (ES.fix = ES.fix || []).push([x, z, r]); }
 function esMats(){ if (ES.M) return ES.M; const T = esTextures(), m = o => { const x = new THREE.MeshStandardMaterial(Object.assign({vertexColors:true}, o)); x.userData.keep = true; return x; };
   ES.M = {conc:m({map:T.conc, roughness:.92}), block:m({map:T.block, roughness:.9}), wfloor:m({map:T.wfloor, roughness:.42, metalness:.05}), tile:m({map:T.tile, roughness:.35}), wood:m({map:T.wood, roughness:.7}), fabric:m({map:T.fabric, roughness:.95}),
-    card:m({map:T.card, roughness:.9}), metal:m({map:T.metal, roughness:.45, metalness:.6}), paint:m({roughness:.6}), ceil:m({map:T.ceil, roughness:.95, emissive:0x3a3a36}), plaster:m({map:T.plaster, roughness:.85}), pool:new THREE.MeshBasicMaterial({map:esPoolTex(), vertexColors:true, transparent:true, opacity:.55, blending:THREE.AdditiveBlending, depthWrite:false, fog:true}), gravel:m({map:T.gravel, roughness:1}), leaf:m({map:T.leaf, roughness:.85, side:THREE.DoubleSide}),
+    card:m({map:T.card, roughness:.9}), metal:m({map:T.metal, roughness:.45, metalness:.6}), roof:m({map:T.metal, roughness:.7, metalness:.3, emissive:0x2a2c30}), paint:m({roughness:.6}), ceil:m({map:T.ceil, roughness:.95, emissive:0x3a3a36}), spill:m({roughness:.04, metalness:.15, transparent:true, opacity:.88, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1}), plaster:m({map:T.plaster, roughness:.85}), pool:new THREE.MeshBasicMaterial({map:esPoolTex(), vertexColors:true, transparent:true, opacity:.55, blending:THREE.AdditiveBlending, depthWrite:false, fog:true}), gravel:m({map:T.gravel, roughness:1}), leaf:m({map:T.leaf, roughness:.85, side:THREE.DoubleSide}),
     glow:new THREE.MeshBasicMaterial({vertexColors:true, fog:true}), eglow:new THREE.MeshBasicMaterial({vertexColors:true, fog:false, color:0x331010}), glass:new THREE.MeshStandardMaterial({color:0xb8d0d8, transparent:true, opacity:.22, roughness:.05, metalness:.2, depthWrite:false, side:THREE.DoubleSide})};
   /* tiling in metres for each material */
-  ES.tile = {conc:4, block:3.2, wfloor:6, tile:2.4, wood:1.2, fabric:.6, card:.9, metal:1.5, paint:1, ceil:2.4, gravel:3, leaf:1.5, glow:1, eglow:1, glass:1, plaster:3, pool:1};
+  ES.tile = {conc:4, block:3.2, wfloor:6, tile:2.4, wood:1.2, fabric:.6, card:.9, metal:1.5, paint:1, ceil:2.4, gravel:3, leaf:1.5, glow:1, eglow:1, glass:1, plaster:3, pool:1, spill:1, roof:2};
+  [['conc', .008], ['block', .006], ['wfloor', .004], ['wood', .006], ['card', .005], ['plaster', .003], ['tile', .003], ['gravel', .015]].forEach(q => { ES.M[q[0]].bumpMap = ES.M[q[0]].map; ES.M[q[0]].bumpScale = q[1]; });
   return ES.M; }
 /* ---------- the builder: boxes and cylinders merged per area and material ---------- */
 const ESB = {chunks:new Map(), cur:null};
@@ -6091,7 +6092,7 @@ function ecyl(mat, x, y0, z, r, h, seg, col, solid, r2){ const C = esChunk(x, z,
     const t = C.p.length/3; C.p.push(x, y0 + h, z, x + Math.cos(a0)*rt, y0 + h, z + Math.sin(a0)*rt, x + Math.cos(a1)*rt, y0 + h, z + Math.sin(a1)*rt); for (let k=0;k<3;k++){ C.n.push(0, 1, 0); C.c.push(_ec.r, _ec.g, _ec.b); } C.u.push(0, 0, Math.cos(a0)*rt/ts, Math.sin(a0)*rt/ts, Math.cos(a1)*rt/ts, Math.sin(a1)*rt/ts); C.i.push(t, t + 2, t + 1); }
   if (solid) ES.boxes.push({min:V(x - r, y0, z - r), max:V(x + r, y0 + h, z + r)}); }
 function esFlush(){ const M = esMats(); ESB.chunks.forEach(c => { if (!c.i.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(c.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(c.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(c.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c.c, 3));
-    g.setIndex(c.p.length/3 > 65535 ? new THREE.Uint32BufferAttribute(c.i, 1) : new THREE.Uint16BufferAttribute(c.i, 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, M[c.mat]); m.matrixAutoUpdate = false; if (c.mat === 'glass') m.renderOrder = 3; ES.g.add(m); }); ESB.chunks.clear(); }
+    g.setIndex(c.p.length/3 > 65535 ? new THREE.Uint32BufferAttribute(c.i, 1) : new THREE.Uint16BufferAttribute(c.i, 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, M[c.mat]); m.matrixAutoUpdate = false; if (c.mat === 'glass') m.renderOrder = 3; else if (c.mat !== 'glow' && c.mat !== 'eglow' && c.mat !== 'spill'){ m.castShadow = true; m.receiveShadow = true; } ES.g.add(m); }); ESB.chunks.clear(); }
 /* furniture pieces are written in their own frame, then turned in quarter turns and placed */
 function esPut(fn, x, z, rot, y){ const r = ((rot || 0) % 4 + 4) % 4, cs = [1, 0, -1, 0][r], sn = [0, 1, 0, -1][r];
   const tf = (lx, lz) => [x + lx*cs - lz*sn, z + lx*sn + lz*cs];
@@ -6144,7 +6145,7 @@ function esBuild(){ if (ES.built) return; ES.built = true; const M = esMats(), R
   eb('tile', -96, -.1, 0, -8, 0, -100, 0xffffff); eb('tile', -8, -.1, 0, 96, 0, -30, 0xffffff);
   eb('wfloor', -8, -.1, -30, 96, 0, -176, 0xffffff); eb('wfloor', -50, -.1, -100, -8, 0, -176, 0xd8d8d8); eb('tile', -96, -.1, -100, -50, 0, -130, 0xf0f0f0); eb('gravel', -96, -.1, -130, -50, 0, -176, 0xffffff);
   wall(-96.4, 0, 96.4, .4); wall(-96.4, -176, 96.4, -176.4); wall(-96.4, 0, -96, -176); wall(96, 0, 96.4, -176);
-  eb('metal', -96, WH, 0, 96, WH + .3, -176, 0x3a3e44); for (let x=-88;x<=88;x+=8) eb('metal', x - .15, WH - 1.2, -30, x + .15, WH, -176, 0x5a5e64);
+  eb('roof', -96, WH, 0, 96, WH + .3, -176, 0x9aa0a8); for (let x=-88;x<=88;x+=8) eb('metal', x - .15, WH - 1.2, -30, x + .15, WH, -176, 0x5a5e64);
   for (let z=-34;z>=-170;z-=12) eb('metal', -8, WH - .5, z - .1, 96, WH - .35, z + .1, 0x4a4e54);
   /* ===== front: entrance hall, the briefing room, mezzanine with the security office ===== */
   esArea('entrance', -96, -14, 0, -20, 'front');
@@ -6172,7 +6173,7 @@ function esBuild(){ if (ES.built) return; ES.built = true; const M = esMats(), R
   esSign('SHOWROOM', -52, 7.5, -24, 0, 7, 0x0a3a7a, '#ffd800'); esSign('WAREHOUSE  /  GROCERY', 44, 9, -24, 0, 9, 0x0a3a7a, '#ffd800');
   /* ===== showroom: display rooms in rows, a marked path between them ===== */
   esArea('showroom', -96, -8, -30, -100, 'showroom');
-  eb('ceil', -96, 6, -30, -8, 6.2, -100); wall(-8.3, -30, -8, -60, 6, 'block', 0xe6e4de); wall(-8.3, -66, -8, -100, 6, 'block', 0xe6e4de); eb('block', -96, 6, -29.8, -8, 12, -30.1, 0xe0ddd6, true);
+  eb('ceil', -96, 6, -30, -8, 6.2, -100); wall(-8.3, -30, -8, -60, 6, 'block', 0xe6e4de); wall(-8.3, -66, -8, -100, 6, 'block', 0xe6e4de); eb('plaster', -96, 6, -29.8, -8, 12, -30.1, 0xd8d4cc, true); eb('ceil', -96, 6, 0, -14.3, 6.2, -20, 0xffffff); for (let x=-92;x<=-18;x+=4) for (let z=-3;z>=-18;z-=4) eb('glow', x - .6, 5.95, z - .3, x + .6, 5.99, z + .3, 0xf4f6f0); eb('plaster', -96, 6, -20, -14.3, 12, -20.2, 0xd8d4cc);
   for (let x=-92;x<=-12;x+=4) for (let z=-34;z>=-98;z-=4){ eb('glow', x - .6, 5.95, z - .3, x + .6, 5.99, z + .3, 0xf4f6f0); if ((x + z) % 8 === 0) esPool(x, z, 3.6); }
   const ROOMS = ['living', 'bed', 'dining', 'kitchen', 'office', 'kids', 'living', 'bed', 'dining', 'study'];
   const fabrics = [0x7a8a9a, 0x9a7a6a, 0x5a6a5a, 0xc8c0b0, 0x8a3a3a, 0x3a4a6a, 0xa09060, 0x6a6a6a];
@@ -6207,7 +6208,7 @@ function esBuild(){ if (ES.built) return; ES.built = true; const M = esMats(), R
   eb('block', -50.3, 0, -130, -50, 8, -176, 0xd8d6d0, true);
   for (let x=-92;x<=-56;x+=6) for (let z=-136;z>=-170;z-=8) esF(R() < .5 ? 'tree' : 'plant', x + R()*2, z + R()*2, 0);
   for (let i=0;i<5;i++){ const x = -88 + i*8, z = -150; eb('wood', x - 2, .75, z - .5, x + 2, .8, z + .5, 0x8a6a4a, true); for (let k=0;k<8;k++) esF('plant', x - 1.7 + k*.48, z, 0, 0, .8); }
-  for (let i=0;i<4;i++) esF('patio', -86 + i*9, -165, 0); esSign('GARDEN CENTER', -73, 5.5, -130.3, 0, 5, 0x1a4a1a, '#f0f0d0');
+  for (let i=0;i<4;i++) esF('patio', -86 + i*9, -165, 0); esSign('GARDEN CENTER', -73, 5.5, -130.3, 0, 5, 0x1a4a1a, '#f0f0d0'); ES.sky = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({color:0xc8d4dc, fog:false})); ES.sky.rotation.x = Math.PI/2; ES.sky.position.set(-73, 14, -153); ES.g.add(ES.sky);
   /* ===== employee wing: a corridor and the rooms off it ===== */
   esArea('employee', -50, -8, -100, -176, 'employee'); eb('ceil', -50, 3.4, -100, -8, 3.6, -176);
   eb('block', -50, 0, -100, -32, 6, -100.3, 0xd0ccc4, true); eb('block', -28, 0, -100, -8, 6, -100.3, 0xd0ccc4, true); eb('block', -32, 3.4, -100, -28, 6, -100.3, 0xd0ccc4); eb('block', -8.3, 0, -100, -8, 6, -146, 0xd0ccc4, true); eb('block', -8.3, 0, -150, -8, 6, -176, 0xd0ccc4, true); eb('block', -8.3, 3.4, -146, -8, 6, -150, 0xd0ccc4);
@@ -6259,16 +6260,69 @@ function esBuild(){ if (ES.built) return; ES.built = true; const M = esMats(), R
   /* emergency lights every 18 m along the walls, red at night */
   for (let x=-90;x<=90;x+=18){ ES.emerg.push(V(x, 3.6, -1)); ES.emerg.push(V(x, 3.6, -175)); } for (let z=-12;z>=-170;z-=18){ ES.emerg.push(V(-95, 3.6, z)); ES.emerg.push(V(95, 3.6, z)); }
   ES.emerg.forEach(p => eb('eglow', p.x - .25, p.y, p.z - .25, p.x + .25, p.y + .15, p.z + .25, 0xff2a18, false, true));
-  esFlush(); }
+  esDetail(R); esFlush(); esBake(); }
+/* ---------- detail: structure, an abandoned store's mess, dressed rooms ---------- */
+function esDetail(R){ const pick = a => a[(R()*a.length)|0], goods = [0xc03030, 0x2a6ab0, 0xe0c030, 0x30a050, 0xe8e8e0, 0xd07020, 0x7a3aa0];
+  const free = (x, z, r) => !ES.boxes.some(b => x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r);
+  /* warehouse structure: steel columns, sprinkler mains, cable trays, a big duct, wall bumpers */
+  for (let z=-36;z>=-136;z-=12){ eb('metal', 32.3, 0, z - .2, 32.7, 12, z + .2, 0x5a6068, true); eb('paint', 32.25, 0, z - .25, 32.75, 1.6, z + .25, 0xe0b818); }
+  for (let z=-32;z>=-138;z-=6) eb('paint', -8, 10.9, z - .04, 96, 10.98, z + .04, 0xa02020);
+  for (let x=-4;x<=94;x+=3.7){ for (let z=-32;z>=-138;z-=6) ecyl('metal', x, 10.75, z, .025, .15, 5, 0xb0b0b0); }
+  [8, 52, 80].forEach(x => { eb('metal', x - .25, 10.3, -30, x + .25, 10.35, -140, 0x8a8a8a); for (let z=-31;z>-140;z-=.9) eb('metal', x - .26, 10.3, z, x + .26, 10.42, z - .04, 0x7a7a7a); });
+  eb('metal', 32.6, 9.2, -30, 34.4, 10.4, -140, 0xb8bcc0); for (let z=-31;z>-140;z-=1.2) eb('metal', 32.55, 9.15, z, 34.45, 10.45, z - .06, 0x9aa0a4);
+  eb('paint', 95.4, .3, -30, 96, .45, -140, 0xe0b818); eb('paint', 95.4, .8, -30, 96, .95, -140, 0xe0b818);
+  for (let x=-4;x<=92;x+=11.5) [-.5, 4.1].forEach(dx => ecyl('paint', x + dx, 0, -170, .12, 1.1, 10, 0xe0c020, true));
+  /* showroom ceiling: a few tiles fallen out, cables hanging, a column grid */
+  for (let i=0;i<70;i++){ const x = -94 + R()*84, z = -32 - R()*66; eb('paint', x, 5.94, z, x + .6, 5.96, z - .6, 0x050505); if (R() < .3){ eb('paint', x + .3, 4.6 + R()*.8, z - .3, x + .32, 5.95, z - .32, 0x111111); eb('ceil', x + .05, 0, z - .05, x + .58, .015, z - .55, 0xcfcfc8); } }
+  /* exit signs and extinguishers near the openings */
+  [[-30, 3.2, -100.4, 0], [-8.4, 3.2, -148, -Math.PI/2], [0, 5.2, -18.4, 0], [90, 5.8, -175.4, 0], [59.8, 5.6, -20.6, 0]].forEach(q => { const m = new THREE.Mesh(new THREE.BoxGeometry(.6, .22, .06), new THREE.MeshBasicMaterial({map:labelTex('EXIT', '#e8ffe8', 256, 96, 70), color:0x30c060})); m.position.set(q[0], q[1], q[2]); m.rotation.y = q[3]; ES.g.add(m); });
+  [[-49.6, -101], [-8.6, -104], [-95.6, -40], [95.6, -60], [-60, -.6], [12, -29.6], [-29.6, -140]].forEach(q => { ecyl('paint', q[0], .9, q[1], .08, .45, 10, 0xb81010); eb('paint', q[0] - .02, 1.35, q[1] - .02, q[0] + .02, 1.45, q[1] + .02, 0x111111); });
+  /* abandoned: stock knocked off the shelves, boxes dumped in the aisles, paper everywhere, spills, a few long dark drag marks */
+  for (let i=0;i<420;i++){ const a = ES.areas[(R()*ES.areas.length)|0]; if (a.kind === 'safe' || a.kind === 'security') continue; const x = a.x0 + 1 + R()*(a.x1 - a.x0 - 2), z = a.z0 + 1 + R()*(a.z1 - a.z0 - 2); if (!free(x, z, .4)) continue;
+    const k = R(); if (k < .3){ const s = .2 + R()*.35, h = .15 + R()*.3, c = R() < .6 ? 0xffffff : pick(goods); eb('card', x, 0, z, x + s, h, z + s*(.6 + R()*.6), c, s > .4); }
+      else if (k < .55){ const c = pick(goods); for (let j=0;j<3 + R()*5;j++){ const dx = (R() - .5)*.8, dz = (R() - .5)*.8; eb('card', x + dx, 0, z + dz, x + dx + .12 + R()*.1, .06 + R()*.1, z + dz + .08 + R()*.1, c); } }
+      else if (k < .8){ for (let j=0;j<2 + R()*4;j++){ const dx = (R() - .5)*1.2, dz = (R() - .5)*1.2; eb('paint', x + dx, .004, z + dz, x + dx + .21, .006, z + dz + .29, R() < .8 ? 0xe8e6e0 : 0xd8c070, false, true); } }
+      else if (k < .93) esSpill(x, z, .4 + R()*1.4, R() < .25 ? 0x3a0204 : 0x1a1814);
+      else { const ang = R()*6.283, L = 3 + R()*6; for (let j=0;j<L/.25;j++){ const px = x + Math.cos(ang)*j*.25, pz = z + Math.sin(ang)*j*.25; esSpill(px, pz, .22 + R()*.1, 0x2a0204, .55); } } }
+  /* grime: dark runs down the walls and water stains */
+  for (let i=0;i<160;i++){ const side = (R()*4)|0, t = R(); const p = side === 0 ? [-96 + t*192, -.45, 0] : side === 1 ? [-96 + t*192, -175.55, 0] : side === 2 ? [-95.55, -176*t, 1] : [95.55, -176*t, 1];
+    const w = .3 + R()*1.4, h = 1 + R()*5, y = R()*4; if (p[2]) eb('paint', p[0] - .01, y, p[1] - w/2, p[0] + .01, y + h, p[1] + w/2, 0x2a2620); else eb('paint', p[0] - w/2, y, p[1] - .01, p[0] + w/2, y + h, p[1] + .01, 0x2a2620); }
+  /* rooms: rugs, framed art, a plant, a price stand */
+  ES.furn.forEach((f, i) => { if (f.t !== 'sofa' && f.t !== 'bed' && f.t !== 'table' && f.t !== 'desk') return; const c = pick([0x8a3a2a, 0x2a4a6a, 0xc8b890, 0x4a5a3a, 0x6a6a6a]); eb('fabric', f.x - 1.3, .005, f.z - .9, f.x + 1.3, .02, f.z + .9, c, false, true); eb('fabric', f.x - 1.15, .021, f.z - .75, f.x + 1.15, .024, f.z + .75, _ecMix(c, .75), false, true);
+    esF('plant', f.x + (R() < .5 ? -2.4 : 2.4), f.z + .8, 0); ecyl('metal', f.x + 2.9, 0, f.z + 2.4, .015, 1.1, 5, 0x333333); eb('paint', f.x + 2.75, 1.05, f.z + 2.39, f.x + 3.05, 1.25, f.z + 2.41, 0xf8e020); });
+  /* art on the display-room walls */
+  for (let i=0;i<90;i++){ const x = -93 + R()*82, z = pick([-31.2, -49.8, -54.2, -72.8, -77.2, -95.8]), w = .5 + R()*.8, h = .4 + R()*.7, y = 1.3 + R()*.5, s = z === -31.2 || z === -54.2 || z === -77.2 ? -1 : 1; eb('wood', x, y, z, x + w, y + h, z + s*.04, 0x2a2420); eb('paint', x + .05, y + .05, z + s*.041, x + w - .05, y + h - .05, z + s*.045, pick([0x8aa0b8, 0xd8b080, 0x506a50, 0xc06a4a, 0xe8e0d0, 0x303a5a])); }
+}
+function esSpill(x, z, r, col, a){ const C = esChunk(x, z, 'spill'), b = C.p.length/3, n = 9; _ec.set(col); C.p.push(x, .007, z); C.n.push(0, 1, 0); C.u.push(.5, .5); C.c.push(_ec.r, _ec.g, _ec.b);
+  for (let i=0;i<=n;i++){ const t = i/n*6.283, rr = r*(.6 + Math.random()*.5); C.p.push(x + Math.cos(t)*rr, .007, z + Math.sin(t)*rr); C.n.push(0, 1, 0); C.u.push(.5 + Math.cos(t)*.5, .5 + Math.sin(t)*.5); C.c.push(_ec.r, _ec.g, _ec.b); if (i) C.i.push(b, b + i + 1, b + i); } }
+/* ---------- baked light on the floor: soft contact shadows under everything, light pools from the fixtures ---------- */
+function esBake(){ const W = 2048, Hh = 2048, X0 = -96, Z0 = -176, SX = W/192, SZ = Hh/176, px = x => (x - X0)*SX, pz = z => (z - Z0)*SZ;
+  const sh = document.createElement('canvas'); sh.width = W; sh.height = Hh; const g = sh.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, Hh);
+  const tall = document.createElement('canvas'); tall.width = W; tall.height = Hh; const t = tall.getContext('2d'); t.fillStyle = '#fff'; t.fillRect(0, 0, W, Hh);
+  ES.boxes.forEach(b => { if (b.min.y > .6) return; const h = b.max.y - b.min.y, x0 = px(b.min.x), x1 = px(b.max.x), z0 = pz(b.min.z), z1 = pz(b.max.z);
+    g.fillStyle = 'rgba(0,0,0,' + Math.min(.75, .35 + h*.1) + ')'; g.fillRect(x0 - 1, z0 - 1, x1 - x0 + 2, z1 - z0 + 2); if (h > 1.6){ t.fillStyle = 'rgba(0,0,0,' + Math.min(.5, h*.05) + ')'; t.fillRect(x0 - 6, z0 - 6, x1 - x0 + 12, z1 - z0 + 12); } });
+  const c = document.createElement('canvas'); c.width = W; c.height = Hh; const o = c.getContext('2d');
+  o.fillStyle = '#fff'; o.fillRect(0, 0, W, Hh); o.globalCompositeOperation = 'multiply'; o.filter = 'blur(26px)'; o.drawImage(tall, 0, 0); o.filter = 'blur(5px)'; o.drawImage(sh, 0, 0); o.filter = 'blur(1.5px)'; o.drawImage(sh, 0, 0); o.filter = 'none';
+  /* green channel: where the overhead lights fall (only lit in the daytime) */
+  const L = document.createElement('canvas'); L.width = W; L.height = Hh; const l = L.getContext('2d'); l.fillStyle = '#000'; l.fillRect(0, 0, W, Hh); l.globalCompositeOperation = 'lighter';
+  (ES.fix || []).forEach(f => { const r = f[2]*SX, gr = l.createRadialGradient(px(f[0]), pz(f[1]), 0, px(f[0]), pz(f[1]), r); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); l.fillStyle = gr; l.fillRect(px(f[0]) - r, pz(f[1]) - r, r*2, r*2); });
+  const A = o.getImageData(0, 0, W, Hh), B = l.getImageData(0, 0, W, Hh); for (let i=0;i<A.data.length;i+=4){ A.data[i + 1] = B.data[i]; A.data[i + 2] = 0; } o.globalCompositeOperation = 'source-over'; o.putImageData(A, 0, 0);
+  const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.minFilter = THREE.LinearFilter; ES.lm = tex; ES.lmK = {value:1};
+  ['tile', 'wfloor', 'gravel', 'spill'].forEach(k => { const m = ES.M[k]; m.onBeforeCompile = s => { s.uniforms.esLM = {value:tex}; s.uniforms.esDay = ES.lmK;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLmUv;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvec4 wpL = modelMatrix*vec4(transformed, 1.0); vLmUv = vec2((wpL.x + 96.0)/192.0, (wpL.z + 176.0)/176.0);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D esLM; uniform float esDay; varying vec2 vLmUv;').replace('#include <color_fragment>', '#include <color_fragment>\nvec4 lmS = texture2D(esLM, vLmUv); diffuseColor.rgb *= lmS.r*(1.0 + lmS.g*esDay*.9);'); };
+    m.customProgramCacheKey = () => 'eslm' + k; m.needsUpdate = true; }); }
+
 /* ---------- going in and out, light for day and night ---------- */
 ES.sun = new THREE.HemisphereLight(0xf4f2ec, 0x8a857a, .95); ES.dir = new THREE.DirectionalLight(0xfff6e8, .35); ES.dir.position.set(.3, 1, .2); ES.g.add(ES.sun, ES.dir);
 ES.red = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xff2010, 0, 22, 1.8); ES.g.add(l); return l; });
 ES.night = 0;
 function esLight(k){ ES.night = k; const M = esMats(); ES.sun.intensity = .95*(1 - k) + .05*k; ES.sun.color.setRGB(.96 - k*.6, .95 - k*.75, .93 - k*.6); ES.dir.intensity = .35*(1 - k);
-  M.glow.color.setScalar(1 - k*.93); M.pool.opacity = .55*(1 - k); M.ceil.emissive.setScalar(.23*(1 - k*.9)); M.eglow.color.setRGB(.2 + k*.8, .06 + k*.1, .06 + k*.04); scene.fog.color.setRGB(.11 - k*.09, .115 - k*.1, .12 - k*.1); scene.fog.density = .008 + k*.03; }
+  M.glow.color.setScalar(1 - k*.93); if (ES.lmK) ES.lmK.value = 1 - k; if (ES.sky) ES.sky.material.color.setRGB(.78 - k*.74, .83 - k*.78, .86 - k*.8); M.roof.emissive.setScalar(.17*(1 - k)); M.ceil.emissive.setScalar(.23*(1 - k*.9)); M.eglow.color.setRGB(.2 + k*.8, .06 + k*.1, .06 + k*.04); scene.fog.color.setRGB(.11 - k*.09, .115 - k*.1, .12 - k*.1); scene.fog.density = .008 + k*.03; }
 function esEnterFacility(x, z, ry){ esBuild(); clearMonsters(); rosterReset(); walkEnd(); lobbyG.visible = false; if (lvGroup) lvGroup.visible = false; arenaG.visible = false; ES.g.visible = true;
-  state = 'es'; round = null; amMon = false; dead = false; zone = 'E'; setBoxes(ES.boxes); terrain = esTerrain; lampOn = false; moonL.intensity = 0; hemi.intensity = .05; esLight(0);
+  state = 'es'; round = null; amMon = false; dead = false; zone = 'E'; setBoxes(ES.boxes); terrain = esTerrain; esShadows(true); lampOn = false; moonL.intensity = 0; hemi.intensity = .05; esLight(0);
   rig.position.set(x, 0, z); rig.rotation.y = 0; vel.set(0, 0, 0); hist.length = 0; if (!renderer.xr.isPresenting){ yaw = ry || 0; camera.rotation.set(0, yaw, 0); } }
+function esShadows(on){ if (renderer.shadowMap.enabled !== on){ renderer.shadowMap.enabled = on; renderer.shadowMap.type = THREE.PCFSoftShadowMap; } lamp.castShadow = on; if (on){ lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.camera.near = .25; lamp.shadow.camera.far = 32; lamp.shadow.bias = -.0006; lamp.shadow.radius = 3; } }
 function esTick(dt, t, hw){ /* the emergency lights nearest to you are real lights at night */
   if (ES.night > .05){ const near = ES.emerg.slice().sort((a, b) => a.distanceToSquared(hw) - b.distanceToSquared(hw)); ES.red.forEach((l, i) => { const p = near[i]; l.position.set(p.x, p.y - .3, p.z); l.intensity = ES.night*(1.6 + Math.sin(t*3 + i)*.15); }); } else ES.red.forEach(l => { l.intensity = 0; }); }
 
