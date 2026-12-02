@@ -23,9 +23,9 @@ vec2 dHdxy_fwd(){ float h = triH(); return bumpScale*vec2(dFdx(h), dFdy(h)); }
 vec3 perturbNormalArb( vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirection ){ vec3 vSigmaX = vec3( dFdx( surf_pos.x ), dFdx( surf_pos.y ), dFdx( surf_pos.z ) ); vec3 vSigmaY = vec3( dFdy( surf_pos.x ), dFdy( surf_pos.y ), dFdy( surf_pos.z ) ); vec3 vN = surf_norm; vec3 R1 = cross( vSigmaY, vN ); vec3 R2 = cross( vN, vSigmaX ); float fDet = dot( vSigmaX, R1 ) * faceDirection; vec3 vGrad = sign( fDet ) * ( dHdxy.x * R1 + dHdxy.y * R2 ); return normalize( abs( fDet ) * surf_norm - vGrad ); }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor - (triH() - .5)*.35, .12, 1.0);'); };
     m.customProgramCacheKey = () => 's9skin' + (m.bumpMap ? 'b' : ''); return m; }
-  function furMat(){ const m = skinMat({bump:.012, tri:45, rough:.88}); m.userData.skinC = {value:new THREE.Color(0x3a3431)}; const prev = m.onBeforeCompile;
+  function furMat(){ const m = skinMat({bump:.0035, tri:30, rough:.9}); m.userData.skinC = {value:new THREE.Color(0x3a3431)}; const prev = m.onBeforeCompile;
     m.onBeforeCompile = sh => { prev(sh); sh.uniforms.skinC = m.userData.skinC; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float fur; varying float vFur;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFur = fur;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 skinC; varying float vFur;').replace('#include <color_fragment>', 'diffuseColor.rgb = mix(skinC*vColor.rgb, diffuseColor.rgb*vColor.rgb, vFur);'); };
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 skinC; varying float vFur;').replace('#include <color_fragment>', 'diffuseColor.rgb = mix(vColor.rgb, diffuseColor.rgb*vColor.rgb, vFur);'); };
     m.customProgramCacheKey = () => 's9fur'; return m; }
   window.S9M = { skinMat:skinMat, furMat:furMat,
     load(name, url){ if (!cache[name]) cache[name] = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then(parse).then(a => { cache[name].v = a; return a; }); return cache[name]; },

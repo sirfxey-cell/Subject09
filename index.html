@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0c0d0d">
 <link rel="icon" href="icon-192.png">
-<script src="config.js?v=2"></script><script src="s9m.js?v=1"></script>
+<script src="config.js?v=2"></script><script src="s9m.js?v=2"></script>
 <script src="net-ws.js?v=4"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1083,8 +1083,8 @@ function kindBoost(m, dT, dt, frozen){ const k = m.c.kind; m.charge = Math.max(0
   if (k === 'sprinter' && m.st === 'chase' && dT < 8 && dT > 2 && !m.charge && (!m.chCd || performance.now() > m.chCd)){ m.charge = .9; m.chCd = performance.now() + 5000; screechAt(m.g.position.x, 1.6, m.g.position.z, 1.8); }
   return k === 'butcher' && m.charge > 0 ? 2.3 : k === 'sprinter' && m.charge > 0 ? 1.9 : k === 'mannequin' && m.st === 'chase' ? 1.4 : 1; }
 /* ======================= NEW SCULPTED MODELS: monsters, player bodies, organs ======================= */
-const S9N = ['stalker', 'subject', 'owner', 'player', 'o_heart', 'o_gut', 'o_lung', 'o_liver', 'o_brain', 'o_skin', 'o_ribs', 'o_eye'];
-if (window.S9M) S9N.forEach(n => { S9M.load(n, 'models/' + n + '.s9m?v=1').catch(() => {}); });
+const S9N = ['stalker', 'subject', 'owner', 'player', 'player_lo', 'o_heart', 'o_gut', 'o_lung', 'o_liver', 'o_brain', 'o_skin', 'o_ribs', 'o_eye'];
+if (window.S9M) S9N.forEach(n => { S9M.load(n, 'models/' + n + '.s9m?v=3').catch(() => {}); });
 const s9ok = n => !!(window.S9M && S9M.ready(n));
 function s9Creature(name, T, li){
   if (!s9ok(name)) return null; const mat = S9M.skinMat({bump:0, rough:name === 'owner' ? .24 : .42}), inst = S9M.make(name, mat); if (!inst) return null;
@@ -1101,14 +1101,26 @@ function s9Creature(name, T, li){
 const _bq = new THREE.Quaternion(), _bv = V(), _bd = V(), DOWN = V(0, -1, 0), _bo = V();
 function s9Body(a){ if (a.body || !s9ok('player')) return; const mat = S9M.furMat(), inst = S9M.make('player', mat); if (!inst) return;
   a.body = inst.mesh; a.bodyB = inst.bones; a.bodyMat = mat; a.bodyRest = {}; inst.hdr.bones.forEach(b => { a.bodyRest[b.n] = V(b.w[0], b.w[1], b.w[2]); }); a.g.add(a.body);
+  if (s9ok('player_lo')){ const lo = new THREE.SkinnedMesh(S9M.geo('player_lo'), mat); lo.frustumCulled = false; a.g.add(lo); lo.bind(a.body.skeleton, a.body.bindMatrix); a.bodyLo = lo; }
+  const keep = new Set(); if (a.face) a.face.eyes.forEach(E => { keep.add(E.up); keep.add(E.lo); keep.add(E.e);
+    /* plain eyes: smaller and set back into the sockets, no big shine */
+    [E.e, E.up, E.lo].forEach(o => { o.scale.setScalar(1.45); o.position.z = -.124; }); E.e.children.forEach(c => { if (c.material === GLINT) c.visible = false; }); });
+  a.head.children.forEach(o => { if ((o.isMesh && !keep.has(o)) || (a.face && a.face.mouth && o === a.face.mouth.g)) { o.visible = false; o.userData.bodyHid = true; } });
+  a.det = a.det.filter(o => !o.userData.bodyHid); if (a.face && a.face.mouth) a.face.mouth.g.visible = false;
   a.torso.children.forEach(o => { if (o.isMesh && o.geometry === GOR_TORSO) o.visible = false; }); if (a.neck) a.neck.visible = false;
   a.arms.forEach(m => { [m.u, m.f, m.e, m.sh].forEach(o => { if (o) o.visible = false; }); m.h.traverse(o => { if (o.isMesh && !o.userData.cos) o.userData.bodyHid = true; }); m.h.traverse(o => { if (o.userData.bodyHid) o.visible = false; }); }); }
-function s9BodyPose(a){ const B = a.bodyB; if (!B) return; a.body.visible = a.torso.visible && a.head.visible !== false || a === selfAv; a.bodyMat.color.copy(a.mat.color);
+const _twQ = new THREE.Quaternion(), _twA = V(), _twB = V(), _twC = V();
+function armTwist(qBone, qHand, ax){ _twA.set(1, 0, 0).applyQuaternion(qBone); _twB.set(1, 0, 0).applyQuaternion(qHand); _twA.addScaledVector(ax, -_twA.dot(ax)); _twB.addScaledVector(ax, -_twB.dot(ax));
+  if (_twA.lengthSq() < 1e-4 || _twB.lengthSq() < 1e-4) return 0; _twA.normalize(); _twB.normalize(); return Math.atan2(_twC.crossVectors(_twA, _twB).dot(ax), _twA.dot(_twB)); }
+function s9BodyPose(a){ const B = a.bodyB; if (!B) return; if (!(Number.isFinite(a.head.position.x) && Number.isFinite(a.torso.position.y))) return; const vis = a === selfAv || a.torso.visible; a.body.visible = vis && !(a.bodyLo && a.far); if (a.bodyLo) a.bodyLo.visible = vis && a.far; a.bodyMat.color.copy(a.mat.color);
   B.torso.position.copy(a.torso.position); B.torso.quaternion.copy(a.torso.quaternion);
-  B.head.position.copy(a.head.position); B.head.quaternion.copy(a.head.quaternion);
-  a.arms.forEach((m, k) => { const L = k ? 'R' : 'L', sh = _sA.set(k ? .24 : -.24, .17, 0).applyAxisAngle(UPV, a.torso.rotation.y).add(a.torso.position);
-    B['up' + L].position.copy(sh); _bd.subVectors(m.e.position, sh).normalize(); B['up' + L].quaternion.setFromUnitVectors(DOWN, _bd);
-    B['fo' + L].position.copy(m.e.position); _bd.subVectors(m.h.position, m.e.position).normalize(); B['fo' + L].quaternion.setFromUnitVectors(DOWN, _bd);
+  B.head.position.copy(a.head.position); B.head.quaternion.copy(a.head.quaternion); B.head.scale.setScalar(a === selfAv ? .001 : 1);
+  if (B.jaw){ _bo.copy(a.bodyRest.jaw).sub(a.bodyRest.head).applyQuaternion(a.head.quaternion); B.jaw.position.copy(a.head.position).add(_bo); B.jaw.quaternion.copy(a.head.quaternion); B.jaw.rotateX(-((a.face && a.face.open) || 0)*.45); B.jaw.scale.setScalar(a === selfAv ? .001 : 1); }
+  a.arms.forEach((m, k) => { const L = k ? 'R' : 'L', sh = _sA.set(k ? .29 : -.29, .17, 0).applyAxisAngle(UPV, a.torso.rotation.y).add(a.torso.position);
+    B['up' + L].position.copy(sh); _bd.subVectors(m.e.position, sh); if (_bd.lengthSq() > 1e-6) B['up' + L].quaternion.setFromUnitVectors(DOWN, _bd.normalize());
+    B['fo' + L].position.copy(m.e.position); _bd.subVectors(m.h.position, m.e.position); if (_bd.lengthSq() > 1e-6){ B['fo' + L].quaternion.setFromUnitVectors(DOWN, _bd.normalize());
+      /* the forearm rolls with the hand (and the upper arm a little), so twisting your wrist never pinches the arm flat */
+      const tw = armTwist(B['fo' + L].quaternion, m.h.quaternion, _bd); B['fo' + L].quaternion.premultiply(_twQ.setFromAxisAngle(_bd, tw)); _bv.subVectors(m.e.position, sh).normalize(); if (_bv.lengthSq() > .5) B['up' + L].quaternion.premultiply(_twQ.setFromAxisAngle(_bv, tw*.35)); }
     const hr = a.bodyRest['hd' + L]; B['hd' + L].position.copy(m.h.position); B['hd' + L].quaternion.copy(m.h.quaternion);
     for (let j=0;j<3;j++){ const f = B['f' + j + L]; if (!f) continue; _bo.copy(a.bodyRest['f' + j + L]).sub(hr).applyQuaternion(m.h.quaternion); f.position.copy(m.h.position).add(_bo); f.quaternion.copy(m.h.quaternion); if (m.fing && m.fing[j]) f.rotateX(m.fing[j].rotation.x + .5); }
     const t = B['th' + L]; if (t){ _bo.copy(a.bodyRest['th' + L]).sub(hr).applyQuaternion(m.h.quaternion); t.position.copy(m.h.position).add(_bo); t.quaternion.copy(m.h.quaternion); if (m.thumb) t.rotateX(m.thumb.rotation.x + .15); } }); }
@@ -1325,7 +1337,7 @@ function setAv(a, pr, rev){
   const l = pr.a || p, r = pr.b || p, hk = a === selfAv || a.ip ? 1 : .5;
   [[a.hl, l, 0], [a.hr, r, Math.PI]].forEach(q => { tv.set(q[1][0], q[1][1], q[1][2]); if (!tracked && wk > 0 && a !== selfAv){ const sw = Math.sin(a.wph + q[2])*.24*wk; tv.x += fx*sw; tv.z += fz*sw; tv.y += Math.max(0, Math.cos(a.wph + q[2]))*.09*wk; } q[0].position.lerp(tv, hk); });
   a.arms.forEach((m, k) => {
-    const s = k ? 1 : -1; _sA.set(s*.24, .17, 0).applyAxisAngle(UPV, a.torso.rotation.y).add(a.torso.position);
+    const s = k ? 1 : -1; _sA.set(s*(a.body ? .29 : .24), .17, 0).applyAxisAngle(UPV, a.torso.rotation.y).add(a.torso.position);
     const H = m.h.position; _dA.subVectors(H, _sA); let d = _dA.length(); const L = .36, RM = .95; if (d > RM){ H.copy(_sA).addScaledVector(_dA, RM/d); _dA.multiplyScalar(RM/d); d = RM; } if (!(d > 1e-4)){ _dA.set(0, -1, 0); d = 1e-4; } if (d > 2*L - .01){ d = 2*L - .01; }
     _dA.normalize(); _bA.set(s, -.6, .5).applyAxisAngle(UPV, a.torso.rotation.y); _bA.addScaledVector(_dA, -_bA.dot(_dA)).normalize();
     _eA.copy(_sA).addScaledVector(_dA, d/2).addScaledVector(_bA, Math.sqrt(Math.max(0, L*L - d*d/4)));
@@ -1363,17 +1375,33 @@ const LVT = [
   {wall:0x6a6d6f, acc:'#36393c', floor:0x4f5153, ceil:0x5b5d5f, metal:0x606467, fluid:0x7b858c, light:[.72, .77, .84], emerg:[.34, .37, .42], lit:.38, emergP:.5, amb:[.006, .007, .009], blood:.3, puddle:.6, types:[['lab', 3], ['server', 3], ['generator', 2], ['storage', 1]]},
   {br:true, wall:0xf2eee2, acc:'#8a7a40', floor:0xb8aa80, ceil:0xe2dcc4, metal:0xd8d2bc, fluid:0x9a9060, light:[1.0, .93, .72], emerg:[.4, .36, .2], lit:.62, emergP:0, amb:[.04, .034, .016], blood:0, puddle:.4, types:[['empty', 1]]}];
 function pickType(L){ let n = 0; L.forEach(t => { n += t[1]; }); let r = rnd()*n; for (const t of L){ r -= t[1]; if (r < 0) return t[0]; } return L[0][0]; }
-let lvSeedX = 0, lvPre = -1, SEAM = null;
+let lvSeedX = 0, lvPre = -1, SEAM = null, lvEntG = null, lvDeco = -1;
+const WALK = {on:false, t:0, skip:false};
 const hashStr = t => { let h = 7; for (const ch of String(t)) h = (h*31 + ch.charCodeAt(0)) >>> 0; return h; };
 /* the corridor behind the safe room: the same corridor as the lobby's, so walking in is one continuous walk */
-function lvEntry(gp, CB){ const z0 = 44, z1 = 56.4, W = 7.4, H = 4.8, M = typeof LM !== 'undefined' ? LM : null; if (!M) return;
+function lvEntry(gp0, CB){ const z0 = 44, z1 = 56.4, W = 7.4, H = 4.8, M = typeof LM !== 'undefined' ? LM : null; if (!M) return; const gp = new THREE.Group(); gp0.add(gp); lvEntG = gp;
   const bx = (m, x, y, z, w, h, d, col) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); gp.add(o); if (col) CB.push({min:V(x - w/2, y - h/2, z - d/2), max:V(x + w/2, y + h/2, z + d/2)}); };
   bx(M.floor, 0, -.05, (z0 + z1)/2, W, .1, z1 - z0); bx(M.wall, 0, H + .1, (z0 + z1)/2, W + .8, .2, z1 - z0, true);
   [-1, 1].forEach(s => { bx(M.wall, s*(W/2 + .2), H/2, (z0 + z1)/2, .4, H, z1 - z0, true); for (let z = z0 + 1.5; z < z1; z += 2.6) bx(M.strip, s*(W/2 - .02), H - .25, z, .04, .08, 1.4); bx(M.haz, s*(W/2 - .05), .25, (z0 + z1)/2, .1, .5, z1 - z0); });
   bx(M.dark, 0, H/2, z1 + .1, W + .8, H, .2, true); for (let k=0;k<4;k++){ const a = new THREE.Mesh(new THREE.BoxGeometry(.5, .02, 1.2), M.amber); a.position.set(0, .02, z0 + 2 + k*2.4); a.rotation.y = Math.PI/4; gp.add(a); } }
-function lvPrebuild(i){ if (lvPre === i || pendingLv || state !== 'lobby') return; lvSeedX = cyNow(); buildLevel(i); lvGroup.visible = false; lvPre = i; if (state === 'lobby') setBoxes(lobbyBoxes); }
+function lvPrebuild(i){ if (lvPre === i || pendingLv || state !== 'lobby') return; lvSeedX = cyNow(); buildLevel(i); lvGroup.visible = false; lvPre = i;
+  const li = lvIdx; lvIdx = i; try { setBoxes(lvBoxes); decorateLevel(); brBuild(); lvDeco = i; } catch(e){ lvDeco = -1; } lvIdx = li; setBoxes(lobbyBoxes);
+  try { lvGroup.visible = true; renderer.compile(scene, camera); } catch(e){} lvGroup.visible = false; }
 /* walk from the lobby corridor straight into the same spot in the level's corridor: no loading screen */
-function walkInto(i){ if (pendingLv) return; const hw = headW(); SEAM = {x:rig.position.x, z:rig.position.z + 72.2, y:rig.position.y}; pendingLv = true; try { enterLevelNow(i, 'normal'); } finally { pendingLv = false; SEAM = null; } }
+function walkInto(i){ if (pendingLv) return; const fc = scene.fog.color.clone(), fd = scene.fog.density, hc = hemi.color.clone(), hi = hemi.intensity, v0 = vel.clone();
+  SEAM = {x:rig.position.x, z:rig.position.z + 72.2, y:rig.position.y, ry:rig.rotation.y}; pendingLv = true; WALK.skip = true; try { enterLevelNow(i, 'normal'); } finally { pendingLv = false; SEAM = null; WALK.skip = false; }
+  if (state !== 'level') return; vel.copy(v0);
+  Object.assign(WALK, {on:true, t:0, t0:performance.now(), f0:fc, d0:fd, h0:hc, i0:hi, f1:scene.fog.color.clone(), d1:scene.fog.density, h1:hemi.color.clone(), i1:hemi.intensity});
+  scene.fog.color.copy(fc); scene.fog.density = fd; hemi.color.copy(hc); hemi.intensity = hi; fxL.power = 1; fxL.powerT0 = 0;
+  lobbyG.visible = true; lobbyG.position.z = 72.2; lvGroup.position.z = 0; if (lvEntG) lvEntG.visible = false; lobbyAside(false); }
+/* the parts of the lobby that would stick into the level while it stands behind the corridor */
+function lobbyAside(show){ if (typeof MODG !== 'undefined' && MODG) MODG.visible = show; if (typeof MR !== 'undefined') ['h', 'b'].forEach(k => { if (MR[k].g) MR[k].g.visible = show; }); if (CYC.endW){ CYC.endW.visible = show; CYC.sign.visible = show; } }
+function walkTick(dt){ if (!WALK.on) return; if (state !== 'level'){ walkEnd(); return; } WALK.t = (performance.now() - WALK.t0)/1000; const k = Math.min(1, WALK.t/3), e = k*k*(3 - 2*k);
+  scene.fog.color.copy(WALK.f0).lerp(WALK.f1, e); scene.fog.density = WALK.d0 + (WALK.d1 - WALK.d0)*e; hemi.color.copy(WALK.h0).lerp(WALK.h1, e); hemi.intensity = WALK.i0 + (WALK.i1 - WALK.i0)*e;
+  const hw = headW(); camera.getWorldDirection(_wkD); if (k >= 1 && ((hw.z < 42 && _wkD.z < .2) || hw.z < 30 || WALK.t > 90)) walkEnd(); }
+const _wkD = V();
+function walkEnd(){ if (!WALK.on) return; WALK.on = false; lobbyG.position.z = 0; if (state === 'level') lobbyG.visible = false; if (lvEntG) lvEntG.visible = true; lobbyAside(true);
+  if (state === 'level' && WALK.d1 !== undefined){ scene.fog.color.copy(WALK.f1); scene.fog.density = WALK.d1; hemi.color.copy(WALK.h1); hemi.intensity = WALK.i1; } }
 function buildLevel(i){
   if (lvGroup){ scene.remove(lvGroup); lvGroup.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.material && !o.material.userData.keep){ if (o.material.map && !(o.material.map.userData && o.material.map.userData.keep)) o.material.map.dispose(); o.material.dispose(); } }); }
   CH = i === 3 ? 3.8 : 6; const BR = i === 3, litC = new Uint8Array(NC); brLights.length = 0;
@@ -1818,7 +1846,7 @@ function enterLobby(m){
   setTimeout(() => lookPass('lobby'), 60);
   if (typeof exitedGame !== 'undefined' && exitedGame && roomCap && !R && !banned){ exitedGame = false; joinRoom('pub-1', 'Public Server'); }
   if (typeof stopSpeech === 'function') stopSpeech(); dpBots = 0; waitSolo = 0; botAv.forEach(a => scene.remove(a.g)); botAv.clear(); if (typeof dpMusic === 'function'){ dpMusic(''); botsClear(); } dpLight = 1; dpStageOK = false; dpForce = false;
-  const wasDead = dead || !!kill; kill = null; tension = 0; fxL.power = 1; fxL.powerT0 = 0; spinners.length = 0; vents.length = 0; if (wasDead){ fadeIn(1.8); if (ac){ beep(220, 1.6, 'sine', .05); beep(330, 1.8, 'sine', .04, .3); } }
+  walkEnd(); lobbyG.position.z = 0; if (lvGroup) lvGroup.position.z = 0; lvPre = -1; lvDeco = -1; const wasDead = dead || !!kill; kill = null; tension = 0; fxL.power = 1; fxL.powerT0 = 0; spinners.length = 0; vents.length = 0; if (wasDead){ fadeIn(1.8); if (ac){ beep(220, 1.6, 'sine', .05); beep(330, 1.8, 'sine', .04, .3); } }
   if (cut.on) endCut(); arenaG.visible = false; H = null; lastDp = null;
   rosterReset(); deathT0 = -1; deathG.visible = false; deathG.userData = {};
   round = null; amMon = false; caught = []; dead = false; reveal = false; clearMonsters(); spec.visible = false; state = 'lobby'; zone = 'L'; lampOn = false;
@@ -1837,7 +1865,7 @@ function enterLevelNow(i, kind, g){
   kill = null;
   arenaG.visible = false;
   rosterReset();
-  lvIdx = i; portalFields.length = 3; if (kind === 'round' && g) lvSeedX = hashStr(g.id); else if (!(lvPre === i && lvGroup)) lvSeedX = cyNow(); if (lvPre === i && lvGroup && kind === 'normal'){ lvPre = -1; } else { lvPre = -1; buildLevel(i); } lobbyG.visible = false; lvGroup.visible = true; setBoxes(lvBoxes); terrain = null; moonL.intensity = 0; state = 'level'; const T = LV[i];
+  lvIdx = i; portalFields.length = 3; if (kind === 'round' && g) lvSeedX = hashStr(g.id); else if (!(lvPre === i && lvGroup)) lvSeedX = cyNow(); const pre = lvPre === i && lvGroup && kind === 'normal'; if (pre){ lvPre = -1; } else { lvPre = -1; lvDeco = -1; buildLevel(i); } walkEnd(); lobbyG.visible = false; lobbyG.position.z = 0; lvGroup.visible = true; lvGroup.position.z = 0; if (lvEntG) lvEntG.visible = true; setBoxes(lvBoxes); terrain = null; moonL.intensity = 0; state = 'level'; const T = LV[i];
   dead = false; safeT = 0; outT = 0; safeSaid = -1; spec.visible = false; round = kind === 'round' ? g : null; amMon = !!round && round.mon === myId(); caught = []; reveal = false; warned = false;
   zone = round ? 'r' + round.id : 'n' + i; vel.set(0,0,0); hist.length = 0; flash.material.opacity = 0;
   scene.fog.color.set(T.fog); scene.fog.density = T.dens; hemi.color.set(0x8899ff); hemi.intensity = T.hemi; lampOn = !amMon;
@@ -1845,9 +1873,9 @@ function enterLevelNow(i, kind, g){
   lvSafe.visible = !round; lvPortals.forEach(p => { p.g.visible = !round; }); lvExit.visible = !round;
   clearMonsters(); seed = 900 + i;
   if (round){ rig.rotation.y = 0; if (amMon) rig.position.set(0, 0, -27); else { const sp = lvSpot(3, Math.random); rig.position.set(sp[0], 0, sp[1]); } say(amMon ? 'You are the monster. Night vision on. Wait for the signal.' : round.m === 'h' && (!round.cfg || round.cfg.props !== 0) ? 'Hide! Turn into furniture: touch a prop by your left wrist, or press P.' : 'Hide! Your flashlight is your only light.', 8); }
-  else { rig.rotation.y = 0; rig.position.set(0, 0, 32); if (SEAM){ rig.position.set(SEAM.x, SEAM.y, SEAM.z); } for (let k=0;k<T.mon;k++) addMonster(T); say(['Floor 1. Find 10 batteries to power the elevator. If something moves, keep looking at it.', 'Floor 2. Find 10 batteries for the elevator. It hunts by sound, so keep quiet.', 'Floor 3. Find 10 batteries and get to the elevator. Being quiet will not help.', 'Level 0. You noclipped out of reality. Find the way out, and do not trust what you see.'][i] || T.n, 7); }
+  else { rig.rotation.y = 0; rig.position.set(0, 0, 32); if (SEAM){ rig.position.set(SEAM.x, SEAM.y, SEAM.z); rig.rotation.y = SEAM.ry || 0; } for (let k=0;k<T.mon;k++) addMonster(T); say(['Floor 1. Find 10 batteries to power the elevator. If something moves, keep looking at it.', 'Floor 2. Find 10 batteries for the elevator. It hunts by sound, so keep quiet.', 'Floor 3. Find 10 batteries and get to the elevator. Being quiet will not help.', 'Level 0. You noclipped out of reality. Find the way out, and do not trust what you see.'][i] || T.n, 7); }
   myBat = []; lvBat.forEach(b => { b.g.visible = !round && !clMon; }); epBuild(); pub({bt:null, ev:null, cm:clMon ? 1 : null}); if (clMon) say('You are a monster. Catch the players. The facility monsters leave you alone.', 7);
-  decorateLevel(); brBuild(); dressSector(i); levelIntro(); lookPass('lv');
+  if (lvDeco !== i){ decorateLevel(); brBuild(); } lvDeco = -1; dressSector(i); levelIntro(); lookPass('lv');
   pub({k:null});
 }
 function announce(m){
@@ -3014,7 +3042,7 @@ function enterArena(){
 }
 function enterArenaNow(){
   rosterReset(); deathT0 = -1; deathG.visible = false; round = null; amMon = false; dead = false; reveal = false; clearMonsters(); spec.visible = false;
-  lobbyG.visible = false; if (lvGroup) lvGroup.visible = false; arenaG.visible = true; state = 'arena'; zone = 'dp'; lampOn = false; setBoxes(arenaBoxes); terrain = null;
+  walkEnd(); lobbyG.visible = false; lobbyG.position.z = 0; if (lvGroup){ lvGroup.visible = false; lvGroup.position.z = 0; } lvPre = -1; lvDeco = -1; arenaG.visible = true; state = 'arena'; zone = 'dp'; lampOn = false; setBoxes(arenaBoxes); terrain = null;
   scene.fog.color.set(0x050607); scene.fog.density = .012; hemi.color.set(0xb0c0d0); hemi.intensity = .35;
   rig.position.set(WR.x, 0, WR.z + 3); rig.rotation.y = 0; vel.set(0, 0, 0); hist.length = 0; H = null; lastDp = null; dpLocal.key = ''; dpLocal.amIn = false;
   Object.assign(DI, {v:-1, m:-1, c:0, k:[], w:-1, f:0}); dpLocal.statsDirty = true; pub({g:null, k:null}); say('Welcome to the Death Penalty program. The match starts in one minute. Green button skips the timer, yellow pauses it.', 7);
@@ -3911,7 +3939,7 @@ function fxTick(dt, t, hw){
   if (kill) killTick(dt, t);
   readablesTick(dt, hw); brTick(dt, t, hw); staticTick(dt, hw); beamTick(); meterTick(dt, hw);
 }
-function levelIntro(){ revealDone = false; tension = 0; fxL.powerT0 = performance.now() + 700; fxL.power = 0; setTimeout(() => { if (!ac) return; beep(55, 2.2, 'sawtooth', .07); [0, 450, 900, 1500].forEach(d => setTimeout(() => { noiseBurst(.25, .12, 300); thud(.35); }, d)); }, 900); monsters.forEach(monsterInit); }
+function levelIntro(){ revealDone = false; tension = 0; if (WALK.skip){ monsters.forEach(monsterInit); return; } fxL.powerT0 = performance.now() + 700; fxL.power = 0; setTimeout(() => { if (!ac) return; beep(55, 2.2, 'sawtooth', .07); [0, 450, 900, 1500].forEach(d => setTimeout(() => { noiseBurst(.25, .12, 300); thud(.35); }, d)); }, 900); monsters.forEach(monsterInit); }
 
 /* ======================= BE THE MONSTER: head start, transformation, roar, facility event, abilities, finishers ======================= */
 /* settings (local; the round starter's timing settings travel with the round so everyone runs the same clock) */
@@ -4530,7 +4558,7 @@ function bmTick(dt, t, hw){
       [mA.head, mA.torso].concat(...mA.arms.map(m => [m.u, m.f, m.e, m.h])).forEach(o => { o.visible = false; });
       const c = B.c, vrH = pr.a && Math.hypot(pr.a[0] - p[0], pr.a[1] - p[1], pr.a[2] - p[2]) > .08; c.g.visible = true; if (!vrH) c.g.scale.setScalar(SC*(c.big || 1)); if (c.eyeM){ c.eyeM.color.copy(c.eyeBase); if (cur && cur.k === 'w') c.eyeM.color.setRGB(1, .2, .15); } if (c.glow) c.glow.forEach(gl => { gl.material.opacity = .55 + .2*Math.sin(t*1.7); gl.visible = c.dz.uD.value < .5; });
       const vr = pr.a && Math.hypot(pr.a[0] - p[0], pr.a[1] - p[1], pr.a[2] - p[2]) > .08;
-      poseCreature(c, p[0], p[2], yaw, +pr.q || 0, vr ? V(pr.a[0], pr.a[1], pr.a[2]) : Array.isArray(pr.gb) ? V(pr.gb[1] - .15, pr.gb[2] - .1, pr.gb[3]) : null, vr ? V(pr.b[0], pr.b[1], pr.b[2]) : Array.isArray(pr.gb) ? V(pr.gb[1] + .15, pr.gb[2] - .1, pr.gb[3]) : null, dt, t, B, pr.hd, pr.hf, vr ? p[1] : 0); if (pr.op && pr.op.c){ c.g.position.y = CH - .02; c.g.rotation.z = Math.PI; } else { c.g.position.y = 0; c.g.rotation.z = 0; }
+      poseCreature(c, p[0], p[2], yaw, +pr.q || 0, vr ? V(pr.a[0], pr.a[1], pr.a[2]) : Array.isArray(pr.gb) ? V(pr.gb[1] - .15, pr.gb[2] - .1, pr.gb[3]) : null, vr ? V(pr.b[0], pr.b[1], pr.b[2]) : Array.isArray(pr.gb) ? V(pr.gb[1] + .15, pr.gb[2] - .1, pr.gb[3]) : null, dt, t, B, pr.hd, pr.hf, vr ? p[1] : 0); selfHead(c, mA === selfAv); if (pr.op && pr.op.c){ c.g.position.y = CH - .02; c.g.rotation.z = Math.PI; } else { c.g.position.y = 0; c.g.rotation.z = 0; }
       /* invisibility: dissolve out with a cold shimmer, back in when it ends */
       const inv = cur && cur.k === 'i', ue = B.invU || 0; B.invU = Math.max(0, Math.min(1, ue + (inv ? dt*2.4 : -dt*2.2)));
       if (inv && !B.invOn){ B.invOn = true; playS('magic', {at:c.g.position, vol:1.2, rate:1.2}); for (let k=0;k<30;k++) emit(PW, c.g.position.x + (Math.random() - .5)*.8, .3 + Math.random()*1.8, c.g.position.z + (Math.random() - .5)*.8, 0, .3, 0, .9, .4, .8, 1, -.2, 1); }
@@ -4958,7 +4986,7 @@ function hsTick(dt, t, hw){
   if (a){ const pr = monP.presence; let B = HS.m.get(a); if (!B){ B = {a:a, c:bmCreature(lvIdx, pr.mm !== 0 && (pr.o === 1 || isTrustedPr(pr) ? 'owner' : isModPr(pr)))}; HS.m.set(a, B); }
     [a.head, a.torso].concat(...a.arms.map(m => [m.u, m.f, m.e, m.h])).forEach(o => { o.visible = false; });
     const c = B.c, p = pr.p || [0, 1, 0], vr = pr.a && Math.hypot(pr.a[0] - p[0], pr.a[1] - p[1], pr.a[2] - p[2]) > .08; c.g.visible = true; c.dz.uD.value = 0; if (!vr) c.g.scale.setScalar(SC*(c.big || 1)); if (c.eyeM) c.eyeM.color.copy(c.eyeBase);
-    B.silent = !!(pr.op && pr.op.s); poseCreature(c, p[0], p[2], +pr.r || 0, +pr.q || 0, vr ? V(pr.a[0], pr.a[1], pr.a[2]) : null, vr ? V(pr.b[0], pr.b[1], pr.b[2]) : null, dt, t, B, pr.hd, pr.hf, vr ? p[1] : 0);
+    B.silent = !!(pr.op && pr.op.s); poseCreature(c, p[0], p[2], +pr.r || 0, +pr.q || 0, vr ? V(pr.a[0], pr.a[1], pr.a[2]) : null, vr ? V(pr.b[0], pr.b[1], pr.b[2]) : null, dt, t, B, pr.hd, pr.hf, vr ? p[1] : 0); selfHead(c, a === selfAv);
     if (pr.op && pr.op.c){ c.g.position.y = CH - .02; c.g.rotation.z = Math.PI; } else { c.g.position.y = 0; c.g.rotation.z = 0; } }
   opTick(dt, t, hw, monP);
 }
@@ -5346,8 +5374,8 @@ const OPW = 7.4, OPH = 4.8;
 (function(){
   lbox(LM.floor, 0, -.05, -22.2, OPW, .1, 11.6); lbox(LM.wall, 0, OPH + .1, -22.2, OPW + .8, .2, 11.6, true);
   [-1, 1].forEach(s => { lbox(LM.wall, s*(OPW/2 + .2), OPH/2, -22.2, .4, OPH, 11.6, true); for (let z = -17.5; z > -28; z -= 2.6) lbox(LM.strip, s*(OPW/2 - .02), OPH - .25, z, .04, .08, 1.4); lbox(LM.haz, s*(OPW/2 - .05), .25, -22.2, .1, .5, 11.6); });
-  lbox(LM.dark, 0, OPH/2, -28.1, OPW + .8, OPH, .2, true);
-  const s = new THREE.Mesh(new THREE.PlaneGeometry(5.6, .9), new THREE.MeshBasicMaterial({map:labelTex('CLASSIC  /  SURVIVE', '#e4e7e8', 1024, 160, 96), transparent:true, fog:false})); s.position.set(0, OPH - .9, -27.98); LG.add(s);
+  CYC.endW = lbox(LM.dark, 0, OPH/2, -28.1, OPW + .8, OPH, .2, true);
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(5.6, .9), new THREE.MeshBasicMaterial({map:labelTex('CLASSIC  /  SURVIVE', '#e4e7e8', 1024, 160, 96), transparent:true, fog:false})); s.position.set(0, OPH - .9, -27.98); LG.add(s); CYC.sign = s;
   for (let k=0;k<4;k++){ const a = lbox(LM.amber, 0, .02, -18 - k*2.4, .5, .02, 1.2); a.rotation.y = Math.PI/4; }
   /* frame around the opening, the sign and the status light above it */
   [-1, 1].forEach(s2 => lbox(LM.haz, s2*(OPW/2 + .12), OPH/2, -15.95, .24, OPH, .14));
@@ -5387,8 +5415,11 @@ function cycleTick(dt, t, hw){
     boards.forEach((b, i) => { b.m.getWorldPosition(_bw); if (vw && i !== prev && myVote !== i && near3(_bw, .7)){ myVote = i; beep(600, .1, 'sine', .1); pulse(0, .3, 40); pulse(1, .3, 40); pub({cv:[c, i]}); } });
     const cnt = cyTally(c); drawBoards(cnt, cnt.indexOf(Math.max.apply(null, cnt)), prev); }
   /* walking into the corridor while the door is open takes you into Classic */
-  if (!vote && CYC.shut > .3 && lvPre !== cyMap(c) && !pendingLv && (CYC.preT = (CYC.preT || 0) + dt) > 1.5){ CYC.preT = 0; lvPrebuild(cyMap(c)); }
-  if (!vote && !modeRoom && CYC.shut > .6 && hw.z < -21.5 && hw.z > -29 && Math.abs(hw.x) < OPW/2 && !pendingLv){ walkInto(cyMap(c)); }
+  if (!vote && lvPre !== cyMap(c) && !pendingLv && (CYC.preT = (CYC.preT || 0) + dt) > .25){ CYC.preT = 0; lvPrebuild(cyMap(c)); }
+  /* the level really stands at the end of the corridor while the door is open: you see it and walk into it */
+  const pv = !vote && CYC.shut > .02 && lvPre === cyMap(c) && !!lvGroup && !modeRoom && hw.z > -40 && Math.abs(hw.x) < 40;
+  if (lvGroup && lvPre >= 0){ lvGroup.visible = pv; lvGroup.position.z = pv ? -72.2 : 0; if (lvEntG) lvEntG.visible = !pv; } lobbyAside(!pv);
+  if (pv && CYC.shut > .6 && hw.z < -21.5 && hw.z > -29 && Math.abs(hw.x) < OPW/2 && !pendingLv){ walkInto(cyMap(c)); }
 }
 /* everyone in Classic comes back when the ten minutes run out */
 function cycleLevelTick(){ if (state !== 'level' || round || pendingLv) return; if (cyVote() && CYC.inLv !== undefined && CYC.inLv !== cyNow()){ CYC.inLv = -1; enterLobby('Ten minutes are up. Vote for the next map!'); setTimeout(() => { rig.position.set(0, 0, -8.5); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = 0; camera.rotation.set(0, 0, 0); } }, 50); } }
@@ -5535,7 +5566,7 @@ function propRender(p, a){ const k = p.presence.pp; let b = propBody.get(p.peer)
   a.propHid = true; a.g.children.forEach(c => { c.visible = c === a.beam && a.beam.visible; }); if (a.beam.visible && q) a.beam.position.set(q[0], 19, q[2]); }
 function propCleanup(seen){ propBody.forEach((b, id) => { if (!seen.has(id) || !(state === 'level' && round && round.m === 'h')){ scene.remove(b.g); propBody.delete(id); } }); }
 /* ======================= MODERATOR ROOM: a door in the lobby; mods and the owner get in, anyone else is banned for a day ======================= */
-const MODR = V(0, 0, -80), modDoorPos = V(-11.7, 1.3, -13.3); let crashStick = false, crashed = false; const myBd = {b:0, c:0, f:0};
+let MODG = null; const MODR = V(0, 0, -80), modDoorPos = V(-11.7, 1.3, -13.3); let crashStick = false, crashed = false; const myBd = {b:0, c:0, f:0};
 try { Object.assign(myBd, JSON.parse(localStorage.getItem('s09Bd') || '{}') || {}); } catch(e){}
 const bdStr = () => (myBd.b ? 'b' : '') + (myBd.c ? 'c' : '') + (myBd.f ? 'f' : '');
 const MDM = {gold:GOLD, velvet:new THREE.MeshStandardMaterial({color:0x3a0a12, roughness:.95, emissive:0x120205}), dark:new THREE.MeshStandardMaterial({color:0x121214, roughness:.5, metalness:.4, emissive:0x050505}), floor:new THREE.MeshStandardMaterial({color:0x1a1416, roughness:.6, emissive:0x070405, map:TX.metal})};
@@ -5548,7 +5579,7 @@ const MDM = {gold:GOLD, velvet:new THREE.MeshStandardMaterial({color:0x3a0a12, r
   const wn = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .4), new THREE.MeshBasicMaterial({map:labelTex('NOT A MOD? YOU WILL BE BANNED FOR 24 HOURS', '#ff4a3a', 1600, 120, 52), transparent:true, fog:false})); wn.position.set(0, 1.75, .05); d.add(wn);
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 8), new THREE.MeshBasicMaterial({color:0xff3030, fog:false})); lamp.position.set(.6, 1.2, .06); d.add(lamp);
   /* the room itself */
-  const cx = MODR.x, cz = MODR.z, W = 16, D = 14, H = 6, g = new THREE.Group(); LG.add(g);
+  const cx = MODR.x, cz = MODR.z, W = 16, D = 14, H = 6, g = new THREE.Group(); LG.add(g); MODG = g;
   lbox(MDM.floor, cx, -.05, cz, W, .1, D, false, g); lbox(MDM.velvet, cx, H + .1, cz, W, .2, D, true, g);
   lbox(MDM.velvet, cx, H/2, cz - D/2 - .2, W + .8, H, .4, true, g); lbox(MDM.velvet, cx, H/2, cz + D/2 + .2, W + .8, H, .4, true, g); lbox(MDM.velvet, cx - W/2 - .2, H/2, cz, .4, H, D, true, g); lbox(MDM.velvet, cx + W/2 + .2, H/2, cz, .4, H, D, true, g);
   for (let x = -6; x <= 6; x += 4) lbox(LM.strip, cx + x, H - .05, cz, .4, .04, D - 2, false, g); [-1, 1].forEach(s => lbox(GOLD, cx + s*(W/2 - .05), 3.5, cz, .06, .08, D, false, g));
@@ -5635,7 +5666,9 @@ const cmBody = new Map();
 function cmRender(p, a, dt, t){ const pr = p.presence; let c = cmBody.get(p.peer); if (!c){ c = makeCreature(LV[lvIdx] || LV[0], lvIdx); scene.add(c.g); c.lp = null; c.spd = 0; cmBody.set(p.peer, c); }
   const pp = (R && R.pose && R.pose(p.peer)) || pr, q = pp.p || pr.p; c.g.visible = true; a.g.visible = false; if (!q) return;
   if (c.lp){ const v = Math.hypot(q[0] - c.lp[0], q[2] - c.lp[1])/Math.max(dt, .001); c.spd += (Math.min(8, v) - c.spd)*Math.min(1, dt*5); } c.lp = [q[0], q[2]];
-  c.g.position.set(q[0], 0, q[2]); let da = (+pp.r || 0) + Math.PI - c.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); c.g.rotation.y += da*Math.min(1, dt*8); animCreature(c, dt, c.spd, t, .5, c.spd > 2); }
+  c.g.position.set(q[0], 0, q[2]); let da = (+pp.r || 0) + Math.PI - c.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); c.g.rotation.y += da*Math.min(1, dt*8); animCreature(c, dt, c.spd, t, .5, c.spd > 2); selfHead(c, a === selfAv || p.peer === myId()); }
+/* your own monster: no head in front of your eyes, so you never look at the inside of it */
+function selfHead(c, me){ if (!c || !c.head) return; const k = me ? .001 : 1; if (c.head.scale.x !== k) c.head.scale.setScalar(k); if (c.glow) c.glow.forEach(g => { g.visible = !me && g.visible; }); }
 function cmTick(dt, t){ const live = new Set(); if (state === 'level' && !round) zonePeers().forEach(p => { if (p.presence.cm && !p.presence.d){ live.add(p.peer); let a = avs.get(p.peer); if (a) cmRender(p, a, dt, t); } });
   cmBody.forEach((c, id) => { if (!live.has(id)){ scene.remove(c.g); cmBody.delete(id); } });
   if (state !== 'level' || round || dead) return; const hw = headW();
@@ -5702,7 +5735,7 @@ renderer.setAnimationLoop(() => {
       if (!modeRoom) lobbyPortals.forEach(p => { if (near3(p.pos, 1.1)) usePortal(p.m); }); cycleTick(dt, t, hw); if (modeRoom !== 'm') roomTick(dt, t, hw); cmSwTick();
       hands.forEach((h, hi) => { if (!h.has){ h.pr = false; return; } tmp.copy(h.vis); term.worldToLocal(tmp); const inside = Math.abs(tmp.x) < TW/2 && Math.abs(tmp.y) < TH/2 && tmp.z < .09 && tmp.z > -.12; if (inside && !h.pr){ termHit((tmp.x/TW + .5)*768, (.5 - tmp.y/TH)*512); pulse(hi, .35, 35); } h.pr = inside; });
     } else if (state === 'level' && !dead){
-      cycleLevelTick(); if (round) roundTick();
+      cycleLevelTick(); walkTick(dt); if (round) roundTick();
       else {
         safeTick(dt); monstersTick(dt, hw, t); lvPortals.forEach(p => { if (inSafe() && near3(p.pos, 1.1)) usePortal(p.m); });
         const batN = clMon ? 10 : batTick(t); if (near3(lvExit.position, 1.5) && !pendingLv && batN < 10 && performance.now() > batSaid){ batSaid = performance.now() + 4000; deny('The elevator has no power. Find the batteries: ' + batN + ' of 10.'); }
