@@ -62,6 +62,8 @@ export class Room {
       if (typeof d.pid === 'string' && d.pid) { try {
         const r = await this.env.ROOMS.get(this.env.ROOMS.idFromName('__reports__')).fetch('https://relay/r/banned?pid=' + encodeURIComponent(d.pid.slice(0, 40)));
         const b = await r.json(); if (b && b.until) { this.send(ws, { t: 'banned', until: b.until, why: b.why || '' }); try { ws.close(4003, 'banned'); } catch (e) {} return; } } catch (e) {} }
+      /* coming back after a dropped connection or a server restart: keep the same id if nobody else has it */
+      if (typeof d.prev === 'string' && /^[a-f0-9-]{6,16}$/.test(d.prev) && ![...this.peers()].some(o => o !== ws && this.info(o).id === d.prev)) { this.pres.delete(me.id); me.id = d.prev; }
       me.joined = true; me.pid = typeof d.pid === 'string' ? d.pid.slice(0, 40) : ''; ws.serializeAttachment(me);
       const peers = [];
       for (const o of this.peers()) { if (o === ws) continue; const i = this.info(o); if (i.joined) peers.push({ peer: i.id, presence: this.pres.get(i.id) || {} }); }
