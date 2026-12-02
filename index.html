@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0c0d0d">
 <link rel="icon" href="icon-192.png">
-<script src="config.js?v=2"></script><script src="s9m.js?v=5"></script>
+<script src="config.js?v=2"></script><script src="s9m.js?v=6"></script>
 <script src="net-ws.js?v=5"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -597,7 +597,7 @@ const TW = 2.4, TH = 1.6, tcv = cv(768, 512), tg = tcv.getContext('2d'), tTex = 
 const term = new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshBasicMaterial({map:tTex, fog:false})); term.position.set(-11.78, 1.5, 2); term.rotation.y = Math.PI/2; lobbyG.add(term);
 /* ---------- the update log on the lobby computer: every change since the first upload ---------- */
 const UPD = [
- ['UPDATE 15', 'DEC 2 2026', ['The stalker is rebuilt to be terrifying: wet grey-black skin, no eyes, a mouth split ear to ear full of needle teeth, lank black hair hanging over its face, and long bloody fingers.', 'Endless Shift has its three monsters: dormant and twitching in dark corners by day, hunting at night. They find their way around shelves and walls, lunge when close, and everyone in the shift sees the same three.', 'Light beams from the ceiling lamps are now brightest at the lamp and fade toward the floor.', 'Blood on your screen after dying now fades away instead of staying stuck.', 'Hide and Seek pings work: the monster sees a LAST SEEN marker where each hider was standing, through walls, for 10 seconds. Hiders are told when they get pinged.', 'Report players from the lobby screen with a reason. Add video proof at subject09.app/report with your report code. The owner reviews reports and picks how long a ban lasts.', 'Moderators now work when the owner is offline: everyone knows who the mods are, so kicks, silences and the crash stick always work.', 'No more random bans: you only get banned for really glitching through the moderator room wall. Everyone banned by mistake is unbanned. Owners are never banned.', 'A drawn-on relaxed smile that opens when you talk, flat on the skin.', 'The neck no longer breaks when you look down or up; the head bends from the base of the neck.', 'Your body now turns with your head right away and leans a little when you look down or up.', 'New OG badge for everyone who plays before Subject 09 comes out on the Meta store. You keep it forever.', 'Moderators no longer lose their role when the owner joins from a different device.', 'PC and phone controls no longer get flipped backwards after leaving some rooms.', 'Arms are no longer glued to the sides of the body, so lifting or crossing them no longer pulls out skin flaps.', 'Turning or tilting your head moves the whole face with it instead of bending it.', 'The moderator door no longer bans people who touch it; only glitching inside the lounge does. Everyone banned by the door has been unbanned.', 'Everyone can now see the crash stick when a moderator or the owner is holding it.', 'Player bodies no longer tear into long streaks far from the middle of the map.', 'No more skin flaps under the arms when you raise them.', 'Your hands no longer vanish when you lift them to your head.', 'Your own face is hidden in first person but shows in mirrors and on camera screens.', 'As a monster, your monster face is hidden from you and your monkey arms no longer show, in every mode.', 'Gore strands no longer float in the air; they hang from the wound.', 'Bodies of players who die far away no longer go missing.', 'New ENDLESS SHIFT gate on the front wall of the lobby; the exit elevator moved over to make room.', 'Warehouse racks and grocery shelves have ledges you can climb in VR.', 'More emergency lights through the middle of Endless Shift at night.', 'This update log.']],
+ ['UPDATE 15', 'DEC 2 2026', ['Tear yourself apart, with the same gore as the monsters. In VR, grab one arm with your other hand and pull it off; grab your chest and pull your heart out; squeeze grip and trigger on your skin and pull to peel it off, showing fat and raw muscle underneath; grab your head with both hands and pull up slowly, and it tears off a layer at a time. On PC, hold 7, 8, 6, 0 or 9.', 'The more you are torn apart, the heavier your arms get: they sag and shake, you move slower, your sight darkens and your heart pounds.', 'REGROW button: in VR, poke the button over your left wrist or click the right thumbstick; on PC, press B. Tear your own head off and you come back in one piece in the lobby, or out of the round in a game mode.', 'Monsters can peel skin too.', 'The stalker is rebuilt to be terrifying: wet grey-black skin, no eyes, a mouth split ear to ear full of needle teeth, lank black hair hanging over its face, and long bloody fingers.', 'Endless Shift has its three monsters: dormant and twitching in dark corners by day, hunting at night. They find their way around shelves and walls, lunge when close, and everyone in the shift sees the same three.', 'Light beams from the ceiling lamps are now brightest at the lamp and fade toward the floor.', 'Blood on your screen after dying now fades away instead of staying stuck.', 'Hide and Seek pings work: the monster sees a LAST SEEN marker where each hider was standing, through walls, for 10 seconds. Hiders are told when they get pinged.', 'Report players from the lobby screen with a reason. Add video proof at subject09.app/report with your report code. The owner reviews reports and picks how long a ban lasts.', 'Moderators now work when the owner is offline: everyone knows who the mods are, so kicks, silences and the crash stick always work.', 'No more random bans: you only get banned for really glitching through the moderator room wall. Everyone banned by mistake is unbanned. Owners are never banned.', 'A drawn-on relaxed smile that opens when you talk, flat on the skin.', 'The neck no longer breaks when you look down or up; the head bends from the base of the neck.', 'Your body now turns with your head right away and leans a little when you look down or up.', 'New OG badge for everyone who plays before Subject 09 comes out on the Meta store. You keep it forever.', 'Moderators no longer lose their role when the owner joins from a different device.', 'PC and phone controls no longer get flipped backwards after leaving some rooms.', 'Arms are no longer glued to the sides of the body, so lifting or crossing them no longer pulls out skin flaps.', 'Turning or tilting your head moves the whole face with it instead of bending it.', 'The moderator door no longer bans people who touch it; only glitching inside the lounge does. Everyone banned by the door has been unbanned.', 'Everyone can now see the crash stick when a moderator or the owner is holding it.', 'Player bodies no longer tear into long streaks far from the middle of the map.', 'No more skin flaps under the arms when you raise them.', 'Your hands no longer vanish when you lift them to your head.', 'Your own face is hidden in first person but shows in mirrors and on camera screens.', 'As a monster, your monster face is hidden from you and your monkey arms no longer show, in every mode.', 'Gore strands no longer float in the air; they hang from the wound.', 'Bodies of players who die far away no longer go missing.', 'New ENDLESS SHIFT gate on the front wall of the lobby; the exit elevator moved over to make room.', 'Warehouse racks and grocery shelves have ledges you can climb in VR.', 'More emergency lights through the middle of Endless Shift at night.', 'This update log.']],
  ['UPDATE 14', 'DEC 1 2026', ['ENDLESS SHIFT (in progress, owner and mods only for now): a huge abandoned store with a showroom, kitchens, garden centre, grocery, warehouse racks, bulk goods, loading docks, an employee wing and a mezzanine security office.', 'Entrance hall with a giant mechanical door and a 20-player waiting platform with a 40-second countdown.', 'Shared briefing room with rules, objectives, monster info, a facility map and a countdown screen.', 'Blast door opening, an intro with the PA announcement, and the door slamming shut behind you.', '5-minute day and 5-minute night: the lights cut out at night, emergency lights and your flashlight only.', 'Health, stamina and hunger bars; food and first aid in the food areas that restock every few minutes.', 'Soft shadows, flashlight shadows, clutter, spills, grime and dressed display rooms.']],
  ['UPDATE 13', 'DEC 1 2026', ['Gore by hand: as a monster, grab someone and pull their arms off, rip their heart out, or tear their head off with the spine.', 'Real stumps with torn skin, fat, muscle and bone; strands that stretch like cheese and snap one by one.', 'Blood pumps from wounds, runs down the body, drips off and splats on the floor and walls.', 'No more automatic kills: people only die when their head is torn off, their neck is snapped, or they hit a wall.', 'Lose both arms and you cannot move. Monsters can walk around carrying you.', 'PC and phone: pick a body part and tap or drag to pull it off.', 'Bot monsters tear you apart for real, and everyone sees it.', 'Death Penalty: shot deaths blow the head off, explosions throw the body in every direction, gas leaves the real body slumped.']],
  ['UPDATE 12', 'DEC 1 2026', ['Walk straight into Classic from the lobby corridor with no teleport, and walk back out the same way.', 'Cleaner player and monster bodies; twisting your wrist no longer pinches the arm flat.', 'Less cute faces: no blush, smaller eyes.', 'The crash stick looks like a real stick and only works on regular players.']],
@@ -2011,6 +2011,7 @@ function tally(){ const c = LV.map(() => 0); if (R) R.peers().forEach(p => { con
 const winVote = () => { const c = tally(); return c.indexOf(Math.max.apply(null, c)); };
 
 function enterLobby(m){
+  if (typeof grReset === 'function' && state !== 'lobby') grReset(); if (typeof SELF !== 'undefined'){ SELF.part = null; SELF.p = 0; }
   setTimeout(() => lookPass('lobby'), 60);
   if (typeof exitedGame !== 'undefined' && exitedGame && roomCap && !R && !banned){ exitedGame = false; joinRoom('pub-1', 'Public Server'); }
   if (typeof stopSpeech === 'function') stopSpeech(); dpBots = 0; waitSolo = 0; botAv.forEach(a => scene.remove(a.g)); botAv.clear(); if (typeof dpMusic === 'function'){ dpMusic(''); botsClear(); } dpLight = 1; dpStageOK = false; dpForce = false;
@@ -4538,6 +4539,7 @@ function mkPubFields(o){ const pt = MK.hold ? mkPoint() : null; o.gb = pt ? [MK.
   const H = MK.hold; o.tp = H && H.part && H.prog > 0 ? [H.id, H.part, +H.prog.toFixed(2), H.pc ? 'p' : grSide(H.th)] : null; o.gh = GR.held ? [GR.held.key, grSide(GR.held.hand)] : null; }
 function bmPub(o){
   o.dm = GR.my || null; o.gx = GR.sev.length ? GR.sev.slice() : null; o.tp = null; o.gh = null;
+  if (SELF.part && SELF.p > 0) o.tp = [myId(), SELF.part === 'S' ? 'S' : SELF.part, +SELF.p.toFixed(2), SELF.hand >= 0 ? grSide(SELF.hand) : 'p']; if (GR.held && GR.held.self) o.gh = [GR.held.key, grSide(GR.held.hand)];
   if (isHS() && amMon && !dead){ const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); o.q = +e.x.toFixed(2); o.mm = bmCanAb() && BMS.mm !== 0 ? 1 : 0; o.ab = null; o.kv = null; mkPubFields(o); opPub(o); return o; }
   if (!isBM() || !amMon){ o.op = null; o.gb = null; o.tw = null; o.km = null; o.mm = null; o.ab = null; o.gp = null; o.gr = null; o.q = null; o.kv = null; if (mkRole() === 'c') mkPubFields(o); return o; }
   const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); o.q = +e.x.toFixed(2); o.ab = BMX.ab && bmCanAb() ? [BMX.ab.k, BMX.ab.seq] : null; o.mm = bmCanAb() && BMS.mm !== 0 ? 1 : 0; o.gp = null; o.gr = null;
@@ -4882,13 +4884,13 @@ function mkPc(a){
   if (a === 'grab'){ if (MK.hold){ mkDrop(); return; } const hw = headW(), f = mkFwd().clone(); let best = null, bd = 2.4; mkTargets().forEach(p => { const q = p.presence.p, d = V(q[0] - hw.x, q[1] - hw.y, q[2] - hw.z), l = d.length(); if (l < bd && d.normalize().dot(f) > .35){ bd = l; best = p; } }); if (best) mkGrab(best, -1); else deny('Nobody close enough to grab.'); return; }
   if (!MK.hold) return deny('Grab someone first.');
   if (a === 'throw'){ const f = mkFwd().clone(); mkThrow(f.multiplyScalar(15).add(V(0, 3, 0))); return; }
-  if ('LRHDN'.indexOf(a) >= 0) grPcPart(a, .1);
+  if ('LRHDNS'.indexOf(a) >= 0) grPcPart(a, a === 'S' ? .2 : .1);
 }
 const mkRow = document.createElement('div'); mkRow.id = 'mkrow'; mkRow.hidden = true; document.body.appendChild(mkRow);
 const mkCss = document.createElement('style'); mkCss.textContent = '#mkrow{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);display:flex;gap:8px;z-index:30;font:600 11px "IBM Plex Mono",monospace;letter-spacing:.12em}#mkrow[hidden]{display:none}#mkrow button{border:1px solid rgba(255,90,60,.5);border-radius:8px;background:rgba(30,8,6,.78);color:#ffd8cc;padding:10px 12px;cursor:pointer;touch-action:none}#mkrow button b{color:#ff8a6a;margin-right:6px}#mkrow button[hidden]{display:none}@media (max-width:700px){#mkrow{bottom:auto;top:96px;right:12px;left:auto;transform:none;flex-direction:column}}'; document.head.appendChild(mkCss);
-const MKB = [['grab', 'GRAB', 'G'], ['L', 'LEFT ARM', '1'], ['R', 'RIGHT ARM', '2'], ['H', 'HEART', '3'], ['D', 'HEAD', '4'], ['N', 'SNAP NECK', '5'], ['throw', 'THROW', '6']], mkBtn = {};
+const MKB = [['grab', 'GRAB', 'G'], ['L', 'LEFT ARM', '1'], ['R', 'RIGHT ARM', '2'], ['H', 'HEART', '3'], ['D', 'HEAD', '4'], ['N', 'SNAP NECK', '5'], ['throw', 'THROW', '6'], ['S', 'SKIN', '7']], mkBtn = {};
 let mkDrag = null;
-MKB.forEach(q => { const b = document.createElement('button'); b.innerHTML = '<b>' + q[2] + '</b><span>' + q[1] + '</span>'; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); initAudio(); mkPc(q[0]); if ('LRHDN'.indexOf(q[0]) >= 0){ mkDrag = {k:q[0], x:e.clientX, y:e.clientY}; try { b.setPointerCapture(e.pointerId); } catch(er){} } });
+MKB.forEach(q => { const b = document.createElement('button'); b.innerHTML = '<b>' + q[2] + '</b><span>' + q[1] + '</span>'; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); initAudio(); mkPc(q[0]); if ('LRHDNS'.indexOf(q[0]) >= 0){ mkDrag = {k:q[0], x:e.clientX, y:e.clientY}; try { b.setPointerCapture(e.pointerId); } catch(er){} } });
   b.addEventListener('pointermove', e => { if (!mkDrag || mkDrag.k !== q[0]) return; const d = Math.hypot(e.clientX - mkDrag.x, e.clientY - mkDrag.y); mkDrag.x = e.clientX; mkDrag.y = e.clientY; if (d > 0) grPcPart(q[0], d/520); });
   ['pointerup', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { mkDrag = null; })); mkRow.appendChild(b); mkBtn[q[0]] = b; });
 /* the monster's side, every frame */
@@ -4920,7 +4922,7 @@ function tearSpectate(monP, dt){ const tp = monP && monP.presence.tp; if (!Array
 function mkTick(dt, t, hw){
   const can = mkCan(); mkRow.hidden = !can || renderer.xr.isPresenting;
   if (!mkRow.hidden){ const H = MK.hold, a = H && grAv(H.id), dm = (a && a.grDm) || ''; mkBtn.grab.querySelector('span').textContent = H ? 'DROP' : 'GRAB';
-    ['L', 'R', 'H', 'D', 'N', 'throw'].forEach(k => { const b = mkBtn[k]; b.hidden = !H || dm.indexOf(k) >= 0; const p = H && H.part === k ? (H.prog || 0) : 0; b.style.background = p > 0 ? 'linear-gradient(90deg, rgba(150,10,6,.92) ' + (p*100).toFixed(0) + '%, rgba(30,8,6,.78) ' + (p*100).toFixed(0) + '%)' : ''; }); }
+    ['L', 'R', 'H', 'D', 'N', 'throw', 'S'].forEach(k => { const b = mkBtn[k]; b.hidden = !H || (k !== 'S' && dm.indexOf(k) >= 0); const p = H && H.part === k ? (H.prog || 0) : 0; b.style.background = p > 0 ? 'linear-gradient(90deg, rgba(150,10,6,.92) ' + (p*100).toFixed(0) + '%, rgba(30,8,6,.78) ' + (p*100).toFixed(0) + '%)' : ''; }); }
   if (GR.held && GR.held.hand < 0 && GR.held.P.t > 1.6) grRelease(mkFwd().clone().multiplyScalar(4).add(V(0, 1.5, 0)));
   if (!can){ if (MK.hold) mkDrop(); if (GR.held) grRelease(V()); return; }
   if (MK.hold && !mkTargets().find(p => p.peer === MK.hold.id)) mkDrop();
@@ -4930,7 +4932,7 @@ function mkTick(dt, t, hw){
     const gp = gps[i], sq = !!(gp && gp.buttons && gp.buttons[1] && gp.buttons[1].pressed), was = MK.sq[i]; MK.sq[i] = sq;
     if (sq && !was && !(GR.held && GR.held.hand === i)){
       if (!MK.hold){ const p = mkFind(h.vis, .5); if (p) mkGrab(p, i); }
-      else if (MK.hold.hands.indexOf(i) < 0 && !MK.hold.part){ const pk = grPick(MK.hold.id, h.vis); if (pk){ const H = MK.hold; H.part = pk; H.th = i; H.hands.push(i); H.sep0 = hands[H.hands[0]].vis.distanceTo(h.vis); H.prog = 0; H.step = 0; pulse(i, .8, 100); playS('cloth', {at:h.vis, vol:1.4}); } else pulse(i, .2, 30); } }
+      else if (MK.hold.hands.indexOf(i) < 0 && !MK.hold.part){ let pk = grPick(MK.hold.id, h.vis); if (pk && pk !== 'D' && gp && gp.buttons && gp.buttons[0] && gp.buttons[0].value > .6){ pk = 'S'; MK.hold.sAt = h.vis.clone(); } if (pk){ const H = MK.hold; H.part = pk; H.th = i; H.hands.push(i); H.sep0 = hands[H.hands[0]].vis.distanceTo(h.vis); H.prog = 0; H.step = 0; pulse(i, .8, 100); playS('cloth', {at:h.vis, vol:1.4}); } else pulse(i, .2, 30); } }
     if (!sq && was){
       if (GR.held && GR.held.hand === i) grRelease(MK.hv[i].clone());
       else if (MK.hold && MK.hold.hands.indexOf(i) >= 0){ const H = MK.hold;
@@ -5051,7 +5053,7 @@ function grSeeds(part, geo){ if (GR.seeds[part]) return GR.seeds[part]; const P 
 function grBodyGeo(a){ if (!a.body) return null; if (a.grGeo && a.body.geometry === a.grGeo) return a.grGeo; const src = a.body.geometry, g = new THREE.BufferGeometry();
   for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); g.setIndex(src.index); g.boundingSphere = src.boundingSphere; const bl = new THREE.BufferAttribute(new Float32Array(src.attributes.position.count), 1); bl.setUsage(THREE.DynamicDrawUsage); g.setAttribute('blood', bl);
   a.body.geometry = g; a.grGeo = g; return g; }
-function grPaint(g, v, amt){ const b = g.attributes.blood; if (!b) return; const A = b.array; A[v] = Math.min(1, A[v] + amt); const ad = GR.adj; if (ad){ const o = v*10; for (let k=0;k<ad.cnt[v];k++){ const u = ad.nb[o + k]; A[u] = Math.min(1, A[u] + amt*.45); } } GR.dirty.add(g); }
+function grPaint(g, v, amt){ const b = g.attributes.blood; if (!b) return; const A = b.array; if (A[v] <= 1) A[v] = Math.min(1, A[v] + amt); const ad = GR.adj; if (ad){ const o = v*10; for (let k=0;k<ad.cnt[v];k++){ const u = ad.nb[o + k]; if (A[u] <= 1) A[u] = Math.min(1, A[u] + amt*.45); } } GR.dirty.add(g); }
 /* ---------- blood: drips that run down the body and fall off, drops that fly and splat ---------- */
 const GRDROPN = 420, GRSPLN = 320, _gv2 = V();
 const grDropM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshStandardMaterial({color:0x4a0006, roughness:.12, metalness:.1}), GRDROPN); grDropM.frustumCulled = false; grDropM.count = 0; scene.add(grDropM);
@@ -5151,13 +5153,16 @@ function grCorpse(a, part){ if (!a || a === selfAv || a.grDead || !a.body) retur
   if (part === 'N'){ const hb = a.bodyB.head; hb.rotateY(2.4); hb.rotateZ(.7); hb.position.y -= .05; }
   Object.values(a.grCaps || {}).forEach(cap => G.attach(cap)); const yaw = a.torso.rotation.y, side = Math.random() < .5 ? 1 : -1;
   GR.corpses.push({G:G, body:body, cp:cp, loc:loc, t:0, side:side, yaw:yaw, y0:c.y, done:false, pool:0, head:part});
+  if (a.mouth2){ if (a.mouth2.m.parent) a.mouth2.m.parent.remove(a.mouth2.m); a.mouth2 = null; }
   a.body = null; a.bodyB = null; a.bodyLo = null; a.bodyMat = null; a.grGeo = null; a.grCaps = {}; while (GR.corpses.length > 6){ const o = GR.corpses.shift(); scene.remove(o.G); } }
 function grCorpsesTick(dt){ GR.corpses.forEach(C => { C.t += dt; if (!C.done){ const u = Math.min(1, C.t/.85), e = u*u; C.G.rotation.set(0, 0, 0); C.G.rotateY(C.yaw); C.G.rotateX(C.side*e*1.45); C.fy = C.fy === undefined ? grFloor(C.G.position.x, C.G.position.z, C.y0) + .24 : C.fy; C.G.position.y = C.y0 + (C.fy - C.y0)*e; if (u >= 1){ C.done = true; playS('punch', {at:C.G.position, vol:1.6, rate:.7}); playS('squish', {at:C.G.position, vol:1.2}); grHitFx(C.G.position, GR_UP, 4); } }
     C.G.updateMatrixWorld(true); C.loc.forEach((L, i) => { if (L) C.cp[i].copy(L).applyMatrix4(C.G.matrixWorld); });
     if (C.done && C.head && C.pool < 6 && C.t > 1 + C.pool*1.2){ C.pool++; const h = V(0, .3, 0).applyMatrix4(C.G.matrixWorld); bloodDecal(h.x + (Math.random() - .5)*.2, grFloor(h.x, h.z, h.y) + .013, h.z + (Math.random() - .5)*.2, null, .4 + C.pool*.22); } }); }
 /* ---------- applying a rip, the same way on every screen ---------- */
 function grAv(id){ return id === myId() ? selfAv : (avs.get(id) || GR.av.get(id)); }
-function grApply(id, part, side, fresh, monPeer, ev){ const a = grAv(id); if (!a) return; const me = id === myId(); a.grDm = (a.grDm || '') + (a.grDm && a.grDm.indexOf(part) >= 0 ? '' : part);
+function grApply(id, part, side, fresh, monPeer, ev, extra){ const a = grAv(id); if (!a) return; const me = id === myId();
+  if (part === 'X'){ if (!me){ grFix(a); a.g.visible = true; } return; }
+  if (part === 'S'){ if (extra && a.body){ const geo = grBodyGeo(a); grAdjacency(geo); flayAt(geo, extra[0], extra[1]); } if (fresh && monPeer){ const P = flapPiece(a); if (P){ P.hold = monPeer === 'me' ? {me:true, hand:side} : {peer:monPeer, key:ev, hand:side}; P.key = ev; GR.pieces.push(P); if (monPeer === 'me') GR.held = {P:P, hand:side, key:ev}; } } a.torso.updateWorldMatrix(true, false); playS('tear', {at:a.head.getWorldPosition(V()), vol:1.6, rate:1.3}); playS('squish', {at:a.head.getWorldPosition(V()), vol:1.3}); if (me && !SELF.own) { bloodScreen(.6); say('IT TORE YOUR SKIN OFF.', 2.5); } return; } a.grDm = (a.grDm || '') + (a.grDm && a.grDm.indexOf(part) >= 0 ? '' : part);
   if (me) grVictim(part); if (!goreOn() && part !== 'D' && part !== 'N') return;
   a.torso.updateWorldMatrix(true, false); const at = GRCUT[part === 'N' ? 'D' : part].at.clone().applyMatrix4(a.torso.matrixWorld);
   playS(part === 'N' ? 'crack' : 'tear', {at:at, vol:2.2, rate:.8 + Math.random()*.2}); playS('squish', {at:at, vol:1.8, rate:.9}); if (part !== 'H') playS('bones', {at:at, vol:1.6}); if (!me && part !== 'D' && part !== 'N') playS('scream', {at:at, vol:1.4, rate:1.15});
@@ -5173,6 +5178,7 @@ function grApply(id, part, side, fresh, monPeer, ev){ const a = grAv(id); if (!a
   if (part === 'D' && !me) grCorpse(a, 'D'); }
 /* the victim: their own body comes apart too */
 function grVictim(part){ if (GR.my.indexOf(part) < 0) GR.my += part; pub({dm:GR.my}); const hw = headW();
+  if (SELF.own){ if (part === 'D'){ selfHeadGone(); return; } bloodScreen(1); flash.material.color.setHex(0x6a0000); flash.material.opacity = .85; playS('scream', {vol:1.2, rate:.9}); [0, 1].forEach(i => pulse(i, 1, 500)); say(part === 'H' ? 'You tore your own heart out.' : 'You tore your own ' + (part === 'L' ? 'left' : 'right') + ' arm off. Press REGROW to grow it back.', 4); return; }
   if (part === 'D' || part === 'N'){ setTimeout(() => die(part === 'D' ? 'The monster tore your head off.' : 'The monster snapped your neck.', part === 'D' ? 'IT TORE YOUR HEAD OFF' : 'IT SNAPPED YOUR NECK'), part === 'D' ? 450 : 120); flash.material.color.setHex(0x5a0000); flash.material.opacity = 1; if (part === 'N') playS('crack', {vol:2.6}); return; }
   bloodScreen(1); flash.material.color.setHex(0x6a0000); flash.material.opacity = .85; playS('scream', {vol:1.4}); [0, 1].forEach(i => pulse(i, 1, 600)); muffle(true, 80); setTimeout(() => muffle(false, 1800), 900);
   say(part === 'H' ? 'IT TORE YOUR HEART OUT. You are still alive. Run.' : 'IT TORE YOUR ' + (part === 'L' ? 'LEFT' : 'RIGHT') + ' ARM OFF. Keep moving.', 4); }
@@ -5184,7 +5190,7 @@ function grPick(id, p){ const a = grAv(id); if (!a) return null; const dm = a.gr
   if (dm.indexOf('H') < 0) c.push(['H', grJoint(a, 'H').distanceTo(p) - .17]);
   c.sort((x, y) => x[1] - y[1]); return c[0] && c[0][1] < 0 ? c[0][0] : null; }
 /* how far the tearing has got, on the monster's screen */
-function grProg(H, p, dt){ H.prog = Math.max(H.prog || 0, Math.min(1, p)); const a = grAv(H.id); if (a){ const pull = H.pc ? null : hands[H.th] && hands[H.th].vis; grTearFx(a, H.part, H.prog, pull, H, dt); }
+function grProg(H, p, dt){ H.prog = Math.max(H.prog || 0, Math.min(1, p)); const a = grAv(H.id); if (a && H.part === 'S'){ const st = Math.floor(H.prog*6); if (st > (H.sst || 0)){ H.sst = st; playS('tear', {at:a.head.getWorldPosition(V()), vol:.6 + H.prog, rate:1.4}); } } else if (a){ const pull = H.pc ? null : hands[H.th] && hands[H.th].vis; grTearFx(a, H.part, H.prog, pull, H, dt); }
   if (!H.pc) H.hands.forEach(i => pulse(i, .15 + H.prog*.85, 30)); if (H.prog >= 1) grDo(H.id, H.part, H.pc ? -1 : H.th); }
 /* tearing in progress, seen by everyone: the limb stretches, the skin splits, blood comes */
 function grTearFx(a, part, p, pull, S, dt){ if (!a || !a.torso) return; const j = grJoint(a, part === 'N' ? 'D' : part); if (!pull){ pull = j.clone(); if (part === 'L' || part === 'R'){ a.torso.updateWorldMatrix(true, false); pull.add(V(part === 'L' ? -.5 : .5, -.1, -.2).transformDirection(a.torso.matrixWorld).multiplyScalar(.2 + p*.5)); } else if (part === 'D') pull.y += .3*p; else pull.add(V(0, 0, -.45*p).transformDirection(a.torso.matrixWorld)); }
@@ -5195,24 +5201,27 @@ function grTearFx(a, part, p, pull, S, dt){ if (!a || !a.torso) return; const j 
   S.bT = (S.bT || 0) - dt; if (p > .08 && S.bT <= 0 && goreOn()){ S.bT = .03 + (1 - p)*.1; for (let k=0;k<1 + p*4;k++) grDrop(j, _gv2.set((Math.random() - .5)*.8*p, -.2 + Math.random()*.7*p, (Math.random() - .5)*.8*p)); if (Math.random() < p*.5) grDrop(j, V((Math.random() - .5)*.5, Math.random()*.3, (Math.random() - .5)*.5)); }
   const geo = a.body && part !== 'N' ? grBodyGeo(a) : null; if (geo && Math.random() < .5){ grAdjacency(geo); const sd = grSeeds(part === 'D' ? 'D' : part, geo); for (let k=0;k<3;k++){ const v = sd[(Math.random()*sd.length)|0]; if (v !== undefined) grPaint(geo, v, p*.25); } if (p > .45 && Math.random() < dt*6 && sd.length) grDrip(a.body, geo, sd[(Math.random()*sd.length)|0]); } }
 /* the rip itself, from the monster */
-function grDo(id, part, hand){ const H = MK.hold; const key = id + ':' + part + ':' + (++GR.seq) + ':' + Date.now(); GR.ev.push([id, part, key, grSide(hand)]); while (GR.ev.length > 12) GR.ev.shift(); GR.seen.add(key);
+function grDo(id, part, hand){ const H = MK.hold; const key = id + ':' + part + ':' + (++GR.seq) + ':' + Date.now();
+  if (part === 'S'){ const a = grAv(id); let v = -1; if (a && a.body){ let at = H && H.sAt; if (!at){ a.torso.updateWorldMatrix(true, false); at = [V(-.29, -.05, -.07), V(.29, -.05, -.07), V(-.1, .05, -.17), V(.1, -.15, -.17)][(Math.random()*4)|0].applyMatrix4(a.torso.matrixWorld); } v = restVertex(a, at); }
+    if (v >= 0){ GR.ev.push([id, 'S', key, grSide(hand), v, .065]); while (GR.ev.length > 12) GR.ev.shift(); GR.seen.add(key); grApply(id, 'S', hand, true, 'me', key, [v, .065]); addCoins(3, 'Skin'); }
+    if (H){ H.part = null; H.prog = 0; H.pcP = 0; H.step = 0; H.sst = 0; H.sAt = null; if (H.th >= 0) H.hands = H.hands.filter(x => x !== H.th); H.th = -1; } pub(); return; } GR.ev.push([id, part, key, grSide(hand)]); while (GR.ev.length > 12) GR.ev.shift(); GR.seen.add(key);
   grApply(id, part, hand, true, part === 'N' ? null : 'me', key);
   if (part === 'D' || part === 'N'){ grKill(id); MK.hold = null; } else if (H){ H.part = null; H.prog = 0; H.pcP = 0; H.step = 0; if (H.th >= 0) H.hands = H.hands.filter(x => x !== H.th); H.th = -1; }
   addCoins(part === 'H' ? 10 : part === 'D' || part === 'N' ? 15 : 5, part === 'H' ? 'Heart' : part === 'D' ? 'Head' : part === 'N' ? 'Neck' : 'Arm'); [0, 1].forEach(i => pulse(i, 1, 300)); pub(); }
 function grKill(id){ if (caught.indexOf(id) < 0) caught.push(id); BMX.kv[id] = 0; (BMX.km = BMX.km || {})[id] = 2; pub({k:caught.slice(), kv:Object.assign({}, BMX.kv), km:Object.assign({}, BMX.km)}); }
 function grRelease(v){ const G = GR.held; if (!G) return; GR.held = null; const P = G.P; P.hold = null; P.v.copy(v).multiplyScalar(1.5); P.w.set((Math.random() - .5)*10, (Math.random() - .5)*10, (Math.random() - .5)*10); playS('swoosh', {vol:1.2}); pub(); }
 /* PC and phones: pick a part, then tap it again and again or drag across the button to pull it off */
-function grPcPart(k, amt){ const H = MK.hold; if (!H) return deny('Grab someone first.'); const a = grAv(H.id), dm = (a && a.grDm) || ''; if (dm.indexOf(k) >= 0) return deny('Already gone.');
+function grPcPart(k, amt){ const H = MK.hold; if (!H) return deny('Grab someone first.'); const a = grAv(H.id), dm = (a && a.grDm) || ''; if (k !== 'S' && dm.indexOf(k) >= 0) return deny('Already gone.');
   if (H.part !== k){ H.part = k; H.prog = 0; H.pcP = 0; H.step = 0; } H.pcP = Math.min(1, (H.pcP || 0) + amt); }
 /* ---------- every frame ---------- */
-function grEvents(){ zonePeers().forEach(p => { const pr = p.presence, gx = pr && pr.gx; if (!Array.isArray(gx) || p.peer === myId()) return; gx.forEach(e => { if (!Array.isArray(e) || GR.seen.has(e[2])) return; GR.seen.add(e[2]); const ts = +String(e[2]).split(':')[3] || 0, fresh = Date.now() - ts < 9000; grApply(e[0], e[1], e[3], fresh, e[1] === 'N' ? null : p.peer, e[2]); }); });
+function grEvents(){ zonePeers().forEach(p => { const pr = p.presence, gx = pr && pr.gx; if (!Array.isArray(gx) || p.peer === myId()) return; gx.forEach(e => { if (!Array.isArray(e) || GR.seen.has(e[2])) return; GR.seen.add(e[2]); const ts = +String(e[2]).split(':')[3] || 0, fresh = Date.now() - ts < 9000; grApply(e[0], e[1], e[3], fresh, e[1] === 'N' || e[1] === 'X' ? null : p.peer, e[2], e[1] === 'S' ? [e[4], e[5]] : null); }); });
   /* lost parts stay lost: a player's own word on what they are missing */
   zonePeers().forEach(p => { const a = avs.get(p.peer), dm = p.presence && p.presence.dm; if (!a || typeof dm !== 'string') return; for (const ch of dm){ if ((a.grDm || '').indexOf(ch) < 0 && 'LRH'.indexOf(ch) >= 0){ a.grDm = (a.grDm || '') + ch; if (a.body) grStump(a, ch); } } }); }
-function grTick(dt, t, hw){ avs.forEach((a, id) => GR.av.set(id, a)); if (state !== 'level' && state !== 'arena'){ if (GR.pieces.length || GR.corpses.length || GR.my) grReset(); return; }
-  if (state === 'level') grEvents();
+function grTick(dt, t, hw){ avs.forEach((a, id) => GR.av.set(id, a)); if (state !== 'level' && state !== 'arena' && state !== 'lobby'){ if (GR.pieces.length || GR.corpses.length || GR.my) grReset(); return; }
+  if (state === 'level' || state === 'lobby') grEvents();
   /* tearing in progress, from whoever is doing it */
   zonePeers().forEach(p => { if (p.peer === myId()) return; const tp = p.presence && p.presence.tp; if (!Array.isArray(tp) || tp.length < 3) return; const a = grAv(tp[0]); if (!a) return; let S = GR.tpSeen.get(p.peer); if (!S || S.id !== tp[0] || S.part !== tp[1]){ S = {id:tp[0], part:tp[1], step:0}; GR.tpSeen.set(p.peer, S); }
-    const pr = p.presence, s = tp[3], pull = (s === 'a' || s === 'b') && Array.isArray(pr[s]) ? V(pr[s][0], pr[s][1], pr[s][2]) : null; grTearFx(a, tp[1], +tp[2] || 0, pull, S, dt); if (tp[0] === myId()) grVictimTear(+tp[2] || 0, dt); });
+    const pr = p.presence, s = tp[3], pull = (s === 'a' || s === 'b') && Array.isArray(pr[s]) ? V(pr[s][0], pr[s][1], pr[s][2]) : null; if (tp[1] !== 'S') grTearFx(a, tp[1], +tp[2] || 0, pull, S, dt); if (tp[0] === myId()) grVictimTear(+tp[2] || 0, dt); });
   const grDropTear = a => { const S = a.grStr; a.grStr = null; if (!S || S.done || !S.str) return; S.str.forEach(x => { scene.remove(x.im); const k = SNW.indexOf(x); if (k >= 0) SNW.splice(k, 1); }); S.str = null; if (S.aA && S.aA.parent) S.aA.parent.remove(S.aA); if (S.aB) scene.remove(S.aB); };
   GR.av.forEach(a => { if (a.grTear && performance.now() - a.grTear.t > 400){ a.grTear = null; grDropTear(a); } if (a.grDead) a.g.visible = false; }); if (selfAv.grTear && performance.now() - selfAv.grTear.t > 400){ selfAv.grTear = null; grDropTear(selfAv); }
   selfAv.grDm = GR.my; if (renderer.xr.isPresenting){ [['L', HL()], ['R', 1 - HL()]].forEach(q => { if (GR.my.indexOf(q[0]) >= 0 && hands[q[1]]) hands[q[1]].mesh.visible = false; }); }
@@ -5235,9 +5244,10 @@ function grBlast(a){ if (!a.body) return; a.torso.updateWorldMatrix(true, false)
   grCorpse(a, 'D'); }
 const grArmsLost = () => (GR.my.indexOf('L') >= 0 ? 1 : 0) + (GR.my.indexOf('R') >= 0 ? 1 : 0);
 const grLostHands = () => { const o = []; if (GR.my.indexOf('L') >= 0 && hands[HL()] && hands[HL()].has) o.push(HL()); if (GR.my.indexOf('R') >= 0 && hands[1 - HL()] && hands[1 - HL()].has) o.push(1 - HL()); return o; };
+function grFix(a){ a.grDead = false; a.grDm = ''; a.grTear = null; Object.values(a.grCaps || {}).forEach(c => { if (c.parent) c.parent.remove(c); }); a.grCaps = {}; if (a.grGeo && a.grGeo.attributes.blood){ a.grGeo.attributes.blood.array.fill(0); a.grGeo.attributes.blood.needsUpdate = true; } if (a.body) a.body.visible = true; }
 function grReset(){ GR.pieces.forEach(P => { scene.remove(P.G); if (P.spine) grSpineDrop(P.spine); }); GR.corpses.forEach(C => scene.remove(C.G)); GR.pieces.length = 0; GR.corpses.length = 0; GR.wounds.length = 0; GR.drips.length = 0; GR.drops.length = 0; GR.ev.length = 0; GR.sev.length = 0; GR.held = null; GR.my = ''; GR.tpSeen.clear(); GR.lastTear = null; if (typeof sinewClear === 'function') sinewClear();
   GRS.n = 0; GRS.i = 0; grSplM.count = 0; grDropM.count = 0;
-  const fix = a => { a.grDead = false; a.grDm = ''; a.grTear = null; Object.values(a.grCaps || {}).forEach(c => { if (c.parent) c.parent.remove(c); }); a.grCaps = {}; if (a.grGeo && a.grGeo.attributes.blood){ a.grGeo.attributes.blood.array.fill(0); a.grGeo.attributes.blood.needsUpdate = true; } };
+  const fix = grFix;
   avs.forEach(fix); GR.av.forEach(fix); fix(selfAv); GR.av.clear(); }
 
 const _gpS = V(), _gpD = V(), _gpO = V();
@@ -5254,8 +5264,106 @@ function grPose(a){ const B = a.bodyB; if (!B) return; grBodyClip(a); const dm =
 function grFrame(dt, t, hw){ if (state === 'level'){ if (mkRole()) mkTick(dt, t, hw); else { mkRow.hidden = true; if (MK.hold) MK.hold = null; }
     if (!mkRole() && !dead){ const me = myId(); const mp = zonePeers().find(p => { const q = p.presence; return q && ((Array.isArray(q.gb) && q.gb[0] === me) || (Array.isArray(q.tw) && q.tw[0] === me)); }) || (round ? zonePeers().find(p => p.peer === round.mon) : null); if (mp) mkVictimTick(dt, hw, mp); }
     mkSplats(); }
-  grTick(dt, t, hw); }
-addEventListener('keydown', e => { if (e.repeat) return; const r = mkRole(); if (r !== 'h' && r !== 'c') return; const m = {KeyG:'grab', Digit1:'L', Digit2:'R', Digit3:'H', Digit4:'D', Digit5:'N', Digit6:'throw'}[e.code]; if (m){ mkPc(m); e.preventDefault(); } });
+  grTick(dt, t, hw); selfTick(dt, t, hw); }
+/* ======================= TEARING YOURSELF APART =======================
+   VR: grab one arm with the other hand and pull; grab your head with both hands and pull up (slowly, layer by layer);
+   grab your chest and pull for your heart; squeeze grip + trigger on your skin and pull to peel it.
+   PC: hold 7 (left arm), 8 (right arm), 9 (head), 0 (skin), 6 (heart); B regrows. Everyone sees it.
+   The more you are torn, the heavier your arms get and the slower you move. */
+const SELF = {part:null, hand:-1, other:-1, p:0, sep0:0, at:V(), y0:0, S:{}, own:false, key:{}, flay:null, W:0, px:0, pz:0, pubT:0, hint:false, hb:0, sq:[false, false], hH:[false, false]};
+function selfCan(){ return goreOn() && !dead && !kill && !bmK && !(typeof mkLocked === 'function' && mkLocked()) && !MK.hold && (state === 'lobby' || state === 'level' || state === 'arena') && !(amMon && (isBM() || isHS())) && !(typeof clMon !== 'undefined' && clMon); }
+/* where on my own body a world point is, as a vertex of the body at rest */
+const _fM = new THREE.Matrix4(), _fM2 = new THREE.Matrix4(), _fV = V();
+function restVertex(a, p){ const body = a.body; if (!body || !body.skeleton) return -1; const geo = grBodyGeo(a); grAdjacency(geo); const P = geo.attributes.position.array, SK = geo.attributes.skinIndex.array, sk = body.skeleton; body.updateMatrixWorld(true);
+  let best = -1, bd = 1e9; ['torso', 'head', 'upL', 'foL', 'upR', 'foR'].forEach(n => { const bone = a.bodyB[n]; if (!bone) return; const bi = sk.bones.indexOf(bone); if (bi < 0) return; bone.updateMatrixWorld(true);
+    _fM.multiplyMatrices(bone.matrixWorld, sk.boneInverses[bi]); _fM2.multiplyMatrices(body.matrixWorld, body.bindMatrixInverse).multiply(_fM).multiply(body.bindMatrix); _fM2.invert(); _fV.copy(p).applyMatrix4(_fM2);
+    for (let v = 0; v < P.length/3; v += 2){ if (SK[v*4] !== bi) continue; const dx = P[v*3] - _fV.x, dy = P[v*3 + 1] - _fV.y, dz = P[v*3 + 2] - _fV.z, d = dx*dx + dy*dy + dz*dz; if (d < bd){ bd = d; best = v; } } });
+  return bd < .02 ? best : -1; }
+/* peel: everything within r of the seed (at rest) shows fat at the edge and raw muscle inside */
+function flayAt(geo, seed, r){ if (!geo || seed < 0) return; const b = geo.attributes.blood; if (!b) return; const A = b.array, P = geo.attributes.position.array, ad = GR.adj; if (!ad) return;
+  const sx = P[seed*3], sy = P[seed*3 + 1], sz = P[seed*3 + 2], seen = new Set([seed]), q = [seed]; let h = 0;
+  while (h < q.length && q.length < 6000){ const v = q[h++], d = Math.hypot(P[v*3] - sx, P[v*3 + 1] - sy, P[v*3 + 2] - sz); if (d > r + .02) continue;
+    if (d < r) A[v] = Math.max(A[v], 1 + Math.min(1, (r - d)/.02)); else A[v] = Math.max(A[v] > 1 ? 0 : A[v], .85);
+    const o = v*10; for (let k = 0; k < ad.cnt[v]; k++){ const u = ad.nb[o + k]; if (!seen.has(u)){ seen.add(u); q.push(u); } } }
+  b.needsUpdate = true; GR.dirty.add(geo); }
+/* the peeled skin: a curled flap, skin outside and wet red underneath */
+const FLAPG = (() => { const g = new THREE.PlaneGeometry(.09, .07, 8, 6), P = g.attributes.position; for (let i = 0; i < P.count; i++){ const x = P.getX(i), y = P.getY(i); P.setZ(i, Math.sin((x + .045)/.09*Math.PI)*.012 + (y*y)*3 + Math.random()*.002); } g.computeVertexNormals(); return g; })();
+const FLAPIN = new THREE.MeshStandardMaterial({color:0x6a0a0c, roughness:.25, side:THREE.BackSide});
+function flapPiece(a){ const G = new THREE.Group(), out = new THREE.Mesh(FLAPG, new THREE.MeshStandardMaterial({color:(a.bodyMat ? a.bodyMat.color : a.mat.color).clone(), roughness:.85, side:THREE.FrontSide})); G.add(out, new THREE.Mesh(FLAPG, FLAPIN)); a.head.getWorldPosition(G.position); G.position.y -= .4; scene.add(G); return {G:G, part:'S', v:V(), w:V(), t:0, rest:false}; }
+function selfStart(part, hand, other){ SELF.part = part; SELF.hand = hand; SELF.other = other; SELF.S = {}; if (SELF.key[part] === undefined || SELF.lastPart !== part) SELF.p = 0; SELF.lastPart = part; const hv = hand >= 0 ? hands[hand].vis : headW();
+  if (part === 'L' || part === 'R'){ const own = hands[other]; SELF.sep0 = own && own.has ? hv.distanceTo(own.vis) : hv.distanceTo(grJoint(selfAv, part)); }
+  else if (part === 'D'){ SELF.y0 = (hands[0].vis.y + hands[1].vis.y)/2 - headW().y; }
+  else if (part === 'H') SELF.sep0 = hv.distanceTo(grJoint(selfAv, 'H'));
+  else if (part === 'S'){ SELF.at.copy(hv); const v = restVertex(selfAv, hv); SELF.flay = v >= 0 ? {v:v, r:0} : null; if (!SELF.flay){ SELF.part = null; return; } }
+  playS('cloth', {at:hv, vol:1.2}); if (hand >= 0) pulse(hand, .7, 90);
+  if (!SELF.hint){ SELF.hint = true; say(part === 'D' ? 'Pull up slowly. It comes off a layer at a time.' : 'Pull. Keep pulling.', 2.5); } }
+function selfStop(){ SELF.part = null; SELF.hand = -1; }
+function selfDone(){ const part = SELF.part, hand = SELF.hand, key = myId() + ':' + part + ':' + (++GR.seq) + ':' + Date.now(), side = hand >= 0 ? grSide(hand) : 'p';
+  if (part === 'S'){ const f = SELF.flay; if (!f) return selfStop(); GR.sev.push([myId(), 'S', key, side, f.v, +f.r.toFixed(3)]); while (GR.sev.length > 6) GR.sev.shift(); GR.seen.add(key);
+    SELF.own = true; grApply(myId(), 'S', hand, true, 'me', key, [f.v, f.r]); SELF.own = false; if (GR.held) GR.held.self = true; SELF.flayed = true; say('You peeled your own skin off.', 2.5); }
+  else { GR.sev.push([myId(), part, key, side]); while (GR.sev.length > 6) GR.sev.shift(); GR.seen.add(key); SELF.own = true; grApply(myId(), part, hand, true, part === 'D' && hand < 0 ? null : 'me', key); SELF.own = false; if (GR.held) GR.held.self = true; }
+  SELF.p = 0; SELF.lastPart = null; selfStop(); pub(); }
+/* your head is gone: blackness, then you are back in one piece (lobby) or out of the round (game modes) */
+function selfHeadGone(){ flash.material.color.setHex(0x4a0000); flash.material.opacity = 1; bloodScreen(1); muffle(true, 400); playS('crack', {vol:2.4}); playS('bones', {vol:2}); [0, 1].forEach(i => pulse(i, 1, 700));
+  setTimeout(() => { fadeBlk.material.opacity = 1; fadeK = 0; }, 350);
+  if (state === 'lobby'){ setTimeout(() => { selfRegrow(true); muffle(false, 1200); enterLobby('You tore your own head off. You are back in one piece.'); fadeIn(1.4); }, 1900); }
+  else setTimeout(() => { muffle(false, 2000); die('You tore your own head off.', 'YOU TORE YOUR OWN HEAD OFF'); }, 900); }
+function selfRegrow(force){ if (!force && !(state === 'lobby' || !round)) return say('You can only regrow in the lobby or between rounds.', 3);
+  if (!force && !GR.my && !SELF.flayed) return say('Nothing to regrow.', 2); const key = myId() + ':X:' + (++GR.seq) + ':' + Date.now(); GR.sev.push([myId(), 'X', key, 'p']); while (GR.sev.length > 6) GR.sev.shift(); GR.seen.add(key);
+  GR.my = ''; SELF.flayed = false; SELF.p = 0; SELF.part = null; grFix(selfAv); if (GR.held && GR.held.self) grRelease(V(0, -1, 0)); bScr.visible = false; flash.material.opacity = 0;
+  if (!force){ playS('squish', {vol:1.2, rate:.6}); playS('magic', {vol:.5, rate:.8}); say('Regrown.', 2); } pub({dm:null}); }
+/* the regrow button floats over your left wrist when you are hurt (poke it, or click the right thumbstick) */
+const regrowBtn = (() => { const c = cv(256, 96), g = c.getContext('2d'); g.fillStyle = '#1a0607'; g.fillRect(0, 0, 256, 96); g.strokeStyle = '#ff4a3a'; g.lineWidth = 6; g.strokeRect(3, 3, 250, 90); g.fillStyle = '#ffd0c8'; g.font = '700 40px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('REGROW', 128, 50);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(.11, .041), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), transparent:true, depthWrite:false, fog:false})); m.visible = false; scene.add(m); return m; })();
+const _rb = V(), _rq = new THREE.Quaternion(), _rf = V();
+function selfTick(dt, t, hw){ const can = selfCan(), vr = renderer.xr.isPresenting;
+  if (!can){ if (SELF.part) selfStop(); }
+  if (can && vr){ for (let i = 0; i < 2; i++){ const h = hands[i], gp = gps[i]; if (!h.has){ SELF.sq[i] = false; SELF.hH[i] = false; continue; } const sq = !!(gp && gp.buttons && gp.buttons[1] && gp.buttons[1].pressed), tr = !!(gp && gp.buttons && gp.buttons[0] && gp.buttons[0].value > .6), was = SELF.sq[i]; SELF.sq[i] = sq;
+      if (sq && !was && !(GR.held && GR.held.hand === i) && !SELF.part){ const pk = grPick(myId(), h.vis);
+        if (tr && pk !== 'D') selfStart('S', i, -1);
+        else if (pk === 'D'){ SELF.hH[i] = true; if (SELF.hH[1 - i] && SELF.sq[1 - i]) selfStart('D', i, 1 - i); else pulse(i, .3, 40); }
+        else if (pk === 'L' || pk === 'R'){ const own = pk === 'L' ? HL() : 1 - HL(); if (own !== i && GR.my.indexOf(pk) < 0) selfStart(pk, i, own); }
+        else if (pk === 'H' && GR.my.indexOf('H') < 0) selfStart('H', i, -1); }
+      if (!sq && was){ SELF.hH[i] = false; if (SELF.part && (SELF.hand === i || SELF.other === i && SELF.part === 'D')) selfStop(); if (GR.held && GR.held.self && GR.held.hand === i) grRelease(MK.hv[i] ? MK.hv[i].clone() : V()); } } }
+  /* PC: hold a number key */
+  if (can && !vr && !(state === 'lobby' && (ui.s === 'name' || ui.s === 'code' || ui.s === 'famadd'))){ const K = {Digit7:'L', Digit8:'R', Digit9:'D', Digit0:'S', Digit6:'H'}; let want = null; for (const k in K) if (keys[k]) want = K[k];
+    if (want && GR.my.indexOf(want) >= 0 && want !== 'S') want = null;
+    if (want && SELF.part !== want){ if (want === 'S'){ const a = selfAv; a.torso.updateWorldMatrix(true, false); const spots = [V(-.29, -.05, -.07), V(.29, -.05, -.07), V(-.1, .05, -.17), V(.1, -.15, -.17)], sp = spots[(Math.random()*spots.length)|0].applyMatrix4(a.torso.matrixWorld); SELF.part = 'S'; SELF.hand = -1; SELF.at.copy(sp); const v = restVertex(a, sp); SELF.flay = v >= 0 ? {v:v, r:0} : null; SELF.p = 0; if (!SELF.flay) SELF.part = null; else playS('cloth', {vol:1.2}); }
+      else selfStart(want, -1, -1); }
+    if (!want && SELF.part && SELF.hand < 0) selfStop(); }
+  /* the pull, and how far it has torn */
+  if (SELF.part){ const P = SELF.part; let pull = 1;
+    if (SELF.hand >= 0){ const hv = hands[SELF.hand].vis;
+      if (P === 'L' || P === 'R'){ const own = hands[SELF.other]; pull = ((own && own.has ? hv.distanceTo(own.vis) : hv.distanceTo(grJoint(selfAv, P))) - SELF.sep0 - .03)/.3; }
+      else if (P === 'D'){ const y = (hands[0].vis.y + hands[1].vis.y)/2 - headW().y; pull = (y - SELF.y0 - .03)/.22; }
+      else if (P === 'H') pull = (hv.distanceTo(grJoint(selfAv, 'H')) - SELF.sep0 - .02)/.3;
+      else if (P === 'S') pull = (hv.distanceTo(SELF.at) - .02)/.2; }
+    pull = Math.max(0, Math.min(1.3, pull)); const rate = P === 'D' ? .14 : P === 'S' ? .45 : P === 'H' ? .3 : .26; SELF.p = Math.min(1, SELF.p + dt*pull*rate);
+    if (SELF.hand >= 0){ pulse(SELF.hand, .15 + SELF.p*.8 + (pull > .1 ? .1 : 0), 30); if (SELF.other >= 0) pulse(SELF.other, .1 + SELF.p*.6, 30); }
+    if (P === 'S'){ const f = SELF.flay; if (f){ const r = .015 + SELF.p*.05; if (r > f.r + .004){ f.r = r; const geo = grBodyGeo(selfAv); flayAt(geo, f.v, r); playS('tear', {vol:.5 + SELF.p, rate:1.4 + Math.random()*.3}); grDrop(SELF.at, V((Math.random() - .5)*.3, -.2, (Math.random() - .5)*.3)); } } }
+    else { const pp = SELF.hand >= 0 ? (P === 'D' ? hands[0].vis.clone().add(hands[1].vis).multiplyScalar(.5) : hands[SELF.hand].vis) : null; grTearFx(selfAv, P, SELF.p, pp, SELF.S, dt); }
+    grVictimTear(SELF.p*(P === 'D' ? .9 : .6), dt);
+    SELF.pubT -= dt; if (SELF.pubT <= 0){ SELF.pubT = .1; pub(); }
+    if (SELF.p >= 1) selfDone(); }
+  else if (SELF.p > 0){ SELF.p = Math.max(0, SELF.p - dt*.15); }
+  /* weakness: torn, armless or heartless, your arms get heavy and your legs slow */
+  const lost = (GR.my.indexOf('L') >= 0 ? .22 : 0) + (GR.my.indexOf('R') >= 0 ? .22 : 0) + (GR.my.indexOf('H') >= 0 ? .3 : 0) + (SELF.flayed ? .08 : 0);
+  const Wt = Math.min(1, Math.max(SELF.part ? SELF.p : 0, GTV.p || 0) + lost); SELF.W += (Wt - SELF.W)*Math.min(1, dt*2);
+  const W = SELF.W; if (W > .02 && !dead){
+    if (vr) for (let i = 0; i < 2; i++){ const h = hands[i]; if (!h.has) continue; h.vis.y -= W*.15; h.vis.x += Math.sin(t*23 + i*2)*.004*W; h.vis.z += Math.cos(t*19 + i)*.004*W; h.mesh.position.copy(h.vis); }
+    const dx = rig.position.x - SELF.px, dz = rig.position.z - SELF.pz; if (Math.hypot(dx, dz) < 1.5){ rig.position.x = SELF.px + dx*(1 - W*.55); rig.position.z = SELF.pz + dz*(1 - W*.55); }
+    fadeBlk.material.opacity = Math.max(fadeBlk.material.opacity, W*.22*(.85 + .15*Math.sin(t*2.2)));
+    SELF.hb -= dt; if (SELF.hb <= 0){ SELF.hb = Math.max(.4, 1.1 - W*.6); beep(58, .16, 'sine', .05 + W*.2); beep(50, .18, 'sine', .04 + W*.16, .16); } }
+  SELF.px = rig.position.x; SELF.pz = rig.position.z;
+  /* regrow */
+  const hurt = !!GR.my || !!SELF.flayed, canRe = hurt && !dead && (state === 'lobby' || !round);
+  if (!vr && keys.KeyB && !SELF.bK && canRe) selfRegrow(); SELF.bK = !!keys.KeyB;
+  regrowBtn.visible = vr && canRe && hands[HL()] && hands[HL()].has && GR.my.indexOf('L') < 0;
+  if (regrowBtn.visible){ const lh = hands[HL()]; const grip = renderer.xr.getControllerGrip(HL()); _rq.copy(rig.quaternion).multiply(grip.quaternion); regrowBtn.position.copy(lh.vis).add(_rf.set(0, .07, .02).applyQuaternion(_rq)); regrowBtn.lookAt(headW());
+    const rh = hands[1 - HL()]; if (rh && rh.has && rh.vis.distanceTo(regrowBtn.position) < .045 && !SELF.rbP){ SELF.rbP = true; pulse(1 - HL(), .6, 60); selfRegrow(); } else if (!rh || !rh.has || rh.vis.distanceTo(regrowBtn.position) > .07) SELF.rbP = false; }
+  if (vr && canRe){ const rgp = gps[1 - HL()], st = !!(rgp && rgp.buttons && rgp.buttons[3] && rgp.buttons[3].pressed); if (st && !SELF.stP) selfRegrow(); SELF.stP = st; }
+}
+addEventListener('keydown', e => { if (e.repeat) return; const r = mkRole(); if (r !== 'h' && r !== 'c') return; const m = {KeyG:'grab', Digit1:'L', Digit2:'R', Digit3:'H', Digit4:'D', Digit5:'N', Digit6:'throw', Digit7:'S'}[e.code]; if (m){ mkPc(m); e.preventDefault(); } });
 
 /* ======================= THE OWNER'S MONSTER: smooth, pitch black, red eyes, and a hand menu of powers ======================= */
 const OWNM = new THREE.MeshStandardMaterial({color:0x000000, roughness:.26, metalness:.08, envMapIntensity:.45}); OWNM.userData.keep = true;
