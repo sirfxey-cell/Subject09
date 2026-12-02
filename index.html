@@ -597,7 +597,7 @@ const TW = 2.4, TH = 1.6, tcv = cv(768, 512), tg = tcv.getContext('2d'), tTex = 
 const term = new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshBasicMaterial({map:tTex, fog:false})); term.position.set(-11.78, 1.5, 2); term.rotation.y = Math.PI/2; lobbyG.add(term);
 /* ---------- the update log on the lobby computer: every change since the first upload ---------- */
 const UPD = [
- ['UPDATE 15', 'DEC 2 2026', ['Your body now turns with your head right away and leans a little when you look down or up.', 'New OG badge for everyone who plays before Subject 09 comes out on the Meta store. You keep it forever.', 'Moderators no longer lose their role when the owner joins from a different device.', 'PC and phone controls no longer get flipped backwards after leaving some rooms.', 'Arms are no longer glued to the sides of the body, so lifting or crossing them no longer pulls out skin flaps.', 'Turning or tilting your head moves the whole face with it instead of bending it.', 'The moderator door no longer bans people who touch it; only glitching inside the lounge does. Everyone banned by the door has been unbanned.', 'Everyone can now see the crash stick when a moderator or the owner is holding it.', 'Player bodies no longer tear into long streaks far from the middle of the map.', 'No more skin flaps under the arms when you raise them.', 'Your hands no longer vanish when you lift them to your head.', 'Your own face is hidden in first person but shows in mirrors and on camera screens.', 'As a monster, your monster face is hidden from you and your monkey arms no longer show, in every mode.', 'Gore strands no longer float in the air; they hang from the wound.', 'Bodies of players who die far away no longer go missing.', 'New ENDLESS SHIFT gate on the front wall of the lobby; the exit elevator moved over to make room.', 'Warehouse racks and grocery shelves have ledges you can climb in VR.', 'More emergency lights through the middle of Endless Shift at night.', 'This update log.']],
+ ['UPDATE 15', 'DEC 2 2026', ['A drawn-on relaxed smile that opens when you talk, flat on the skin.', 'The neck no longer breaks when you look down or up; the head bends from the base of the neck.', 'Your body now turns with your head right away and leans a little when you look down or up.', 'New OG badge for everyone who plays before Subject 09 comes out on the Meta store. You keep it forever.', 'Moderators no longer lose their role when the owner joins from a different device.', 'PC and phone controls no longer get flipped backwards after leaving some rooms.', 'Arms are no longer glued to the sides of the body, so lifting or crossing them no longer pulls out skin flaps.', 'Turning or tilting your head moves the whole face with it instead of bending it.', 'The moderator door no longer bans people who touch it; only glitching inside the lounge does. Everyone banned by the door has been unbanned.', 'Everyone can now see the crash stick when a moderator or the owner is holding it.', 'Player bodies no longer tear into long streaks far from the middle of the map.', 'No more skin flaps under the arms when you raise them.', 'Your hands no longer vanish when you lift them to your head.', 'Your own face is hidden in first person but shows in mirrors and on camera screens.', 'As a monster, your monster face is hidden from you and your monkey arms no longer show, in every mode.', 'Gore strands no longer float in the air; they hang from the wound.', 'Bodies of players who die far away no longer go missing.', 'New ENDLESS SHIFT gate on the front wall of the lobby; the exit elevator moved over to make room.', 'Warehouse racks and grocery shelves have ledges you can climb in VR.', 'More emergency lights through the middle of Endless Shift at night.', 'This update log.']],
  ['UPDATE 14', 'DEC 1 2026', ['ENDLESS SHIFT (in progress, owner and mods only for now): a huge abandoned store with a showroom, kitchens, garden centre, grocery, warehouse racks, bulk goods, loading docks, an employee wing and a mezzanine security office.', 'Entrance hall with a giant mechanical door and a 20-player waiting platform with a 40-second countdown.', 'Shared briefing room with rules, objectives, monster info, a facility map and a countdown screen.', 'Blast door opening, an intro with the PA announcement, and the door slamming shut behind you.', '5-minute day and 5-minute night: the lights cut out at night, emergency lights and your flashlight only.', 'Health, stamina and hunger bars; food and first aid in the food areas that restock every few minutes.', 'Soft shadows, flashlight shadows, clutter, spills, grime and dressed display rooms.']],
  ['UPDATE 13', 'DEC 1 2026', ['Gore by hand: as a monster, grab someone and pull their arms off, rip their heart out, or tear their head off with the spine.', 'Real stumps with torn skin, fat, muscle and bone; strands that stretch like cheese and snap one by one.', 'Blood pumps from wounds, runs down the body, drips off and splats on the floor and walls.', 'No more automatic kills: people only die when their head is torn off, their neck is snapped, or they hit a wall.', 'Lose both arms and you cannot move. Monsters can walk around carrying you.', 'PC and phone: pick a body part and tap or drag to pull it off.', 'Bot monsters tear you apart for real, and everyone sees it.', 'Death Penalty: shot deaths blow the head off, explosions throw the body in every direction, gas leaves the real body slumped.']],
  ['UPDATE 12', 'DEC 1 2026', ['Walk straight into Classic from the lobby corridor with no teleport, and walk back out the same way.', 'Cleaner player and monster bodies; twisting your wrist no longer pinches the arm flat.', 'Less cute faces: no blush, smaller eyes.', 'The crash stick looks like a real stick and only works on regular players.']],
@@ -1125,7 +1125,7 @@ function kindBoost(m, dT, dt, frozen){ const k = m.c.kind; m.charge = Math.max(0
   return k === 'butcher' && m.charge > 0 ? 2.3 : k === 'sprinter' && m.charge > 0 ? 1.9 : k === 'mannequin' && m.st === 'chase' ? 1.4 : 1; }
 /* ======================= NEW SCULPTED MODELS: monsters, player bodies, organs ======================= */
 const S9N = ['stalker', 'subject', 'owner', 'player', 'player_lo', 'o_heart', 'o_gut', 'o_lung', 'o_liver', 'o_brain', 'o_skin', 'o_ribs', 'o_eye'];
-if (window.S9M) S9N.forEach(n => { S9M.load(n, 'models/' + n + '.s9m?v=6').catch(() => {}); });
+if (window.S9M) S9N.forEach(n => { S9M.load(n, 'models/' + n + '.s9m?v=7').catch(() => {}); });
 const s9ok = n => !!(window.S9M && S9M.ready(n));
 function s9Creature(name, T, li){
   if (!s9ok(name)) return null; const mat = S9M.skinMat({bump:0, rough:name === 'owner' ? .24 : .42}), inst = S9M.make(name, mat); if (!inst) return null;
@@ -1142,11 +1142,33 @@ function s9Creature(name, T, li){
 const _bq = new THREE.Quaternion(), _bv = V(), _bd = V(), DOWN = V(0, -1, 0), _bo = V();
 /* is this the player's own view (the screen, or either eye in the headset), rather than a mirror or a camera screen? */
 function isMainCam(cam){ if (cam === camera) return true; if (renderer.xr.isPresenting){ const xc = renderer.xr.getCamera(camera); return cam === xc || (xc.cameras || []).indexOf(cam) >= 0; } return false; }
+/* the 2D mouth: a patch cut from the muzzle's own triangles (same vertices, same bones), so it sits exactly on the skin with no gap */
+let M2GEO = null;
+function mouth2Geo(geo){ if (M2GEO && M2GEO.src === geo) return M2GEO.g; const P = geo.attributes.position, n = P.count, uv = new Float32Array(n*2), HY = .45;
+  for (let i=0;i<n;i++){ uv[i*2] = .5 + P.getX(i)/.13; uv[i*2 + 1] = (P.getY(i) - HY + .135)/.09; }
+  const ok = i => { const x = P.getX(i), y = P.getY(i) - HY, z = P.getZ(i); return Math.abs(x) < .08 && y > -.15 && y < -.035 && z < -.12; };
+  const I = geo.index.array, sel = []; for (let t=0;t<I.length;t+=3){ const a = I[t], b = I[t + 1], c = I[t + 2]; if (ok(a) && ok(b) && ok(c)) sel.push(a, b, c); }
+  const g = new THREE.BufferGeometry(); ['position', 'normal', 'skinIndex', 'skinWeight'].forEach(k => { if (geo.attributes[k]) g.setAttribute(k, geo.attributes[k]); }); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(sel);
+  g.boundingSphere = new THREE.Sphere(V(0, 0, 0), 2); M2GEO = {src:geo, g:g}; return g; }
+function mouth2Make(a, inst){ if (a.mouth2) return; const c = document.createElement('canvas'); c.width = 256; c.height = 178; const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+  const mat = new THREE.MeshStandardMaterial({map:tex, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-6, roughness:.55, metalness:0, skinning:true}); if (typeof clipSet === 'function') clipSet(mat);
+  const m = new THREE.SkinnedMesh(mouth2Geo(inst.mesh.geometry), mat); m.frustumCulled = false; m.renderOrder = 2; a.g.add(m); m.bind(a.body.skeleton, a.body.bindMatrix);
+  m.onBeforeRender = (r, sc, cam) => { mat.opacity = a === selfAv && isMainCam(cam) ? 0 : 1; };
+  a.mouth2 = {m:m, c:c, g:c.getContext('2d'), t:tex, k:-1}; mouth2Draw(a, 0); }
+function mouth2Draw(a, open){ const M = a.mouth2; if (!M) return; const k = Math.round(Math.max(0, Math.min(1, open))*12); if (k === M.k) return; M.k = k; const g = M.g, o = k/12, cx = 128, y0 = 26;
+  g.clearRect(0, 0, 256, 178); g.lineCap = 'round'; g.lineJoin = 'round';
+  /* a relaxed, slightly lopsided smile; talking opens a dark mouth under it with a muted tongue */
+  const L = [cx - 52, y0 + 22], R = [cx + 54, y0 + 18], C1 = [cx - 14, y0 + 36], C2 = [cx + 20, y0 + 34];
+  if (o > 0){ const d = 8 + o*58; g.beginPath(); g.moveTo(L[0], L[1]); g.bezierCurveTo(C1[0], C1[1], C2[0], C2[1], R[0], R[1]); g.bezierCurveTo(cx + 36, y0 + 30 + d, cx - 34, y0 + 32 + d, L[0], L[1]); g.closePath(); g.fillStyle = '#1c0607'; g.fill();
+    g.save(); g.clip(); g.fillStyle = '#7a2e36'; g.beginPath(); g.ellipse(cx + 2, y0 + 34 + d*.9, 34, d*.4, 0, 0, Math.PI*2); g.fill(); g.restore(); }
+  g.strokeStyle = '#0d0707'; g.lineWidth = 7; g.beginPath(); g.moveTo(L[0], L[1]); g.bezierCurveTo(C1[0], C1[1], C2[0], C2[1], R[0], R[1]); g.stroke();
+  M.t.needsUpdate = true; }
 function s9Body(a){ if (a.body || !s9ok('player')) return; const mat = S9M.furMat(); clipSet(mat); const inst = S9M.make('player', mat); if (!inst) return;
   a.body = inst.mesh; a.bodyB = inst.bones; a.bodyMat = mat; a.bodyRest = {}; inst.hdr.bones.forEach(b => { a.bodyRest[b.n] = V(b.w[0], b.w[1], b.w[2]); }); a.g.add(a.body);
   if (s9ok('player_lo')){ const lo = new THREE.SkinnedMesh(S9M.geo('player_lo'), mat); lo.frustumCulled = false; a.g.add(lo); lo.bind(a.body.skeleton, a.body.bindMatrix); a.bodyLo = lo; }
   /* your own face never shows in first person, only in mirrors and camera screens (those draw into their own target) */
   const hideFace = (r, sc, cam) => { const u = mat.userData.hideHead; if (u) u.value = a === selfAv && isMainCam(cam) ? 1 : 0; }; a.body.onBeforeRender = hideFace; if (a.bodyLo) a.bodyLo.onBeforeRender = hideFace;
+  mouth2Make(a, inst);
   const keep = new Set(); if (a.face) a.face.eyes.forEach(E => { keep.add(E.up); keep.add(E.lo); keep.add(E.e);
     /* plain eyes: smaller and set back into the sockets, no big shine */
     [E.e, E.up, E.lo].forEach(o => { o.scale.setScalar(1.45); o.position.z = -.124; }); E.e.children.forEach(c => { if (c.material === GLINT) c.visible = false; }); });
@@ -1157,10 +1179,10 @@ function s9Body(a){ if (a.body || !s9ok('player')) return; const mat = S9M.furMa
 const _twQ = new THREE.Quaternion(), _twA = V(), _twB = V(), _twC = V();
 function armTwist(qBone, qHand, ax){ _twA.set(1, 0, 0).applyQuaternion(qBone); _twB.set(1, 0, 0).applyQuaternion(qHand); _twA.addScaledVector(ax, -_twA.dot(ax)); _twB.addScaledVector(ax, -_twB.dot(ax));
   if (_twA.lengthSq() < 1e-4 || _twB.lengthSq() < 1e-4) return 0; _twA.normalize(); _twB.normalize(); return Math.atan2(_twC.crossVectors(_twA, _twB).dot(ax), _twA.dot(_twB)); }
-function s9BodyPose(a){ const B = a.bodyB; if (!B) return; if (!(Number.isFinite(a.head.position.x) && Number.isFinite(a.torso.position.y))) return; const vis = a === selfAv || a.torso.visible; a.body.visible = vis && !(a.bodyLo && a.far); if (a.bodyLo) a.bodyLo.visible = vis && a.far; a.bodyMat.color.copy(a.mat.color);
+function s9BodyPose(a){ const B = a.bodyB; if (!B) return; if (!(Number.isFinite(a.head.position.x) && Number.isFinite(a.torso.position.y))) return; const vis = a === selfAv || a.torso.visible; a.body.visible = vis && !(a.bodyLo && a.far); if (a.mouth2) a.mouth2.m.visible = a.body.visible; if (a.bodyLo) a.bodyLo.visible = vis && a.far; a.bodyMat.color.copy(a.mat.color);
   B.torso.position.copy(a.torso.position); B.torso.quaternion.copy(a.torso.quaternion);
   B.head.position.copy(a.head.position); B.head.quaternion.copy(a.head.quaternion); B.head.scale.setScalar(1); selfClip(a.bodyMat, null); if (a.face){ const v = a !== selfAv || (typeof mirState !== 'undefined' && !!mirState); a.face.eyes.forEach(E => { E.e.visible = v; E.up.visible = v; E.lo.visible = v; }); }
-  if (B.jaw){ _bo.copy(a.bodyRest.jaw).sub(a.bodyRest.head).applyQuaternion(a.head.quaternion); B.jaw.position.copy(a.head.position).add(_bo); B.jaw.quaternion.copy(a.head.quaternion); B.jaw.rotateX(-((a.face && a.face.open) || 0)*.45);  }
+  if (B.jaw){ _bo.copy(a.bodyRest.jaw).sub(a.bodyRest.head).applyQuaternion(a.head.quaternion); B.jaw.position.copy(a.head.position).add(_bo); B.jaw.quaternion.copy(a.head.quaternion);  }
   a.arms.forEach((m, k) => { const L = k ? 'R' : 'L', sh = _sA.set(k ? .29 : -.29, .17, 0).applyQuaternion(a.torso.quaternion).add(a.torso.position);
     B['up' + L].position.copy(sh); _bd.subVectors(m.e.position, sh); if (_bd.lengthSq() > 1e-6) B['up' + L].quaternion.setFromUnitVectors(DOWN, _bd.normalize());
     B['fo' + L].position.copy(m.e.position); _bd.subVectors(m.h.position, m.e.position); if (_bd.lengthSq() > 1e-6){ B['fo' + L].quaternion.setFromUnitVectors(DOWN, _bd.normalize());
@@ -1316,7 +1338,7 @@ function avFaceTick(a, vid){
   /* mouth from voice: how loud opens the jaw, the sound's brightness spreads or rounds the lips */
   let lv = 0, br = 0; if (a === selfAv){ lv = micMouth.lv; br = micMouth.br; } else if (vid != null){ const v = voices.get(vid); if (v && v.mo){ lv = v.mo.lv; br = v.mo.br; } }
   const tgtO = Math.max(0, Math.min(1, (lv - .018)*11)); F.open += (tgtO - F.open)*Math.min(1, dt*(tgtO > F.open ? 26 : 13)); F.wide += (br - F.wide)*Math.min(1, dt*10);
-  const M = F.mouth, o = F.open, w = F.wide; M.cav.scale.set(.026*(1 + w*.3 - Math.max(0, -w)*.25), .003 + o*.017, .011); M.cav.position.y = -o*.008; M.lip.position.y = -.009 - o*.02; M.lip.scale.x = .042*(1 + w*.12 - Math.max(0, -w)*.18); M.tongue.position.y = -.006 - o*.012; M.teeth.visible = o > .08;
+  const M = F.mouth, o = F.open, w = F.wide; M.cav.scale.set(.026*(1 + w*.3 - Math.max(0, -w)*.25), .003 + o*.017, .011); M.cav.position.y = -o*.008; M.lip.position.y = -.009 - o*.02; M.lip.scale.x = .042*(1 + w*.12 - Math.max(0, -w)*.18); M.tongue.position.y = -.006 - o*.012; M.teeth.visible = o > .08; mouth2Draw(a, o);
 }
 /* voice analysis, done on each player's own computer (nothing extra is sent over the network) */
 const micMouth = {lv:0, br:0}; let micFreq = null;
@@ -1368,7 +1390,7 @@ function segTo(m, a, b, r){ _dA.subVectors(b, a); const l = _dA.length() || .001
 const _hQ = new THREE.Quaternion();
 const _camW = V();
 /* level of detail: players more than 7 m away drop fingers and face details (saves ~25 draws each) */
-const _tE = new THREE.Euler(), _tN = new THREE.Vector3();
+const _tE = new THREE.Euler(), _tN = new THREE.Vector3(), _tQ = new THREE.Quaternion();
 function setAv(a, pr, rev){
   const far = a !== selfAv && a !== prev && a.init && a.head.position.distanceToSquared(_camW) > 49; if (far !== a.far){ a.far = far; a.det.forEach(o => { o.visible = !far; }); }
   if (!far) avFaceTick(a, a.vid);
@@ -1384,7 +1406,7 @@ function setAv(a, pr, rev){
   /* walking: measure how fast the body moves, bob and lean the torso, swing the arms when the hands are not tracked */
   { const now = performance.now(), dtt = a.lt ? Math.min(.1, Math.max(.001, (now - a.lt)/1000)) : .016; if (a.lp){ const v = Math.hypot(a.head.position.x - a.lp.x, a.head.position.z - a.lp.z)/dtt; a.spd += (Math.min(7, v) - a.spd)*Math.min(1, dtt*5); a.wph += dtt*(3 + a.spd*2.4); } else a.lp = V(); a.lp.copy(a.head.position); a.lt = now; }
   const wk = Math.min(1, Math.max(0, a.spd - .15)/1.2); a.torso.rotation.x = a.tLean - (a !== selfAv ? .22*wk : 0); a.torso.rotation.z = 0;
-  _tN.set(0, -.12, 0).add(a.head.position); a.torso.position.set(0, -.33, 0).applyQuaternion(a.torso.quaternion).add(_tN); if (a !== selfAv) a.torso.position.y += Math.abs(Math.sin(a.wph))*.035*wk - .012*wk;
+  _tN.set(0, -.22, 0).applyQuaternion(a.head.userData.q ? a.head.quaternion : _tQ.set(0,0,0,1)).add(a.head.position); a.torso.position.set(0, -.23, 0).applyQuaternion(a.torso.quaternion).add(_tN); if (a !== selfAv) a.torso.position.y += Math.abs(Math.sin(a.wph))*.035*wk - .012*wk;
   _sA.set(0, .2, 0).add(a.torso.position); _eA.set(0, -.1, .015).applyQuaternion(a.head.quaternion).add(a.head.position); segTo(a.neck, _sA, _eA, .1);
   const tracked = Array.isArray(pr.hq) && pr.hq.length === 8, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   const l = pr.a || p, r = pr.b || p, hk = a === selfAv || a.ip ? 1 : .5;
