@@ -1084,7 +1084,7 @@ function kindBoost(m, dT, dt, frozen){ const k = m.c.kind; m.charge = Math.max(0
   return k === 'butcher' && m.charge > 0 ? 2.3 : k === 'sprinter' && m.charge > 0 ? 1.9 : k === 'mannequin' && m.st === 'chase' ? 1.4 : 1; }
 /* ======================= NEW SCULPTED MODELS: monsters, player bodies, organs ======================= */
 const S9N = ['stalker', 'subject', 'owner', 'player', 'player_lo', 'o_heart', 'o_gut', 'o_lung', 'o_liver', 'o_brain', 'o_skin', 'o_ribs', 'o_eye'];
-if (window.S9M) S9N.forEach(n => { S9M.load(n, 'models/' + n + '.s9m?v=4').catch(() => {}); });
+if (window.S9M) S9N.forEach(n => { S9M.load(n, 'models/' + n + '.s9m?v=5').catch(() => {}); });
 const s9ok = n => !!(window.S9M && S9M.ready(n));
 function s9Creature(name, T, li){
   if (!s9ok(name)) return null; const mat = S9M.skinMat({bump:0, rough:name === 'owner' ? .24 : .42}), inst = S9M.make(name, mat); if (!inst) return null;
@@ -1102,6 +1102,8 @@ const _bq = new THREE.Quaternion(), _bv = V(), _bd = V(), DOWN = V(0, -1, 0), _b
 function s9Body(a){ if (a.body || !s9ok('player')) return; const mat = S9M.furMat(); clipSet(mat); const inst = S9M.make('player', mat); if (!inst) return;
   a.body = inst.mesh; a.bodyB = inst.bones; a.bodyMat = mat; a.bodyRest = {}; inst.hdr.bones.forEach(b => { a.bodyRest[b.n] = V(b.w[0], b.w[1], b.w[2]); }); a.g.add(a.body);
   if (s9ok('player_lo')){ const lo = new THREE.SkinnedMesh(S9M.geo('player_lo'), mat); lo.frustumCulled = false; a.g.add(lo); lo.bind(a.body.skeleton, a.body.bindMatrix); a.bodyLo = lo; }
+  /* your own face never shows in first person, only in mirrors and camera screens (those draw into their own target) */
+  const hideFace = () => { const u = mat.userData.hideHead; if (u) u.value = a === selfAv && renderer.getRenderTarget() === null ? 1 : 0; }; a.body.onBeforeRender = hideFace; if (a.bodyLo) a.bodyLo.onBeforeRender = hideFace;
   const keep = new Set(); if (a.face) a.face.eyes.forEach(E => { keep.add(E.up); keep.add(E.lo); keep.add(E.e);
     /* plain eyes: smaller and set back into the sockets, no big shine */
     [E.e, E.up, E.lo].forEach(o => { o.scale.setScalar(1.45); o.position.z = -.124; }); E.e.children.forEach(c => { if (c.material === GLINT) c.visible = false; }); });
