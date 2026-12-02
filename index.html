@@ -148,6 +148,47 @@ function saveImport(code){ try { code = String(code || '').trim().replace(/^S09-
   $('saveLoad').onclick = () => { const c = $('saveIn').value; if (!c.trim()) return msg('Paste a save code first.'); if (!confirm('Replace the save on this device with the pasted one?')) return; if (saveImport(c)){ msg('Save loaded. Restarting...'); setTimeout(() => location.reload(), 700); } else msg('That code did not work. Copy the whole thing and try again.'); };
   if (MOVE_TO && location.origin !== new URL(MOVE_TO).origin){ const mv = $('saveMove'); mv.hidden = false; mv.textContent = 'Move my save to ' + new URL(MOVE_TO).host; mv.onclick = () => { location.href = MOVE_TO.replace(/\/$/, '') + '/#save=' + encodeURIComponent(saveExport()); }; }
   try { if (sessionStorage.getItem('s09Moved')){ sessionStorage.removeItem('s09Moved'); p.hidden = false; msg('Your save came with you. Welcome to the new address.'); } } catch(e){} })();
+/* ---------- real edges: small boxes get chamfered (bevelled) edges and corners that catch the light, instead of razor-sharp blocks ---------- */
+(function(){ const Box0 = THREE.BoxGeometry;
+  function chamferBox(w, h, d){ const g = new THREE.BufferGeometry(), b = Math.min(.012, Math.min(w, h, d)*.18), X = w/2, Y = h/2, Z = d/2, P = [], N = [], U = [], groups = [];
+    const tri = (a, c, e, n, uv) => { P.push(...a, ...c, ...e); for (let k = 0; k < 3; k++) N.push(...n); U.push(...uv); };
+    const quad = (a, c, e, f, n, uv) => { tri(a, c, e, n, [uv[0], uv[1], uv[2], uv[3], uv[4], uv[5]]); tri(a, e, f, n, [uv[0], uv[1], uv[4], uv[5], uv[6], uv[7]]); };
+    const nrm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; };
+    /* 6 faces in BoxGeometry order: +x -x +y -y +z -z; each face is inset by b; its two bevel strips (toward +u, +v) and corner go to the same group */
+    const F = [[0, 1, 2, 1], [0, -1, 2, -1], [1, 1, 0, 2], [1, -1, 0, 2], [2, 1, 0, 1], [2, -1, 0, 1]];
+    const S = [X, Y, Z];
+    F.forEach((f, gi) => { const ax = f[0], sg = f[1], start = P.length/3;
+      const others = [0, 1, 2].filter(i => i !== ax), ua = others[0], va = others[1];
+      const pt = (u, v, out) => { const p = [0, 0, 0]; p[ax] = sg*(S[ax] - (out ? 0 : 0)); p[ua] = u; p[va] = v; return p; };
+      const n = [0, 0, 0]; n[ax] = sg;
+      const u0 = -S[ua] + b, u1 = S[ua] - b, v0 = -S[va] + b, v1 = S[va] - b;
+      const A = pt(u0, v0), Bp = pt(u1, v0), C = pt(u1, v1), D = pt(u0, v1);
+      const uvf = (p) => [(p[ua] + S[ua])/(2*S[ua]), (p[va] + S[va])/(2*S[va])];
+      const ord = sg > 0 === ((ax + 1) % 3 === ua) ? [A, Bp, C, D] : [A, D, C, Bp];
+      quad(ord[0], ord[1], ord[2], ord[3], n, [].concat(uvf(ord[0]), uvf(ord[1]), uvf(ord[2]), uvf(ord[3])));
+      /* bevel strip along +u edge of this face, shared with the face on axis ua (+) */
+      [[1, ua], [-1, ua]].forEach(([e]) => { if (gi % 2 === 1 && e < 0) return; });
+      groups.push([start, P.length/3 - start, gi]); });
+    /* bevel strips: for every pair of axes and sign combination, a quad between the two inset faces */
+    const ePt = (ax1, s1, ax2, s2, along, t) => { const p = [0, 0, 0]; p[ax1] = s1*S[ax1]; p[ax2] = s2*(S[ax2] - b); p[along] = t; return p; };
+    const eStart = P.length/3;
+    [[0, 1], [0, 2], [1, 2]].forEach(([a1, a2]) => { const along = 3 - a1 - a2; [-1, 1].forEach(s1 => [-1, 1].forEach(s2 => {
+      const t0 = -S[along] + b, t1 = S[along] - b, p1 = (t) => { const p = [0, 0, 0]; p[a1] = s1*S[a1]; p[a2] = s2*(S[a2] - b); p[along] = t; return p; }, p2 = (t) => { const p = [0, 0, 0]; p[a1] = s1*(S[a1] - b); p[a2] = s2*S[a2]; p[along] = t; return p; };
+      const n = [0, 0, 0]; n[a1] = s1; n[a2] = s2; const nn = nrm(n), q = [p1(t0), p1(t1), p2(t1), p2(t0)];
+      const c = [(q[0][0] + q[1][0] + q[2][0])/3, (q[0][1] + q[1][1] + q[2][1])/3, (q[0][2] + q[1][2] + q[2][2])/3], e1 = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]], e2 = [q[2][0] - q[0][0], q[2][1] - q[0][1], q[2][2] - q[0][2]], cr = [e1[1]*e2[2] - e1[2]*e2[1], e1[2]*e2[0] - e1[0]*e2[2], e1[0]*e2[1] - e1[1]*e2[0]];
+      const flip = cr[0]*nn[0] + cr[1]*nn[1] + cr[2]*nn[2] < 0; const o = flip ? [q[0], q[3], q[2], q[1]] : q; quad(o[0], o[1], o[2], o[3], nn, [0, 0, 1, 0, 1, 1, 0, 1]); })); });
+    /* corners */
+    [-1, 1].forEach(sx => [-1, 1].forEach(sy => [-1, 1].forEach(sz => { const a = [sx*X, sy*(Y - b), sz*(Z - b)], c = [sx*(X - b), sy*Y, sz*(Z - b)], e = [sx*(X - b), sy*(Y - b), sz*Z], nn = nrm([sx, sy, sz]);
+      const e1 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], e2 = [e[0] - a[0], e[1] - a[1], e[2] - a[2]], cr = [e1[1]*e2[2] - e1[2]*e2[1], e1[2]*e2[0] - e1[0]*e2[2], e1[0]*e2[1] - e1[1]*e2[0]];
+      if (cr[0]*nn[0] + cr[1]*nn[1] + cr[2]*nn[2] < 0) tri(a, e, c, nn, [0, 0, 1, 0, 0, 1]); else tri(a, c, e, nn, [0, 0, 1, 0, 0, 1]); })));
+    /* edges and corners join the first group so multi-material boxes keep working */
+    if (groups.length){ groups[0][1] += 0; } const eCount = P.length/3 - eStart;
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    groups.forEach(q => g.addGroup(q[0], q[1], q[2])); g.addGroup(eStart, eCount, 0); return g; }
+  class Box extends THREE.BufferGeometry { constructor(w = 1, h = 1, d = 1, ws, hs, ds){ super(); const big = Math.max(w, h, d), small = Math.min(w, h, d);
+      const src = (!(w === 1 && h === 1 && d === 1) && big <= 1.4 && big >= .12 && small >= .02 && !ws && !hs && !ds && Box.on) ? chamferBox(w, h, d) : new Box0(w, h, d, ws, hs, ds);
+      this.copy(src); this.type = 'BoxGeometry'; this.parameters = {width:w, height:h, depth:d, widthSegments:ws || 1, heightSegments:hs || 1, depthSegments:ds || 1}; src.dispose(); } }
+  Box.on = true; THREE.BoxGeometry = Box; THREE.BoxBufferGeometry = Box; window.__Box0 = Box0; })();
 const G = 9, HR = .1, HEAD_R = .22, HEAD_MIN = .75;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x020306); scene.fog = new THREE.FogExp2(0x05060a, .02);
 const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, .05, 260); camera.rotation.order = 'YXZ'; camera.position.set(0,1,0);
@@ -1618,7 +1659,8 @@ function backBlend(){ if (!WALK.back) return; if (state !== 'lobby'){ WALK.back 
   scene.fog.color.copy(WALK.f0).lerp(WALK.f1, e); scene.fog.density = WALK.d0 + (WALK.d1 - WALK.d0)*e; hemi.color.copy(WALK.h0).lerp(WALK.h1, e); hemi.intensity = WALK.i0 + (WALK.i1 - WALK.i0)*e; if (k >= 1) WALK.back = false; }
 function walkEnd(){ if (WALK.peek){ WALK.peek = false; lobbyG.position.z = 0; if (state === 'level') lobbyG.visible = false; if (lvEntG) lvEntG.visible = true; lobbyAside(true); } entOpen(false); if (!WALK.on) return; WALK.on = false; lobbyG.position.z = 0; if (state === 'level') lobbyG.visible = false; if (lvEntG) lvEntG.visible = true; lobbyAside(true);
   if (state === 'level' && WALK.d1 !== undefined){ scene.fog.color.copy(WALK.f1); scene.fog.density = WALK.d1; hemi.color.copy(WALK.h1); hemi.intensity = WALK.i1; } }
-function buildLevel(i){
+function buildLevel(i){ THREE.BoxGeometry.on = false; try { return buildLevel0(i); } finally { THREE.BoxGeometry.on = true; } }
+function buildLevel0(i){
   if (lvGroup){ scene.remove(lvGroup); lvGroup.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.material && !o.material.userData.keep){ if (o.material.map && !(o.material.map.userData && o.material.map.userData.keep)) o.material.map.dispose(); o.material.dispose(); } }); }
   CH = i === 3 ? 3.8 : 6; const BR = i === 3, litC = new Uint8Array(NC); brLights.length = 0;
   const gp = new THREE.Group(), pal = LVT[i], K = kit(pal), CB = [], lights = []; lvGroup = gp; scene.add(gp); lvPortals = []; lvFlick = []; terrain = null; seed = 100 + i*37 + (lvSeedX % 100000)*7919;
@@ -5893,7 +5935,7 @@ COS.forEach((c, k) => {
 let bustDone = false;
 function bustGeo(src, yMin){ const P = src.attributes.position, I = src.index.array, keep = []; for (let t = 0; t < I.length; t += 3){ if (P.getY(I[t]) > yMin && P.getY(I[t + 1]) > yMin && P.getY(I[t + 2]) > yMin) keep.push(I[t], I[t + 1], I[t + 2]); }
   const out = new THREE.BufferGeometry(), P2 = new Float32Array(P.count*3); for (let i = 0; i < P.count; i++){ P2[i*3] = P.getX(i); P2[i*3 + 1] = P.getY(i) - .45; P2[i*3 + 2] = P.getZ(i); } out.setAttribute('position', new THREE.BufferAttribute(P2, 3)); out.setIndex(keep); out.computeVertexNormals(); out.computeBoundingSphere(); return out; }
-function bustSwap(){ if (bustDone || !s9ok('player')) return; bustDone = true; const src = S9M.geo('player'), H = bustGeo(src, .2), T = bustGeo(src, -.3);
+function bustSwap(){ if (bustDone || !s9ok('player_lo')) return; bustDone = true; const src = S9M.geo('player_lo'), H = bustGeo(src, .2), T = bustGeo(src, -.3);
   disp.forEach(d => { const sl = d.c.s; if (sl === 'hand') return; d.hd.geometry = sl === 'neck' || sl === 'back' ? T : H; d.hd.scale.setScalar(1); d.hd.position.set(0, 0, 0); d.trs.forEach(t => { t.visible = false; }); }); }
 let cosDirty = true, cosCull = 0;
 function drawDisp(d){
