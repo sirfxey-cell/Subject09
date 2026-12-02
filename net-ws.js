@@ -60,13 +60,14 @@
       pose:pose,
       onPeers:function(h){ hs.add(h); return function(){ hs.delete(h); }; },
       leave:function(){ clearInterval(ping); pcs.forEach(function(e, id){ drop(id); }); try { ws.close(); } catch(e){} return Promise.resolve(); } };
-    ws.onopen = function(){ ws.send(JSON.stringify({t:'join', room:name})); ping = setInterval(function(){ if (ws.readyState === 1) ws.send('{"t":"ping"}'); }, 25000); };
+    ws.onopen = function(){ ws.send(JSON.stringify({t:'join', room:name, pid:typeof window.S09_PID === 'function' ? window.S09_PID() : ''})); ping = setInterval(function(){ if (ws.readyState === 1) ws.send('{"t":"ping"}'); }, 25000); };
     ws.onmessage = function(ev){ var d; try { d = JSON.parse(ev.data); } catch(e){ return; }
       if (d.t === 'hello'){ me = d.id; d.peers.forEach(function(p){ peers.set(p.peer, p.presence || {}); }); done = true; resolve(room); fire(); if (Object.keys(mine).length) room.presence(mine); }
       else if (d.t === 'join'){ peers.set(d.peer, {}); fire(); if (local) voice.send(local === null ? null : (function(x){ local = null; return x; })(local)); }
       else if (d.t === 'p'){ var p = peers.get(d.peer) || {}; merge(p, d.patch); peers.set(d.peer, p); addSample(d.peer, d.patch); var only = true; for (var k in d.patch) if (POSE.indexOf(k) < 0 && k !== 'q' && k !== 'hq' && k !== 'hf' && k !== 't') { only = false; break; } if (!only) fire(); }
       else if (d.t === 'left'){ peers.delete(d.peer); bufs.delete(d.peer); offs.delete(d.peer); drop(d.peer); fire(); }
-      else if (d.t === 'sig' && d.from && d.d){ onSig(d.from, d.d); } };
+      else if (d.t === 'sig' && d.from && d.d){ onSig(d.from, d.d); }
+      else if (d.t === 'banned'){ done = true; reject(new Error('banned')); try { if (window.S09OnBanned) window.S09OnBanned(d); } catch(x){} } };
     ws.onerror = function(){ if (!done) reject(new Error('relay')); };
     ws.onclose = function(){ clearInterval(ping); peers.clear(); bufs.clear(); offs.clear(); fire(); if (!done) reject(new Error('relay')); };
   }); } };

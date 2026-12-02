@@ -8,6 +8,14 @@ export default {
     const url = new URL(req.url);
     const origin = req.headers.get('Origin') || '';
     if (url.pathname === '/ice') return ice(env, origin);
+    if (url.pathname.startsWith('/r/')) {
+      const ok = !origin || ORIGINS.includes(origin) || origin.startsWith('https://appassets.androidplatform.net');
+      const cors = { 'Access-Control-Allow-Origin': ok && origin ? origin : 'https://subject09.app', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin' };
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+      if (!ok) return new Response('{}', { status: 403, headers: cors });
+      const r = await env.ROOMS.get(env.ROOMS.idFromName('__reports__')).fetch(req);
+      const h = new Headers(r.headers); for (const k in cors) h.set(k, cors[k]); return new Response(r.body, { status: r.status, headers: h });
+    }
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Subject 09 relay', { status: 200 });
     if (origin && !ORIGINS.includes(origin) && !origin.startsWith('https://appassets.androidplatform.net')) return new Response('forbidden', { status: 403 });
     const room = (url.searchParams.get('room') || 'lobby').slice(0, 64);
@@ -32,12 +40,13 @@ async function ice(env, origin) {
 }
 
 export class Room {
-  constructor(state) { this.state = state; this.pres = new Map(); }
+  constructor(state, env) { this.state = state; this.env = env; this.pres = new Map(); }
   peers() { return this.state.getWebSockets(); }
   info(ws) { try { return ws.deserializeAttachment() || {}; } catch (e) { return {}; } }
   send(ws, obj) { try { ws.send(typeof obj === 'string' ? obj : JSON.stringify(obj)); } catch (e) {} }
   broadcast(obj, except) { const s = JSON.stringify(obj); for (const ws of this.peers()) if (ws !== except && this.info(ws).joined) this.send(ws, s); }
   async fetch(req) {
+    if (new URL(req.url).pathname.startsWith('/r/')) return reports(this, req);
     if (this.peers().length >= MAX_PEERS) return new Response('room full', { status: 429 });
     const pair = new WebSocketPair(), [client, server] = Object.values(pair);
     const id = crypto.randomUUID().slice(0, 12);
@@ -50,7 +59,10 @@ export class Room {
     let d; try { d = JSON.parse(msg); } catch (e) { return; }
     const me = this.info(ws);
     if (d.t === 'join' && !me.joined) {
-      me.joined = true; ws.serializeAttachment(me);
+      if (typeof d.pid === 'string' && d.pid) { try {
+        const r = await this.env.ROOMS.get(this.env.ROOMS.idFromName('__reports__')).fetch('https://relay/r/banned?pid=' + encodeURIComponent(d.pid.slice(0, 40)));
+        const b = await r.json(); if (b && b.until) { this.send(ws, { t: 'banned', until: b.until, why: b.why || '' }); try { ws.close(4003, 'banned'); } catch (e) {} return; } } catch (e) {} }
+      me.joined = true; me.pid = typeof d.pid === 'string' ? d.pid.slice(0, 40) : ''; ws.serializeAttachment(me);
       const peers = [];
       for (const o of this.peers()) { if (o === ws) continue; const i = this.info(o); if (i.joined) peers.push({ peer: i.id, presence: this.pres.get(i.id) || {} }); }
       this.send(ws, { t: 'hello', id: me.id, peers });
@@ -68,4 +80,74 @@ export class Room {
   }
   async webSocketClose(ws) { const me = this.info(ws); this.pres.delete(me.id); if (me.joined) this.broadcast({ t: 'left', peer: me.id }, ws); try { ws.close(); } catch (e) {} }
   async webSocketError(ws) { return this.webSocketClose(ws); }
+}
+
+// ---------- Reports: players report others (with an optional video); the owner reviews them and picks a ban length ----------
+const OWNER_HASH = '0e8de4485b0160a2dd913e687f397e4e1cf26fcffea89513f80e42fc2f66d895';
+const REASONS = ['Cheating or glitching', 'Harassment or bullying', 'Hate speech', 'Inappropriate behavior', 'Inappropriate name', 'Other'];
+const CHUNK = 1500000, MAX_VIDEO = 60000000, KEEP = 80;
+const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
+async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+async function isOwner(st, code) {
+  if (typeof code !== 'string' || code.length < 3 || code.length > 64) return false;
+  const h = await sha(code + '|s09-reports'), saved = await st.get('okey'); if (saved) return saved === h;
+  const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('subject09-owner-v1'), iterations: 150000 }, key, 256);
+  const hex = [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join(''); if (hex !== OWNER_HASH) return false;
+  await st.put('okey', h); return true;
+}
+async function banOf(st, pid) { if (!pid) return null; const b = await st.get('ban:' + pid); if (!b) return null; if (b.until !== -1 && b.until < Date.now()) { await st.delete('ban:' + pid); return null; } return b; }
+async function dropVideo(st, r) { if (r && r.vid) { const ks = []; for (let i = 0; i < r.vid.n; i++) ks.push('vid:' + r.id + ':' + i); for (let i = 0; i < ks.length; i += 100) await st.delete(ks.slice(i, i + 100)); } }
+async function reports(room, req) {
+  const st = room.state.storage, url = new URL(req.url), path = url.pathname;
+  if (path === '/r/banned') { const b = await banOf(st, clip(url.searchParams.get('pid'), 40)); return J(b ? { until: b.until, why: b.why } : {}); }
+  if (path === '/r/mods') { const m = (await st.get('mods')) || null; return J(m ? { n: m.n, p: m.p, at: m.at } : {}); }
+  if (path === '/r/report' && req.method === 'POST') {
+    let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); }
+    const pid = clip(d.pid, 40), tpid = clip(d.tpid, 40), reason = REASONS.includes(d.reason) ? d.reason : 'Other';
+    if (!pid || !tpid || pid === tpid) return J({ err: 'bad' }, 400);
+    const rl = (await st.get('rl:' + pid)) || []; const now = Date.now(), recent = rl.filter(t => now - t < 3600e3); if (recent.length >= 6) return J({ err: 'Too many reports. Try again later.' }, 429);
+    recent.push(now); await st.put('rl:' + pid, recent);
+    const id = now.toString(36) + Math.random().toString(36).slice(2, 6), code = Math.random().toString(36).slice(2, 8).toUpperCase(), tok = crypto.randomUUID();
+    const r = { id, code, tok, at: now, pid, name: clip(d.name, 20), tpid, tname: clip(d.tname, 20), reason, note: clip(d.note, 200), room: clip(d.room, 30), vid: null, st: 'open' };
+    await st.put('rep:' + id, r); await st.put('code:' + code, id);
+    const all = await st.list({ prefix: 'rep:' }); if (all.size > KEEP) { const old = [...all.values()].sort((a, b) => a.at - b.at).slice(0, all.size - KEEP); for (const o of old) { await dropVideo(st, o); await st.delete(['rep:' + o.id, 'code:' + o.code]); } }
+    return J({ ok: 1, code });
+  }
+  if (path === '/r/video' && req.method === 'POST') {
+    const code = clip(url.searchParams.get('code'), 8).toUpperCase(), id = await st.get('code:' + code); const r = id && await st.get('rep:' + id);
+    if (!r) return J({ err: 'That report code was not found.' }, 404); if (r.vid) return J({ err: 'This report already has a video.' }, 409);
+    const len = +(req.headers.get('Content-Length') || 0); if (len > MAX_VIDEO) return J({ err: 'The video is too big (60 MB max). Trim it shorter.' }, 413);
+    const buf = new Uint8Array(await req.arrayBuffer()); if (!buf.length || buf.length > MAX_VIDEO) return J({ err: 'The video is too big (60 MB max).' }, 413);
+    let n = 0; for (let o = 0; o < buf.length; o += CHUNK) { await st.put('vid:' + id + ':' + n, buf.slice(o, o + CHUNK)); n++; }
+    r.vid = { n, size: buf.length, type: clip(req.headers.get('Content-Type') || 'video/mp4', 40) }; await st.put('rep:' + id, r); return J({ ok: 1 });
+  }
+  if (path === '/r/v') {
+    const r = await st.get('rep:' + clip(url.searchParams.get('id'), 20)); if (!r || !r.vid || url.searchParams.get('t') !== r.tok) return new Response('not found', { status: 404 });
+    const keys = []; for (let i = 0; i < r.vid.n; i++) keys.push('vid:' + r.id + ':' + i); const out = new Uint8Array(r.vid.size); let o = 0;
+    for (let i = 0; i < keys.length; i += 100) { const m = await st.get(keys.slice(i, i + 100)); for (const k of keys.slice(i, i + 100)) { const c = m.get(k); if (c) { out.set(new Uint8Array(c), o); o += c.byteLength; } } }
+    const size = r.vid.size, rg = /bytes=(\d*)-(\d*)/.exec(req.headers.get('Range') || '');
+    const h = { 'Content-Type': r.vid.type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=600' };
+    if (rg) { const a = rg[1] ? +rg[1] : size - +rg[2], b = rg[1] && rg[2] ? Math.min(+rg[2], size - 1) : size - 1; if (a >= size) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
+      return new Response(out.slice(a, b + 1), { status: 206, headers: { ...h, 'Content-Range': 'bytes ' + a + '-' + b + '/' + size, 'Content-Length': String(b - a + 1) } }); }
+    return new Response(out, { headers: { ...h, 'Content-Length': String(size) } });
+  }
+  if (path === '/r/admin' && req.method === 'POST') {
+    let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); }
+    if (!(await isOwner(st, d.key))) return J({ err: 'Only the owner can do that.' }, 403);
+    if (d.op === 'list') { const all = await st.list({ prefix: 'rep:' }); const reps = [...all.values()].sort((a, b) => b.at - a.at).map(r => ({ id: r.id, at: r.at, name: r.name, pid: r.pid, tname: r.tname, tpid: r.tpid, reason: r.reason, note: r.note, room: r.room, st: r.st, ban: r.ban || 0, vid: r.vid ? '/r/v?id=' + r.id + '&t=' + r.tok : '' }));
+      const bl = await st.list({ prefix: 'ban:' }); const bans = []; for (const [k, b] of bl) { if (b.until !== -1 && b.until < Date.now()) { await st.delete(k); continue; } bans.push({ pid: k.slice(4), ...b }); }
+      return J({ reports: reps, bans }); }
+    if (d.op === 'ban') { const pid = clip(d.pid, 40), ms = +d.ms; if (!pid || !(ms === -1 || ms > 0)) return J({ err: 'bad' }, 400);
+      await st.put('ban:' + pid, { until: ms === -1 ? -1 : Date.now() + Math.min(ms, 3650 * 864e5), name: clip(d.name, 20), why: clip(d.why, 80), at: Date.now() });
+      if (d.rid) { const r = await st.get('rep:' + clip(d.rid, 20)); if (r) { r.st = 'banned'; r.ban = ms; await st.put('rep:' + r.id, r); } } return J({ ok: 1 }); }
+    if (d.op === 'setmods') { const n = (Array.isArray(d.n) ? d.n : []).map(x => clip(x, 20)).filter(Boolean).slice(0, 60), p = (Array.isArray(d.p) ? d.p : []).map(x => clip(x, 40)).filter(Boolean).slice(0, 120);
+      await st.put('mods', { n, p, at: Date.now() }); return J({ ok: 1 }); }
+    if (d.op === 'unban') { await st.delete('ban:' + clip(d.pid, 40)); return J({ ok: 1 }); }
+    if (d.op === 'dismiss') { const r = await st.get('rep:' + clip(d.rid, 20)); if (r) { r.st = 'dismissed'; await st.put('rep:' + r.id, r); } return J({ ok: 1 }); }
+    if (d.op === 'delete') { const r = await st.get('rep:' + clip(d.rid, 20)); if (r) { await dropVideo(st, r); await st.delete(['rep:' + r.id, 'code:' + r.code]); } return J({ ok: 1 }); }
+    return J({ err: 'bad op' }, 400);
+  }
+  return J({ err: 'not found' }, 404);
 }
