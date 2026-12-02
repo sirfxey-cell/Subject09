@@ -14,16 +14,16 @@
     g.putImageData(im, 0, 0); noiseTex = new THREE.CanvasTexture(c); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping; return noiseTex; }
   function skinMat(o){ const m = new THREE.MeshStandardMaterial({vertexColors:true, roughness:(o && o.rough) || .5, metalness:.02, skinning:true}); const bs = o && o.bump != null ? o.bump : .02; if (bs > 0){ m.bumpMap = noise(); m.bumpScale = bs; }
     m.onBeforeCompile = sh => { sh.uniforms.triS = {value:(o && o.tri) || 7.0};
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTP; varying vec3 vTN;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvTP = transformed; vTN = objectNormal;');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTP; varying vec3 vTN;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvTP = position; vTN = normal;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <bumpmap_pars_fragment>', `uniform sampler2D bumpMap; uniform float bumpScale; uniform float triS; varying vec3 vTP; varying vec3 vTN;
 float triH(){ vec3 w = abs(normalize(vTN)); w = pow(w, vec3(4.0)); w /= (w.x + w.y + w.z); vec3 p = vTP*triS;
   float a = texture2D(bumpMap, p.yz).r*w.x + texture2D(bumpMap, p.xz).r*w.y + texture2D(bumpMap, p.xy).r*w.z;
-  vec3 q = vTP*triS*4.3; float b = texture2D(bumpMap, q.yz).r*w.x + texture2D(bumpMap, q.xz).r*w.y + texture2D(bumpMap, q.xy).r*w.z; return a; }
+  float fw = length(fwidth(p)); return mix(.5, a, clamp(1.6 - fw*2.2, 0.0, 1.0)); }
 vec2 dHdxy_fwd(){ float h = triH(); return bumpScale*vec2(dFdx(h), dFdy(h)); }
 vec3 perturbNormalArb( vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirection ){ vec3 vSigmaX = vec3( dFdx( surf_pos.x ), dFdx( surf_pos.y ), dFdx( surf_pos.z ) ); vec3 vSigmaY = vec3( dFdy( surf_pos.x ), dFdy( surf_pos.y ), dFdy( surf_pos.z ) ); vec3 vN = surf_norm; vec3 R1 = cross( vSigmaY, vN ); vec3 R2 = cross( vN, vSigmaX ); float fDet = dot( vSigmaX, R1 ) * faceDirection; vec3 vGrad = sign( fDet ) * ( dHdxy.x * R1 + dHdxy.y * R2 ); return normalize( abs( fDet ) * surf_norm - vGrad ); }`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor - (triH() - .5)*.35, .12, 1.0);'); };
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef USE_BUMPMAP\nroughnessFactor = clamp(roughnessFactor - (triH() - .5)*.25, .12, 1.0);\n#endif'); };
     m.customProgramCacheKey = () => 's9skin' + (m.bumpMap ? 'b' : ''); return m; }
-  function furMat(){ const m = skinMat({bump:.0035, tri:30, rough:.9}); m.userData.skinC = {value:new THREE.Color(0x3a3431)}; const prev = m.onBeforeCompile;
+  function furMat(){ const m = skinMat({bump:.0016, tri:14, rough:.88}); m.userData.skinC = {value:new THREE.Color(0x3a3431)}; const prev = m.onBeforeCompile;
     m.onBeforeCompile = sh => { prev(sh); sh.uniforms.skinC = m.userData.skinC; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float fur; varying float vFur;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFur = fur;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 skinC; varying float vFur;').replace('#include <color_fragment>', 'diffuseColor.rgb = mix(vColor.rgb, diffuseColor.rgb*vColor.rgb, vFur);'); };
     m.customProgramCacheKey = () => 's9fur'; return m; }

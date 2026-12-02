@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0c0d0d">
 <link rel="icon" href="icon-192.png">
-<script src="config.js?v=2"></script><script src="s9m.js?v=2"></script>
+<script src="config.js?v=2"></script><script src="s9m.js?v=3"></script>
 <script src="net-ws.js?v=4"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1084,7 +1084,7 @@ function kindBoost(m, dT, dt, frozen){ const k = m.c.kind; m.charge = Math.max(0
   return k === 'butcher' && m.charge > 0 ? 2.3 : k === 'sprinter' && m.charge > 0 ? 1.9 : k === 'mannequin' && m.st === 'chase' ? 1.4 : 1; }
 /* ======================= NEW SCULPTED MODELS: monsters, player bodies, organs ======================= */
 const S9N = ['stalker', 'subject', 'owner', 'player', 'player_lo', 'o_heart', 'o_gut', 'o_lung', 'o_liver', 'o_brain', 'o_skin', 'o_ribs', 'o_eye'];
-if (window.S9M) S9N.forEach(n => { S9M.load(n, 'models/' + n + '.s9m?v=3').catch(() => {}); });
+if (window.S9M) S9N.forEach(n => { S9M.load(n, 'models/' + n + '.s9m?v=4').catch(() => {}); });
 const s9ok = n => !!(window.S9M && S9M.ready(n));
 function s9Creature(name, T, li){
   if (!s9ok(name)) return null; const mat = S9M.skinMat({bump:0, rough:name === 'owner' ? .24 : .42}), inst = S9M.make(name, mat); if (!inst) return null;
@@ -1114,8 +1114,8 @@ function armTwist(qBone, qHand, ax){ _twA.set(1, 0, 0).applyQuaternion(qBone); _
   if (_twA.lengthSq() < 1e-4 || _twB.lengthSq() < 1e-4) return 0; _twA.normalize(); _twB.normalize(); return Math.atan2(_twC.crossVectors(_twA, _twB).dot(ax), _twA.dot(_twB)); }
 function s9BodyPose(a){ const B = a.bodyB; if (!B) return; if (!(Number.isFinite(a.head.position.x) && Number.isFinite(a.torso.position.y))) return; const vis = a === selfAv || a.torso.visible; a.body.visible = vis && !(a.bodyLo && a.far); if (a.bodyLo) a.bodyLo.visible = vis && a.far; a.bodyMat.color.copy(a.mat.color);
   B.torso.position.copy(a.torso.position); B.torso.quaternion.copy(a.torso.quaternion);
-  B.head.position.copy(a.head.position); B.head.quaternion.copy(a.head.quaternion); B.head.scale.setScalar(a === selfAv ? .001 : 1);
-  if (B.jaw){ _bo.copy(a.bodyRest.jaw).sub(a.bodyRest.head).applyQuaternion(a.head.quaternion); B.jaw.position.copy(a.head.position).add(_bo); B.jaw.quaternion.copy(a.head.quaternion); B.jaw.rotateX(-((a.face && a.face.open) || 0)*.45); B.jaw.scale.setScalar(a === selfAv ? .001 : 1); }
+  B.head.position.copy(a.head.position); B.head.quaternion.copy(a.head.quaternion); B.head.scale.setScalar(1); selfClip(a.bodyMat, a === selfAv ? a.head : null, .15); if (a.face) a.face.eyes.forEach(E => { const v = a !== selfAv; E.e.visible = v; E.up.visible = v; E.lo.visible = v; });
+  if (B.jaw){ _bo.copy(a.bodyRest.jaw).sub(a.bodyRest.head).applyQuaternion(a.head.quaternion); B.jaw.position.copy(a.head.position).add(_bo); B.jaw.quaternion.copy(a.head.quaternion); B.jaw.rotateX(-((a.face && a.face.open) || 0)*.45);  }
   a.arms.forEach((m, k) => { const L = k ? 'R' : 'L', sh = _sA.set(k ? .29 : -.29, .17, 0).applyAxisAngle(UPV, a.torso.rotation.y).add(a.torso.position);
     B['up' + L].position.copy(sh); _bd.subVectors(m.e.position, sh); if (_bd.lengthSq() > 1e-6) B['up' + L].quaternion.setFromUnitVectors(DOWN, _bd.normalize());
     B['fo' + L].position.copy(m.e.position); _bd.subVectors(m.h.position, m.e.position); if (_bd.lengthSq() > 1e-6){ B['fo' + L].quaternion.setFromUnitVectors(DOWN, _bd.normalize());
@@ -1375,7 +1375,7 @@ const LVT = [
   {wall:0x6a6d6f, acc:'#36393c', floor:0x4f5153, ceil:0x5b5d5f, metal:0x606467, fluid:0x7b858c, light:[.72, .77, .84], emerg:[.34, .37, .42], lit:.38, emergP:.5, amb:[.006, .007, .009], blood:.3, puddle:.6, types:[['lab', 3], ['server', 3], ['generator', 2], ['storage', 1]]},
   {br:true, wall:0xf2eee2, acc:'#8a7a40', floor:0xb8aa80, ceil:0xe2dcc4, metal:0xd8d2bc, fluid:0x9a9060, light:[1.0, .93, .72], emerg:[.4, .36, .2], lit:.62, emergP:0, amb:[.04, .034, .016], blood:0, puddle:.4, types:[['empty', 1]]}];
 function pickType(L){ let n = 0; L.forEach(t => { n += t[1]; }); let r = rnd()*n; for (const t of L){ r -= t[1]; if (r < 0) return t[0]; } return L[0][0]; }
-let lvSeedX = 0, lvPre = -1, SEAM = null, lvEntG = null, lvDeco = -1;
+let lvSeedX = 0, lvPre = -1, SEAM = null, lvEntG = null, lvDeco = -1, lvEntBox = null;
 const WALK = {on:false, t:0, skip:false};
 const hashStr = t => { let h = 7; for (const ch of String(t)) h = (h*31 + ch.charCodeAt(0)) >>> 0; return h; };
 /* the corridor behind the safe room: the same corridor as the lobby's, so walking in is one continuous walk */
@@ -1383,7 +1383,7 @@ function lvEntry(gp0, CB){ const z0 = 44, z1 = 56.4, W = 7.4, H = 4.8, M = typeo
   const bx = (m, x, y, z, w, h, d, col) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); gp.add(o); if (col) CB.push({min:V(x - w/2, y - h/2, z - d/2), max:V(x + w/2, y + h/2, z + d/2)}); };
   bx(M.floor, 0, -.05, (z0 + z1)/2, W, .1, z1 - z0); bx(M.wall, 0, H + .1, (z0 + z1)/2, W + .8, .2, z1 - z0, true);
   [-1, 1].forEach(s => { bx(M.wall, s*(W/2 + .2), H/2, (z0 + z1)/2, .4, H, z1 - z0, true); for (let z = z0 + 1.5; z < z1; z += 2.6) bx(M.strip, s*(W/2 - .02), H - .25, z, .04, .08, 1.4); bx(M.haz, s*(W/2 - .05), .25, (z0 + z1)/2, .1, .5, z1 - z0); });
-  bx(M.dark, 0, H/2, z1 + .1, W + .8, H, .2, true); for (let k=0;k<4;k++){ const a = new THREE.Mesh(new THREE.BoxGeometry(.5, .02, 1.2), M.amber); a.position.set(0, .02, z0 + 2 + k*2.4); a.rotation.y = Math.PI/4; gp.add(a); } }
+  bx(M.dark, 0, H/2, z1 + .1, W + .8, H, .2, true); lvEntBox = CB[CB.length - 1]; for (let k=0;k<4;k++){ const a = new THREE.Mesh(new THREE.BoxGeometry(.5, .02, 1.2), M.amber); a.position.set(0, .02, z0 + 2 + k*2.4); a.rotation.y = Math.PI/4; gp.add(a); } }
 function lvPrebuild(i){ if (lvPre === i || pendingLv || state !== 'lobby') return; lvSeedX = cyNow(); buildLevel(i); lvGroup.visible = false; lvPre = i;
   const li = lvIdx; lvIdx = i; try { setBoxes(lvBoxes); decorateLevel(); brBuild(); lvDeco = i; } catch(e){ lvDeco = -1; } lvIdx = li; setBoxes(lobbyBoxes);
   try { lvGroup.visible = true; renderer.compile(scene, camera); } catch(e){} lvGroup.visible = false; }
@@ -1400,7 +1400,18 @@ function walkTick(dt){ if (!WALK.on) return; if (state !== 'level'){ walkEnd(); 
   scene.fog.color.copy(WALK.f0).lerp(WALK.f1, e); scene.fog.density = WALK.d0 + (WALK.d1 - WALK.d0)*e; hemi.color.copy(WALK.h0).lerp(WALK.h1, e); hemi.intensity = WALK.i0 + (WALK.i1 - WALK.i0)*e;
   const hw = headW(); camera.getWorldDirection(_wkD); if (k >= 1 && ((hw.z < 42 && _wkD.z < .2) || hw.z < 30 || WALK.t > 90)) walkEnd(); }
 const _wkD = V();
-function walkEnd(){ if (!WALK.on) return; WALK.on = false; lobbyG.position.z = 0; if (state === 'level') lobbyG.visible = false; if (lvEntG) lvEntG.visible = true; lobbyAside(true);
+function entOpen(on){ if (lvEntBox){ lvEntBox.min.y = on ? 100 : 0; lvEntBox.max.y = on ? 101 : 4.8; } }
+function backTick(hw){ if (state !== 'level' || round || dead || pendingLv) return; const near = hw.z > 40 && Math.abs(hw.x) < 5;
+  if (!WALK.on){ if (near && !WALK.peek){ WALK.peek = true; lobbyG.visible = true; lobbyG.position.z = 72.2; if (lvEntG) lvEntG.visible = false; lobbyAside(false); }
+    else if (!near && WALK.peek){ WALK.peek = false; lobbyG.visible = false; lobbyG.position.z = 0; if (lvEntG) lvEntG.visible = true; lobbyAside(true); } }
+  entOpen(WALK.on || WALK.peek); if ((WALK.on || WALK.peek) && hw.z > 50.7 && Math.abs(hw.x) < OPW/2) walkBack(); }
+function walkBack(){ const fc = scene.fog.color.clone(), fd = scene.fog.density, hc = hemi.color.clone(), hi = hemi.intensity, v0 = vel.clone(), ry = rig.rotation.y, rp = rig.position.clone(), li = lvIdx;
+  WALK.on = false; WALK.peek = false; entOpen(false); enterLobby(); rig.position.set(rp.x, rp.y, rp.z - 72.2); rig.rotation.y = ry; vel.copy(v0); lvPre = li; lvDeco = li;
+  Object.assign(WALK, {back:true, t0:performance.now(), f0:fc, d0:fd, h0:hc, i0:hi, f1:scene.fog.color.clone(), d1:scene.fog.density, h1:hemi.color.clone(), i1:hemi.intensity});
+  scene.fog.color.copy(fc); scene.fog.density = fd; hemi.color.copy(hc); hemi.intensity = hi; }
+function backBlend(){ if (!WALK.back) return; if (state !== 'lobby'){ WALK.back = false; return; } const k = Math.min(1, (performance.now() - WALK.t0)/2500), e = k*k*(3 - 2*k);
+  scene.fog.color.copy(WALK.f0).lerp(WALK.f1, e); scene.fog.density = WALK.d0 + (WALK.d1 - WALK.d0)*e; hemi.color.copy(WALK.h0).lerp(WALK.h1, e); hemi.intensity = WALK.i0 + (WALK.i1 - WALK.i0)*e; if (k >= 1) WALK.back = false; }
+function walkEnd(){ if (WALK.peek){ WALK.peek = false; lobbyG.position.z = 0; if (state === 'level') lobbyG.visible = false; if (lvEntG) lvEntG.visible = true; lobbyAside(true); } entOpen(false); if (!WALK.on) return; WALK.on = false; lobbyG.position.z = 0; if (state === 'level') lobbyG.visible = false; if (lvEntG) lvEntG.visible = true; lobbyAside(true);
   if (state === 'level' && WALK.d1 !== undefined){ scene.fog.color.copy(WALK.f1); scene.fog.density = WALK.d1; hemi.color.copy(WALK.h1); hemi.intensity = WALK.i1; } }
 function buildLevel(i){
   if (lvGroup){ scene.remove(lvGroup); lvGroup.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.material && !o.material.userData.keep){ if (o.material.map && !(o.material.map.userData && o.material.map.userData.keep)) o.material.map.dispose(); o.material.dispose(); } }); }
@@ -5603,8 +5614,19 @@ const MDM = {gold:GOLD, velvet:new THREE.MeshStandardMaterial({color:0x3a0a12, r
   MODR.stick = makeStick(); MODR.stick.position.set(0, 1.55, 0); MODR.stick.rotation.z = .3; rk.add(MODR.stick); MODR.rack = rk;
   const rl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .4), new THREE.MeshBasicMaterial({map:labelTex('CRASH STICK: TOUCH TO TAKE / RETURN', '#ff4aff', 1600, 120, 60), transparent:true, fog:false})); rl.position.set(-.3, 2.4, 0); rl.rotation.y = -Math.PI/2; rk.add(rl);
 })();
-function makeStick(){ const g = new THREE.Group(); const h = new THREE.Mesh(new THREE.CylinderGeometry(.025, .03, .9, 10), new THREE.MeshStandardMaterial({color:0x222222, roughness:.4})); g.add(h);
-  const tip = new THREE.Mesh(new THREE.SphereGeometry(.08, 14, 10), new THREE.MeshBasicMaterial({color:0xff40ff, fog:false})); tip.position.y = .5; g.add(tip); const gl = new THREE.Mesh(new THREE.SphereGeometry(.16, 14, 10), new THREE.MeshBasicMaterial({color:0xff40ff, transparent:true, opacity:.25, blending:THREE.AdditiveBlending, depthWrite:false, fog:false})); gl.position.y = .5; g.add(gl); g.userData.tip = tip; return g; }
+/* a real stick: a crooked branch with bark, knots and two snapped twigs */
+var BARK = null;
+function barkTex(){ if (BARK) return BARK; BARK = mkTex(128, 256, (g, w, h) => { g.fillStyle = '#4a3322'; g.fillRect(0, 0, w, h);
+  for (let i=0;i<70;i++){ const x = Math.random()*w; g.strokeStyle = ['#2e1f14', '#5c4230', '#3a281a', '#6b4e36'][i%4]; g.lineWidth = 1 + Math.random()*3; g.beginPath(); g.moveTo(x, 0); for (let y=0;y<=h;y+=16) g.lineTo(x + Math.sin(y*.05 + i)*3, y); g.stroke(); }
+  for (let i=0;i<5;i++){ const x = Math.random()*w, y = Math.random()*h; g.fillStyle = '#24170e'; g.beginPath(); g.ellipse(x, y, 5, 8, 0, 0, Math.PI*2); g.fill(); g.strokeStyle = '#6b4e36'; g.lineWidth = 2; g.stroke(); } }); BARK.wrapS = BARK.wrapT = THREE.RepeatWrapping; BARK.repeat.set(1, 2); return BARK; }
+function makeStick(){ const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({map:barkTex(), color:0xb89a80, roughness:.95}), end = new THREE.MeshStandardMaterial({color:0xc9a77a, roughness:.9});
+  const pts = [V(0, -.45, 0), V(.012, -.2, .006), V(-.01, .05, -.004), V(.016, .28, .01), V(.004, .5, 0)], R = [.024, .022, .019, .016, .012];
+  for (let i=0;i<pts.length - 1;i++){ const a = pts[i], b = pts[i + 1], L = a.distanceTo(b), c = new THREE.Mesh(new THREE.CylinderGeometry(R[i + 1], R[i], L + .012, 9), m); c.position.copy(a).add(b).multiplyScalar(.5); c.quaternion.setFromUnitVectors(V(0, 1, 0), V().subVectors(b, a).normalize()); g.add(c);
+    const k = new THREE.Mesh(new THREE.SphereGeometry(R[i + 1]*1.05, 9, 6), m); k.position.copy(b); g.add(k); }
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(.024, 9), end); cap.position.copy(pts[0]); cap.rotation.x = Math.PI/2; g.add(cap);
+  [[1, .6, .05, 1], [3, -.8, .04, -1]].forEach(q => { const p = pts[q[0]], tw = new THREE.Mesh(new THREE.CylinderGeometry(.004, .008, q[2], 6), m); tw.position.copy(p).add(V(q[3]*.02, .015, 0)); tw.rotation.z = q[1]; g.add(tw); });
+  for (let i=0;i<3;i++){ const kn = new THREE.Mesh(new THREE.SphereGeometry(.011, 6, 5), m); kn.position.set(Math.cos(i*2.1)*.017, -.3 + i*.25, Math.sin(i*2.1)*.017); kn.scale.set(1, .6, 1); g.add(kn); }
+  const tip = new THREE.Object3D(); tip.position.copy(pts[pts.length - 1]); g.add(tip); g.userData.tip = tip; return g; }
 function bdSave(){ try { localStorage.setItem('s09Bd', JSON.stringify(myBd)); } catch(e){} pub({bd:bdStr()}); beep(700, .08, 'sine', .1); }
 const heldStick = makeStick(); heldStick.visible = false; scene.add(heldStick); const _st = V(), _sq = new THREE.Quaternion();
 function modTick(dt, t, hw){
@@ -5622,7 +5644,7 @@ function modTick(dt, t, hw){
   const Rh = hands[1 - HL()]; if (Rh.has){ heldStick.position.copy(Rh.vis); const grip = renderer.xr.getControllerGrip(1 - HL()); _sq.copy(rig.quaternion).multiply(grip.quaternion); heldStick.quaternion.copy(_sq); heldStick.rotateX(-Math.PI/2); }
   else { camera.getWorldQuaternion(_sq); heldStick.position.copy(hw).add(V(.3, -.3, -.5).applyQuaternion(_sq)); heldStick.quaternion.copy(_sq); heldStick.rotateX(-1.1); }
   heldStick.userData.tip.getWorldPosition(_st);
-  zonePeers().forEach(p => { const q = p.presence; if (!Array.isArray(q.p)) return; const pts = [q.p, q.a, q.b].filter(Boolean); if (pts.some(h => Math.hypot(h[0] - _st.x, h[1] - _st.y, h[2] - _st.z) < .45) || Math.hypot(q.p[0] - _st.x, q.p[2] - _st.z) < .35 && _st.y < q.p[1] + .3){ const last = MODR.hitAt && MODR.hitAt[p.peer]; if (last && performance.now() - last < 5000) return; (MODR.hitAt || (MODR.hitAt = {}))[p.peer] = performance.now(); modLog.push([p.peer, 'x', Date.now()]); while (modLog.length > 24) modLog.shift(); pub({m:modLog.slice()}); playS('crack', {vol:1.6}); beep(120, .4, 'sawtooth', .15); say('Crashed ' + String(q.n || 'a player') + '.', 2); } });
+  zonePeers().forEach(p => { const q = p.presence; if (!Array.isArray(q.p) || p.isMe || p.peer === myId() || q.o === 1 || isModPr(q) || isTrustedPr(q)) return; const pts = [q.p, q.a, q.b].filter(Boolean); if (pts.some(h => Math.hypot(h[0] - _st.x, h[1] - _st.y, h[2] - _st.z) < .45) || Math.hypot(q.p[0] - _st.x, q.p[2] - _st.z) < .35 && _st.y < q.p[1] + .3){ const last = MODR.hitAt && MODR.hitAt[p.peer]; if (last && performance.now() - last < 5000) return; (MODR.hitAt || (MODR.hitAt = {}))[p.peer] = performance.now(); modLog.push([p.peer, 'x', Date.now()]); while (modLog.length > 24) modLog.shift(); pub({m:modLog.slice()}); playS('crack', {vol:1.6}); beep(120, .4, 'sawtooth', .15); say('Crashed ' + String(q.n || 'a player') + '.', 2); } });
 }
 /* the crash: the game stops, the headset leaves VR, a crash screen covers everything, and the tab tries to close */
 function crashGame(why){ if (crashed) return; crashed = true;
@@ -5668,7 +5690,13 @@ function cmRender(p, a, dt, t){ const pr = p.presence; let c = cmBody.get(p.peer
   if (c.lp){ const v = Math.hypot(q[0] - c.lp[0], q[2] - c.lp[1])/Math.max(dt, .001); c.spd += (Math.min(8, v) - c.spd)*Math.min(1, dt*5); } c.lp = [q[0], q[2]];
   c.g.position.set(q[0], 0, q[2]); let da = (+pp.r || 0) + Math.PI - c.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); c.g.rotation.y += da*Math.min(1, dt*8); animCreature(c, dt, c.spd, t, .5, c.spd > 2); selfHead(c, a === selfAv || p.peer === myId()); }
 /* your own monster: no head in front of your eyes, so you never look at the inside of it */
-function selfHead(c, me){ if (!c || !c.head) return; const k = me ? .001 : 1; if (c.head.scale.x !== k) c.head.scale.setScalar(k); if (c.glow) c.glow.forEach(g => { g.visible = !me && g.visible; }); }
+function selfHead(c, me){ if (!c || !c.head) return; if (c.s9){ selfClip(c.mats[0], me ? c.head : null, .2*(c.g.scale.x || 1)); if (c.head.scale.x !== 1) c.head.scale.setScalar(1); if (c.glow) c.glow.forEach(g => { if (me) g.visible = false; }); return; }
+  const k = me ? .001 : 1; if (c.head.scale.x !== k) c.head.scale.setScalar(k); }
+/* cut your own head off your own body with a clip plane just under your eyes: nothing in front of the camera, and no stretched spikes */
+const _scP = V();
+function selfClip(m, head, below){ if (!m) return; if (!head){ if (m.clippingPlanes && m.clippingPlanes.length){ m.clippingPlanes = []; m.needsUpdate = true; } return; }
+  renderer.localClippingEnabled = true; if (!m.userData.clip){ m.userData.clip = new THREE.Plane(V(0, -1, 0), 0); } if (!m.clippingPlanes || !m.clippingPlanes.length){ m.clippingPlanes = [m.userData.clip]; m.needsUpdate = true; }
+  head.getWorldPosition(_scP); m.userData.clip.constant = _scP.y - below; }
 function cmTick(dt, t){ const live = new Set(); if (state === 'level' && !round) zonePeers().forEach(p => { if (p.presence.cm && !p.presence.d){ live.add(p.peer); let a = avs.get(p.peer); if (a) cmRender(p, a, dt, t); } });
   cmBody.forEach((c, id) => { if (!live.has(id)){ scene.remove(c.g); cmBody.delete(id); } });
   if (state !== 'level' || round || dead) return; const hw = headW();
@@ -5732,10 +5760,10 @@ renderer.setAnimationLoop(() => {
     if (state === 'arena') arenaTick(dt, t, hw);
     if (state === 'lobby'){
       lobbyAnim(t, dt, hw); dpDoorTick(dt, hw);
-      if (!modeRoom) lobbyPortals.forEach(p => { if (near3(p.pos, 1.1)) usePortal(p.m); }); cycleTick(dt, t, hw); if (modeRoom !== 'm') roomTick(dt, t, hw); cmSwTick();
+      if (!modeRoom) lobbyPortals.forEach(p => { if (near3(p.pos, 1.1)) usePortal(p.m); }); cycleTick(dt, t, hw); backBlend(); if (modeRoom !== 'm') roomTick(dt, t, hw); cmSwTick();
       hands.forEach((h, hi) => { if (!h.has){ h.pr = false; return; } tmp.copy(h.vis); term.worldToLocal(tmp); const inside = Math.abs(tmp.x) < TW/2 && Math.abs(tmp.y) < TH/2 && tmp.z < .09 && tmp.z > -.12; if (inside && !h.pr){ termHit((tmp.x/TW + .5)*768, (.5 - tmp.y/TH)*512); pulse(hi, .35, 35); } h.pr = inside; });
     } else if (state === 'level' && !dead){
-      cycleLevelTick(); walkTick(dt); if (round) roundTick();
+      cycleLevelTick(); walkTick(dt); backTick(hw); if (round) roundTick();
       else {
         safeTick(dt); monstersTick(dt, hw, t); lvPortals.forEach(p => { if (inSafe() && near3(p.pos, 1.1)) usePortal(p.m); });
         const batN = clMon ? 10 : batTick(t); if (near3(lvExit.position, 1.5) && !pendingLv && batN < 10 && performance.now() > batSaid){ batSaid = performance.now() + 4000; deny('The elevator has no power. Find the batteries: ' + batN + ' of 10.'); }
