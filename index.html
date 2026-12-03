@@ -681,7 +681,7 @@ const TW = 2.4, TH = 1.6, tcv = cv(768, 512), tg = tcv.getContext('2d'), tTex = 
 const term = new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshBasicMaterial({map:tTex, fog:false})); term.position.set(-11.78, 1.5, 2); term.rotation.y = Math.PI/2; lobbyG.add(term);
 /* ---------- the update log on the lobby computer: every change since the first upload ---------- */
 const UPD = [
- ['UPDATE 15', 'DEC 2 2026', ['CALEB only: the default cube, with caleb. on it.', 'JELLONUGGET only: a golden helmet that closes all the way round the head and face, and a golden suit of armour.', 'Everyone is unbanned. Nothing bans anyone automatically any more: glitching into the moderator room just puts you back outside. Only the owner can ban, from OWNER CONTROLS, and he picks how long (5 minutes, 1 hour, 1 day, 1 week, 30 days or forever).', 'No more getting kicked out of games: if your connection drops or the server restarts, you reconnect on your own in a second or two and the round keeps going.', 'New horror startup: a content warning, BADGORILLA presents, a glitching title in typewriter type, film grain, a heartbeat, and something standing in the red light behind the menu.', 'Gore strands look real now: pale glossy tendons, dark red muscle fibres and yellow fatty strings that thin out as they stretch, snap back when they break, then hang and drip.', 'You can tear your own head off in VR again: grabbing your head no longer grabs your own arm by mistake, and it comes off faster.', 'Sound no longer stays muffled after you reset your body. Reset in VR with Y (or hold B).', 'Height calibration: your real height is scaled to the same body as everyone else, so short players reach as far as tall ones and nobody has to stretch to walk. It sets itself the first time you play in VR; change it on the lobby computer under HEIGHT.', 'Reset your body in VR: press Y, or hold B.', 'Every shop mannequin is now the real player head and body, so items look on the mannequin exactly how they look on you. The top hat, party hat, clown nose, hockey mask, mustache, monocle and the penguin and raccoon were adjusted to fit.', 'Flat things like signs, papers and posters no longer disappear when seen from behind.', 'The wet floor sign stands the right way up.', 'Less lag: monsters switch to a lighter model when they are more than a few metres away, the Classic map behind the lobby opening is only drawn while you are facing it, and flashlight shadows in Endless Shift are cheaper in VR, and Endless Shift draws about half as many pieces per frame.', 'Coin store ATM just inside the cosmetics hallway: buy 500, 1,500 or 4,000 coins, or 31 days of VIP, with PayPal. Press a button to get your order code, put it in the PayPal note, and it arrives as soon as the owner checks it. (Opening soon.)', 'VIP: the VIP crown, neon halo and VIP cape, every stun weapon, double coins and a gold VIP tag over your head.', 'Stun weapons in the lobby computer under WEAPONS, bought with coins: the taser (80), the strobe light (150) and the stun dart gun (260). Use them in Classic, Be the Monster, Hide and Seek and Endless Shift: right trigger in VR, Z on PC, STUN on phones. Stunned monsters freeze, twitch and spark, and cannot kill anyone.', 'Hide and Seek ping markers now show up during the round.', 'Pick up dead bodies: squeeze on a corpse in VR (or press K on PC) and drag it around; it hangs limp and drips. Let go to drop it, or swing and let go to throw it. Everyone sees you carrying it.', 'Tear yourself apart, with the same gore as the monsters. In VR, grab one arm with your other hand and pull it off; grab your chest and pull your heart out; squeeze grip and trigger on your skin and pull to peel it off, showing fat and raw muscle underneath; grab your head with both hands and pull up slowly, and it tears off a layer at a time. On PC, hold 7, 8, 6, 0 or 9.', 'The more you are torn apart, the heavier your arms get: they sag and shake, you move slower, your sight darkens and your heart pounds.', 'REGROW: in VR, hold the B button (or poke the button over your left wrist); on PC, press B. Tear your own head off and you come back in one piece in the lobby, or out of the round in a game mode.', 'Monsters can peel skin too.', 'The stalker is rebuilt to be terrifying: wet grey-black skin, no eyes, a mouth split ear to ear full of needle teeth, lank black hair hanging over its face, and long bloody fingers.', 'Endless Shift has its three monsters: dormant and twitching in dark corners by day, hunting at night. They find their way around shelves and walls, lunge when close, and everyone in the shift sees the same three.', 'Light beams from the ceiling lamps are now brightest at the lamp and fade toward the floor.', 'Blood on your screen after dying now fades away instead of staying stuck.', 'Hide and Seek pings work: the monster sees a LAST SEEN marker where each hider was standing, through walls, for 10 seconds. Hiders are told when they get pinged.', 'Report players from the lobby screen with a reason. Add video proof at subject09.app/report with your report code. The owner reviews reports and picks how long a ban lasts.', 'Moderators now work when the owner is offline: everyone knows who the mods are, so kicks, silences and the crash stick always work.', 'No more random bans: you only get banned for really glitching through the moderator room wall. Everyone banned by mistake is unbanned. Owners are never banned.', 'A drawn-on relaxed smile that opens when you talk, flat on the skin.', 'The neck no longer breaks when you look down or up; the head bends from the base of the neck.', 'Your body now turns with your head right away and leans a little when you look down or up.', 'New OG badge for everyone who plays before Subject 09 comes out on the Meta store. You keep it forever.', 'Moderators no longer lose their role when the owner joins from a different device.', 'PC and phone controls no longer get flipped backwards after leaving some rooms.', 'Arms are no longer glued to the sides of the body, so lifting or crossing them no longer pulls out skin flaps.', 'Turning or tilting your head moves the whole face with it instead of bending it.', 'The moderator door no longer bans people who touch it; only glitching inside the lounge does. Everyone banned by the door has been unbanned.', 'Everyone can now see the crash stick when a moderator or the owner is holding it.', 'Player bodies no longer tear into long streaks far from the middle of the map.', 'No more skin flaps under the arms when you raise them.', 'Your hands no longer vanish when you lift them to your head.', 'Your own face is hidden in first person but shows in mirrors and on camera screens.', 'As a monster, your monster face is hidden from you and your monkey arms no longer show, in every mode.', 'Gore strands no longer float in the air; they hang from the wound.', 'Bodies of players who die far away no longer go missing.', 'New ENDLESS SHIFT gate on the front wall of the lobby; the exit elevator moved over to make room.', 'Warehouse racks and grocery shelves have ledges you can climb in VR.', 'More emergency lights through the middle of Endless Shift at night.', 'This update log.']],
+ ['UPDATE 15', 'DEC 2 2026', ['Something new lives in the dark. When a monster is about to get you, the lights and your lamp die, everything goes silent and you cannot move. Far away, something very tall is watching. Only its face shows. Then it comes for you. Run, and break line of sight to lose it.', 'Held cosmetics (like the orange and the sword) show in your hand again.', 'In VR you can always see your hands now, even when your body is hidden.', 'WIK is now SUNKIST on the wall of fame, and SUNKIST gets an orange to hold.', 'The penguin and the raccoon are out of the shop.', 'Hide and Seek: catching is easier (you only need to get within 2 metres), the seeker sees through a disguise within 3 metres, there are 12 things to hide as (new: old TV, stack of tyres, mop bucket, locker, cardboard boxes, sofa), a PROP button on phones, and every map gets extra furniture to hide behind.', 'Be the Monster: catching is easier too.', 'Less lag: the mirror redraws less often and skips far-away things; the Death Penalty TV room and the camera screens draw at a lower cost; gore no longer freezes the game the first time it happens.', 'CALEB only: the default cube, with caleb. on it.', 'JELLONUGGET only: a golden helmet that closes all the way round the head and face, and a golden suit of armour.', 'Everyone is unbanned. Nothing bans anyone automatically any more: glitching into the moderator room just puts you back outside. Only the owner can ban, from OWNER CONTROLS, and he picks how long (5 minutes, 1 hour, 1 day, 1 week, 30 days or forever).', 'No more getting kicked out of games: if your connection drops or the server restarts, you reconnect on your own in a second or two and the round keeps going.', 'New horror startup: a content warning, BADGORILLA presents, a glitching title in typewriter type, film grain, a heartbeat, and something standing in the red light behind the menu.', 'Gore strands look real now: pale glossy tendons, dark red muscle fibres and yellow fatty strings that thin out as they stretch, snap back when they break, then hang and drip.', 'You can tear your own head off in VR again: grabbing your head no longer grabs your own arm by mistake, and it comes off faster.', 'Sound no longer stays muffled after you reset your body. Reset in VR with Y (or hold B).', 'Height calibration: your real height is scaled to the same body as everyone else, so short players reach as far as tall ones and nobody has to stretch to walk. It sets itself the first time you play in VR; change it on the lobby computer under HEIGHT.', 'Reset your body in VR: press Y, or hold B.', 'Every shop mannequin is now the real player head and body, so items look on the mannequin exactly how they look on you. The top hat, party hat, clown nose, hockey mask, mustache, monocle and the penguin and raccoon were adjusted to fit.', 'Flat things like signs, papers and posters no longer disappear when seen from behind.', 'The wet floor sign stands the right way up.', 'Less lag: monsters switch to a lighter model when they are more than a few metres away, the Classic map behind the lobby opening is only drawn while you are facing it, and flashlight shadows in Endless Shift are cheaper in VR, and Endless Shift draws about half as many pieces per frame.', 'Coin store ATM just inside the cosmetics hallway: buy 500, 1,500 or 4,000 coins, or 31 days of VIP, with PayPal. Press a button to get your order code, put it in the PayPal note, and it arrives as soon as the owner checks it. (Opening soon.)', 'VIP: the VIP crown, neon halo and VIP cape, every stun weapon, double coins and a gold VIP tag over your head.', 'Stun weapons in the lobby computer under WEAPONS, bought with coins: the taser (80), the strobe light (150) and the stun dart gun (260). Use them in Classic, Be the Monster, Hide and Seek and Endless Shift: right trigger in VR, Z on PC, STUN on phones. Stunned monsters freeze, twitch and spark, and cannot kill anyone.', 'Hide and Seek ping markers now show up during the round.', 'Pick up dead bodies: squeeze on a corpse in VR (or press K on PC) and drag it around; it hangs limp and drips. Let go to drop it, or swing and let go to throw it. Everyone sees you carrying it.', 'Tear yourself apart, with the same gore as the monsters. In VR, grab one arm with your other hand and pull it off; grab your chest and pull your heart out; squeeze grip and trigger on your skin and pull to peel it off, showing fat and raw muscle underneath; grab your head with both hands and pull up slowly, and it tears off a layer at a time. On PC, hold 7, 8, 6, 0 or 9.', 'The more you are torn apart, the heavier your arms get: they sag and shake, you move slower, your sight darkens and your heart pounds.', 'REGROW: in VR, hold the B button (or poke the button over your left wrist); on PC, press B. Tear your own head off and you come back in one piece in the lobby, or out of the round in a game mode.', 'Monsters can peel skin too.', 'The stalker is rebuilt to be terrifying: wet grey-black skin, no eyes, a mouth split ear to ear full of needle teeth, lank black hair hanging over its face, and long bloody fingers.', 'Endless Shift has its three monsters: dormant and twitching in dark corners by day, hunting at night. They find their way around shelves and walls, lunge when close, and everyone in the shift sees the same three.', 'Light beams from the ceiling lamps are now brightest at the lamp and fade toward the floor.', 'Blood on your screen after dying now fades away instead of staying stuck.', 'Hide and Seek pings work: the monster sees a LAST SEEN marker where each hider was standing, through walls, for 10 seconds. Hiders are told when they get pinged.', 'Report players from the lobby screen with a reason. Add video proof at subject09.app/report with your report code. The owner reviews reports and picks how long a ban lasts.', 'Moderators now work when the owner is offline: everyone knows who the mods are, so kicks, silences and the crash stick always work.', 'No more random bans: you only get banned for really glitching through the moderator room wall. Everyone banned by mistake is unbanned. Owners are never banned.', 'A drawn-on relaxed smile that opens when you talk, flat on the skin.', 'The neck no longer breaks when you look down or up; the head bends from the base of the neck.', 'Your body now turns with your head right away and leans a little when you look down or up.', 'New OG badge for everyone who plays before Subject 09 comes out on the Meta store. You keep it forever.', 'Moderators no longer lose their role when the owner joins from a different device.', 'PC and phone controls no longer get flipped backwards after leaving some rooms.', 'Arms are no longer glued to the sides of the body, so lifting or crossing them no longer pulls out skin flaps.', 'Turning or tilting your head moves the whole face with it instead of bending it.', 'The moderator door no longer bans people who touch it; only glitching inside the lounge does. Everyone banned by the door has been unbanned.', 'Everyone can now see the crash stick when a moderator or the owner is holding it.', 'Player bodies no longer tear into long streaks far from the middle of the map.', 'No more skin flaps under the arms when you raise them.', 'Your hands no longer vanish when you lift them to your head.', 'Your own face is hidden in first person but shows in mirrors and on camera screens.', 'As a monster, your monster face is hidden from you and your monkey arms no longer show, in every mode.', 'Gore strands no longer float in the air; they hang from the wound.', 'Bodies of players who die far away no longer go missing.', 'New ENDLESS SHIFT gate on the front wall of the lobby; the exit elevator moved over to make room.', 'Warehouse racks and grocery shelves have ledges you can climb in VR.', 'More emergency lights through the middle of Endless Shift at night.', 'This update log.']],
  ['UPDATE 14', 'DEC 1 2026', ['ENDLESS SHIFT (in progress, owner and mods only for now): a huge abandoned store with a showroom, kitchens, garden centre, grocery, warehouse racks, bulk goods, loading docks, an employee wing and a mezzanine security office.', 'Entrance hall with a giant mechanical door and a 20-player waiting platform with a 40-second countdown.', 'Shared briefing room with rules, objectives, monster info, a facility map and a countdown screen.', 'Blast door opening, an intro with the PA announcement, and the door slamming shut behind you.', '5-minute day and 5-minute night: the lights cut out at night, emergency lights and your flashlight only.', 'Health, stamina and hunger bars; food and first aid in the food areas that restock every few minutes.', 'Soft shadows, flashlight shadows, clutter, spills, grime and dressed display rooms.']],
  ['UPDATE 13', 'DEC 1 2026', ['Gore by hand: as a monster, grab someone and pull their arms off, rip their heart out, or tear their head off with the spine.', 'Real stumps with torn skin, fat, muscle and bone; strands that stretch like cheese and snap one by one.', 'Blood pumps from wounds, runs down the body, drips off and splats on the floor and walls.', 'No more automatic kills: people only die when their head is torn off, their neck is snapped, or they hit a wall.', 'Lose both arms and you cannot move. Monsters can walk around carrying you.', 'PC and phone: pick a body part and tap or drag to pull it off.', 'Bot monsters tear you apart for real, and everyone sees it.', 'Death Penalty: shot deaths blow the head off, explosions throw the body in every direction, gas leaves the real body slumped.']],
  ['UPDATE 12', 'DEC 1 2026', ['Walk straight into Classic from the lobby corridor with no teleport, and walk back out the same way.', 'Cleaner player and monster bodies; twisting your wrist no longer pinches the arm flat.', 'Less cute faces: no blush, smaller eyes.', 'The crash stick looks like a real stick and only works on regular players.']],
@@ -970,7 +970,7 @@ function checkMod(peers){
   const me = myId();
   for (const p of peers){
     const pr = p.presence; if (!p.isMe && pr && pr.o === 1 && pr.tr && JSON.stringify(pr.tr) !== JSON.stringify(trustSeen)) setTrustSeen(pr.tr);
-    if (!p.isMe && pr && pr.o === 1 && Array.isArray(pr.fl) && pr.fl.join('|') !== fameList.join('|') && !isOwner){ fameList = pr.fl.map(n => String(n).toUpperCase().slice(0, 12)).slice(0, 8); famSave(); if (typeof famBuild === 'function') famBuild(); }
+    if (!p.isMe && pr && pr.o === 1 && Array.isArray(pr.fl) && pr.fl.join('|') !== fameList.join('|') && !isOwner){ fameList = famFix(pr.fl.map(n => String(n).toUpperCase().slice(0, 12)).slice(0, 8)); famSave(); if (typeof famBuild === 'function') famBuild(); }
     if (!p.isMe && pr && pr.o === 1 && Array.isArray(pr.md)){ const rm = pr.mr && typeof pr.mr === 'object' ? pr.mr : {}, rn = new Set((rm.n || []).map(String)), rp = new Set((rm.p || []).map(String));
       /* a mod list from the owner adds to what we know; only names the owner actually removed are taken away (his devices can hold older lists) */
       const nn = new Set([...modNames, ...pr.md.map(String)].filter(x => !rn.has(x))), np = new Set([...modPids, ...(Array.isArray(pr.mp) ? pr.mp : []).map(String)].filter(x => !rp.has(x)));
@@ -1316,6 +1316,15 @@ function kindBoost(m, dT, dt, frozen){ const k = m.c.kind; m.charge = Math.max(0
 const S9N = ['stalker', 'stalker_lo', 'subject', 'subject_lo', 'owner', 'owner_lo', 'player', 'player_lo', 'o_heart', 'o_gut', 'o_lung', 'o_liver', 'o_brain', 'o_skin', 'o_ribs', 'o_eye'];
 if (window.S9M) S9N.forEach(n => { S9M.load(n, 'models/' + n + '.s9m?v=9').catch(() => {}); });
 const s9ok = n => !!(window.S9M && S9M.ready(n));
+/* gore used to freeze the game for a moment the first time it happened (the GPU had to build its shaders). Do it once, hidden, while you stand in the lobby. */
+let goreWarmT = 0;
+function goreWarm(){ if (GR.warmed || state !== 'lobby' || !s9ok('player') || !goreOn() || dead) return; if (!goreWarmT){ goreWarmT = performance.now(); return; } if (performance.now() - goreWarmT < 4000) return; GR.warmed = true;
+  try { const a = makeAvatar(); a.vid = '__warm'; scene.add(a.g); GR.av.set('__warm', a); const P = [0, -60, 0]; setAv(a, {c:'#777777', n:'', o:0, p:P, a:[-.3, -60.5, 0], b:[.3, -60.5, 0], r:0}, false); a.g.updateMatrixWorld(true);
+    const qv = AU && AU.master ? AU.master.gain.value : null; if (qv !== null) AU.master.gain.value = 0;
+    grApply('__warm', 'L', 'p', true, null, 'w:1'); grApply('__warm', 'H', 'p', true, null, 'w:2'); const v = restVertex(a, a.torso.getWorldPosition(V())); if (v >= 0) grApply('__warm', 'S', 'p', true, null, 'w:4', [v, .05]); grApply('__warm', 'D', 'p', true, null, 'w:3');
+    sinew(a.torso, V(0, .2, 0), a.torso, V(.1, .2, 0), 4); if (typeof bleed === 'function') bleed(0, -60, 0, 0, .2, 0, 6, 1);
+    renderer.compile(scene, camera);
+    setTimeout(() => { try { grReset(); sinewClear(); scene.remove(a.g); GR.av.delete('__warm'); if (qv !== null) AU.master.gain.value = qv; } catch(e){} }, 250); } catch(e){} }
 const LODS = [], _lodP = V(), _lodC = V();
 function lodTick(){ camera.getWorldPosition(_lodC); for (let i = LODS.length - 1; i >= 0; i--){ const L = LODS[i]; if (!L.g.parent){ if (++L.gone > 600) LODS.splice(i, 1); continue; } L.gone = 0; L.g.getWorldPosition(_lodP); const far = _lodP.distanceToSquared(_lodC) > 42; if (L.hi.visible === far){ L.hi.visible = !far; L.lo.visible = far; } } }
 function s9Creature(name, T, li){
@@ -1958,7 +1967,7 @@ for (let i=0;i<6;i++){
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(.3, .06), new THREE.MeshBasicMaterial({map:labelTex('S-09', '#b9bdc0', 256, 64, 34), transparent:true})); plate.position.set(-.14, -.86, .125); tv.add(plate);
   if (row === 0) [[-1.05, -.95], [1.05, -.95]].forEach(q => { const ft = new THREE.Mesh(new THREE.BoxGeometry(.3, .08, .5), tvDark); ft.position.set(q[0], q[1], -.42); tv.add(ft); });
   if (row === 1 && col !== 1){ const ant = new THREE.Group(); ant.position.set(.3, .96, -.5); tv.add(ant); ant.add(new THREE.Mesh(new THREE.SphereGeometry(.09, 12, 8), tvDark)); [-1, 1].forEach(s => { const r = new THREE.Mesh(new THREE.CylinderGeometry(.007, .007, 1.1, 6), tvMetal); r.position.set(s*.3, .45, 0); r.rotation.z = -s*.6; ant.add(r); }); }
-  const rt = new THREE.WebGLRenderTarget(800, 600, {samples:0}), lc = cv(320, 240), lx = lc.getContext('2d'), lt = new THREE.CanvasTexture(lc);
+  const rt = new THREE.WebGLRenderTarget(420, 315, {samples:0}), lc = cv(320, 240), lx = lc.getContext('2d'), lt = new THREE.CanvasTexture(lc);
   const mat = new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture}, lab:{value:lt}, time:{value:0}, on:{value:0}, dead:{value:0}, seed:{value:Math.random()}}, vertexShader:CRT_V, fragmentShader:CRT_F});
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH, 12, 9), mat); scr.position.set(-.14, .06, .11);
   const P = scr.geometry.attributes.position; for (let k=0;k<P.count;k++){ const x = P.getX(k)/(SW/2), y = P.getY(k)/(SH/2); P.setZ(k, .07*(1 - x*x*.5 - y*y*.5)); } scr.geometry.computeVertexNormals(); tv.add(scr);
@@ -1993,11 +2002,11 @@ const retRing = new THREE.Mesh(new THREE.TorusGeometry(.16, .012, 8, 40), new TH
 const retSign = new THREE.Mesh(new THREE.PlaneGeometry(.5, .125), new THREE.MeshBasicMaterial({map:labelTex('RETURN TO LOBBY', '#e4e7e8', 512, 128, 40), transparent:true, fog:false})); retSign.position.set(0, .55, .245); retSign.rotation.x = -.08; retG.add(retSign);
 const retWorld = V();
 let feedI = 0;
-function renderFeeds(t){
+let feedSkip = 0; function renderFeeds(t){
   const list = [...roster.values()].slice(0, 6);
   feeds.forEach((f, i) => { const e = list[i], key = e ? e.n + (e.dead ? '#d' : '#l') : ''; if (f.key !== key){ f.key = key; drawFeedLabel(f, e ? e.n : '', e && e.dead); } f.mat.uniforms.on.value = e ? 1 : 0; f.mat.uniforms.dead.value = e && e.dead ? 1 : 0; f.mat.uniforms.time.value = t; f.led.material = e && !e.dead ? ledOn : ledOff; });
   retBtn.position.y = .83 + Math.sin(t*3)*.006; retRing.scale.setScalar(1 + (Math.sin(t*3) + 1)*.06);
-  const i = feedI++ % 6, e = list[i]; if (!e || e.dead || !e.p) return;
+  if (++feedSkip % 3) return; const i = feedI++ % 6, e = list[i]; if (!e || e.dead || !e.p) return;
   const f = feeds[i], pr = e.p.presence, p = pr.p || [0,1,0], r = +pr.r || 0;
   f.cam.position.set(p[0] + Math.sin(r)*2.4, p[1] + .8, p[2] + Math.cos(r)*2.4); f.cam.lookAt(p[0], p[1], p[2]);
   const lv = lamp.intensity, sv = spec.visible; lamp.intensity = 0; spec.visible = false;
@@ -2227,13 +2236,14 @@ function roundTick(){
   if (amMon && el >= lock && !warned){ warned = true; say('Hunt them.', 3); }
   const monP = ps.find(p => p.peer === round.mon);
   if (amMon){
-    const rad = round.m === 'b' ? 1.3 : 1.0, hw = headW(); let ch = false;
+    const rad = 2.0, hw = headW(); let ch = false;
     if (ch) pub({k:caught.slice()});
     if (ps.length && caught.length >= ps.length) return (addCoins(20, '', true), endRound('You caught everyone. +20 coins.'));
   } else {
     if (!dead && monP && monP.presence.k && monP.presence.k.indexOf(myId()) >= 0 && !(monP.presence.km || {})[myId()]) die('The monster got you.');
     if (!monP && el > 4 && monGone(ps)) return endRound('The monster left.');
     if (round.m === 'h' && hc.ping !== 0 && left <= 60 && left > 59 && !dead) say('Last minute. The monster gets a ping on everyone every 10 seconds.', 5);
+    if (round.m === 'h' && !amMon && !dead && el < lock && !round.propSaid && propOn()){ round.propSaid = true; setTimeout(() => say(renderer.xr.isPresenting ? 'Hide as something: touch an object over your left wrist with your right hand.' : devMode() === 'touch' ? 'Hide as something: press PROP.' : 'Hide as something: press P to change what you look like.', 6), 2500); }
     if (round.m === 'h' && el < lock && !dead && Math.floor(lock - el) !== round.hsSay){ round.hsSay = Math.floor(lock - el); if (round.hsSay % 10 === 0 || round.hsSay <= 5) say('Hide! The monster is released in ' + Math.ceil(lock - el) + ' seconds.', 2); }
   }
   if (left <= 0) return endRound(amMon || dead ? 'Time ran out. Hiders win.' : (addCoins(25, '', true), 'You survived. Hiders win. +25 coins.'));
@@ -2758,7 +2768,7 @@ function bigClick(v){ if (!ac) return; const d = auMaster(); const t0 = ac.curre
   thud(.9*v); playS('ebox', {vol:1.6*v, rate:.7}); }
 
 /* ---------- the waiting room (teal, the face on the wall) and the TV room for the dead ---------- */
-const tvRT = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(960, 540)), tvCam = [0, 1, 2, 3].map(() => new THREE.PerspectiveCamera(64, 16/9, .1, 120));
+const tvRT = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(560, 315)), tvCam = [0, 1, 2, 3].map(() => new THREE.PerspectiveCamera(64, 16/9, .1, 120));
 try { const cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); tvRT.forEach(rt => { renderer.setRenderTarget(rt); renderer.setClearColor(0x050505, 1); renderer.clear(); }); renderer.setRenderTarget(null); renderer.setClearColor(cc, ca); } catch(e){}
 let wrStart = null;
 (function buildRooms(){
@@ -2893,7 +2903,7 @@ function botsClear(){ Object.keys(botS).forEach(id => { const b = botS[id]; if (
 
 /* ---------- the TV room cameras ---------- */
 let tvI = 0;
-function tvTick(t){
+let tvSkip = 0; function tvTick(t){ if (++tvSkip % 3) return;
   const cams = [[0, 9.5, 11, 0, 1, 0], [0, 7, 4, 0, 6, -25], [-14 + Math.sin(t*.2)*3, 4.5, Math.sin(t*.15)*14, -24, 1.4, Math.sin(t*.15)*14], [14 - Math.sin(t*.2)*3, 4.5, -Math.sin(t*.13)*14, 24, 1.4, -Math.sin(t*.13)*14]];
   const k = tvI++ % 4, c = cams[k], cam = tvCam[k]; cam.position.set(c[0], c[1], c[2]); cam.lookAt(c[3], c[4], c[5]);
   const xr = renderer.xr.enabled; renderer.xr.enabled = false; const rt = renderer.getRenderTarget(); renderer.setRenderTarget(tvRT[k]); renderer.render(scene, cam); renderer.setRenderTarget(rt); renderer.xr.enabled = xr;
@@ -3777,7 +3787,7 @@ function lightTick(dt, tension){
   const now = performance.now();
   if (fxL.powerT0){ const u = (now - fxL.powerT0)/1000; fxL.power = u < .5 ? 0 : u < 2.6 ? Math.min(1, (u - .5)/2)*(Math.random() < .25 ? .3 : 1) : 1; if (u > 2.6) fxL.powerT0 = 0; }
   fxL.dip = Math.max(0, fxL.dip - dt*6);
-  const black = now < fxL.blackT ? 0 : 1;
+  const black = now < fxL.blackT || TALL.dark ? 0 : 1;
   BAKEK.value = fxL.base*fxL.power*black*(1 - fxL.dip); if (state === 'arena') BAKEK.value *= dpLight;
   const grade = state === 'level' ? GRADE[lvIdx] : GRADE[0], red = Math.max(tension*.6, now < fxL.redT ? 1 : 0);
   fxL.tint.setRGB(grade.r*(1 + red*.18), grade.g*(1 - red*.22), grade.b*(1 - red*.26)); BAKETINT.value.lerp(fxL.tint, Math.min(1, dt*3)); bmLightApply(dt);
@@ -4023,7 +4033,7 @@ const fadeBlk = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasi
 let fadeK = 0, fadeSpeed = .8;
 function fadeIn(sec){ fadeBlk.material.opacity = 1; fadeK = 1; fadeSpeed = 1/Math.max(.1, sec); }
 function startKill(m){
-  if (kill || dead) return; const hw = headW(); camera.getWorldDirection(fxV1); fxV1.y = 0; if (fxV1.lengthSq() < 1e-4) fxV1.set(0, 0, -1); fxV1.normalize();
+  if (kill || dead || TALL.ph || performance.now() < TALL.grace) return; const hw = headW(); camera.getWorldDirection(fxV1); fxV1.y = 0; if (fxV1.lengthSq() < 1e-4) fxV1.set(0, 0, -1); fxV1.normalize();
   kill = {m:m, t0:performance.now(), v:KV[lvIdx] || KV[Math.random()*KV.length|0], rig0:rig.position.clone(), f:fxV1.clone().negate(), from:m.g.position.clone(), s:{}, jsK:lvIdx === 3 ? Math.random()*3|0 : Math.max(0, Math.min(2, lvIdx)), jsD:0, tear:lvIdx >= 2 || Math.random() < .35}; kill.jsD = JS_D[kill.jsK];
   m.st = 'kill'; vel.set(0, 0, 0); tension = 1;
 }
@@ -5007,13 +5017,13 @@ function bmRoundTick(ps, el, T){
     if (el < T.lock){ rig.position.x = 0; rig.position.z = -27; vel.set(0, 0, 0); return; }
     if (BMX.ab && BMX.ab.k === 'g') return;
     const hw = headW(); let ch = false;
-    if (!kmManual()) ps.forEach(p => { const pr = p.presence; if (pr.d || caught.indexOf(p.peer) >= 0 || !pr.p) return; if (hw.distanceTo(tv.set(pr.p[0], pr.p[1], pr.p[2])) < 1.3){ caught.push(p.peer); BMX.kv[p.peer] = BMX.fin; ch = true; addCoins(15, 'Kill'); pulse(0, 1, 200); pulse(1, 1, 200); BMX.lockUntil = performance.now() + 2600; BMX.lockPos = rig.position.clone(); } });
+    if (!kmManual()) ps.forEach(p => { const pr = p.presence; if (pr.d || caught.indexOf(p.peer) >= 0 || !pr.p) return; if (hw.distanceTo(tv.set(pr.p[0], pr.p[1], pr.p[2])) < 2.0){ caught.push(p.peer); BMX.kv[p.peer] = BMX.fin; ch = true; addCoins(15, 'Kill'); pulse(0, 1, 200); pulse(1, 1, 200); BMX.lockUntil = performance.now() + 2600; BMX.lockPos = rig.position.clone(); } });
     if (ch) pub({k:caught.slice(), kv:Object.assign({}, BMX.kv)});
     if (ps.length && caught.length >= ps.length && !BMX.endT) BMX.endT = performance.now() + 4500;
     if (BMX.endT && performance.now() > BMX.endT){ BMX.endT = 0; return (addCoins(20, '', true), endRound('You caught everyone. +20 coins.')); }
   } else if (!dead && !bmK && monP && Array.isArray(monP.presence.k) && monP.presence.k.indexOf(myId()) >= 0){
     /* only accept a catch that could really have happened: after release, not as a ghost, and close enough */
-    const pr = monP.presence, hw = headW(), cur = BMX.rx.cur, ok = el >= T.lock - 1 && !(cur && cur.k === 'g') && pr.p && hw.distanceTo(tv.set(pr.p[0], pr.p[1], pr.p[2])) < 3.2;
+    const pr = monP.presence, hw = headW(), cur = BMX.rx.cur, ok = el >= T.lock - 1 && !(cur && cur.k === 'g') && pr.p && hw.distanceTo(tv.set(pr.p[0], pr.p[1], pr.p[2])) < 4.2;
     if ((pr.km || {})[myId()] === 2) {} else if (ok) bmStartKill(avs.get(monP.peer), +((pr.kv || {})[myId()]) || 0, !!(pr.km || {})[myId()]); else if (!BMX.badK){ BMX.badK = 1; }
   }
 }
@@ -5440,7 +5450,7 @@ function grPose(a){ const B = a.bodyB; if (!B) return; grBodyClip(a); const dm =
 function grFrame(dt, t, hw){ if (state === 'level'){ if (mkRole()) mkTick(dt, t, hw); else { mkRow.hidden = true; if (MK.hold) MK.hold = null; }
     if (!mkRole() && !dead){ const me = myId(); const mp = zonePeers().find(p => { const q = p.presence; return q && ((Array.isArray(q.gb) && q.gb[0] === me) || (Array.isArray(q.tw) && q.tw[0] === me)); }) || (round ? zonePeers().find(p => p.peer === round.mon) : null); if (mp) mkVictimTick(dt, hw, mp); }
     mkSplats(); }
-  grTick(dt, t, hw); selfTick(dt, t, hw); carryTick(dt, t, hw); lodTick(); if (typeof wpnTick === 'function') wpnTick(dt, t, hw); }
+  grTick(dt, t, hw); selfTick(dt, t, hw); carryTick(dt, t, hw); lodTick(); goreWarm(); if (typeof wpnTick === 'function') wpnTick(dt, t, hw); }
 /* ======================= CARRYING BODIES: grab a corpse (VR: squeeze on it; PC: K) and drag it around; let go to drop or throw it ======================= */
 const CARRY = {C:null, hand:-1, v:V(), last:V(), pubK:'', sq:[false, false], kK:false};
 function corpseNear(p, r){ let best = null, bd = r; GR.corpses.forEach(C => { if (C.carry && C !== CARRY.C) return; C.G.updateMatrixWorld(true); for (const off of [[0, .25, 0], [0, 0, 0], [0, -.3, 0]]){ const w = V(off[0], off[1], off[2]).applyMatrix4(C.G.matrixWorld), d = w.distanceTo(p); if (d < bd){ bd = d; best = C; } } }); return best; }
@@ -5595,8 +5605,94 @@ const POW = [
   {k:'g', n:'GHOST'}, {k:'i', n:'INVISIBLE'}, {k:'w', n:'WALL VISION'}];
 const OP = {menu:false, tgt:'*', seq:0, ev:[], seen:new Set(), sil:0, ceil:0, spr:0, cd:{}, boEnd:0, stEnd:0, pzEnd:0, monkeys:[], scare:null, noise:null, poke:0, hemi0:null, dirty:true};
 const opIsMe = () => powerUser() && (isBM() || (round && round.m === 'h' && state === 'level')) && amMon && !dead;
-const opDark = () => performance.now() < OP.boEnd && !amMon;
-const opPara = () => performance.now() < OP.pzEnd;
+/* the tall one: the default monster's real face. when one is about to get you, the lights die, you can't move,
+   and something far too tall stands at the end of the hall with only its face showing. five seconds later it comes for you. */
+const TALL = {ph:'', t0:0, dark:false, para:false, cd:performance.now() + 40000, grace:0, g:null, face:null, sc:null, hemi0:null, pos:V(), home:V(), bt:0, step:0, dist:null, dk:-9, dpk:-1, lost:0, flick:null};
+const TALLTEX = new THREE.TextureLoader().load('models/tallface.png'); TALLTEX.encoding = THREE.sRGBEncoding;
+const TALLFM = new THREE.MeshBasicMaterial({map:TALLTEX, color:new THREE.Color(3.2, 3.2, 3.2), transparent:true, depthWrite:false, fog:false, side:THREE.DoubleSide}); TALLFM.userData.keep = true;
+const TALLBM = new THREE.MeshBasicMaterial({color:0x000000}); TALLBM.userData.keep = true;
+const TALL_FW = 1.05, TALL_FH = TALL_FW*512/300, TALL_H = 6.9;
+function tallMake(){
+  const g = new THREE.Group(), add = (geo, x, y, z, rz, rx) => { const m = new THREE.Mesh(geo, TALLBM); m.position.set(x, y, z); m.rotation.set(rx || 0, 0, rz || 0); g.add(m); return m; };
+  [-1, 1].forEach(s => { add(new THREE.CylinderGeometry(.075, .045, 3.5, 8), s*.15, 1.75, 0, s*.025); add(new THREE.CylinderGeometry(.055, .028, 3.7, 8), s*.44, 3.55, .06, -s*.07, .05); add(new THREE.ConeGeometry(.05, .5, 6), s*.57, 1.5, .1, Math.PI - s*.05); });
+  const t = add(new THREE.CylinderGeometry(.24, .1, 2.0, 10), 0, 4.45, 0); t.scale.z = .55; add(new THREE.CylinderGeometry(.05, .07, .55, 8), 0, 5.65, .06, 0, .25);
+  const h = new THREE.Group(); h.position.set(0, 6.05, .16); h.rotation.x = .12; g.add(h);
+  const back = new THREE.Mesh(new THREE.SphereGeometry(.5, 16, 12), TALLBM); back.scale.set(.95, 1.6, .7); back.position.z = -.12; h.add(back);
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(TALL_FW, TALL_FH), TALLFM); f.position.z = .07; f.renderOrder = 5; h.add(f);
+  g.userData.head = h; g.userData.body = g.children.filter(o => o !== h).concat([back]); return g;
+}
+function tallFloorMake(){ const c = cv(512, 512), x = c.getContext('2d'); x.fillStyle = '#2a2b2d'; x.fillRect(0, 0, 512, 512); for (let i = 0; i < 3000; i++){ x.fillStyle = 'rgba(' + (Math.random() < .5 ? '0,0,0' : '80,80,84') + ',' + (Math.random()*.25) + ')'; x.fillRect(Math.random()*512, Math.random()*512, 2, 2); }
+  x.strokeStyle = 'rgba(0,0,0,.65)'; x.lineWidth = 3; for (let k = 0; k <= 512; k += 64){ x.beginPath(); x.moveTo(k, 0); x.lineTo(k, 512); x.stroke(); x.beginPath(); x.moveTo(0, k); x.lineTo(512, k); x.stroke(); }
+  x.globalCompositeOperation = 'destination-in'; const gr = x.createRadialGradient(256, 256, 0, 256, 256, 256); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(.35, 'rgba(0,0,0,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 512, 512);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), transparent:true, depthWrite:false, fog:false})); m.rotation.x = -Math.PI/2; m.renderOrder = -1; return m; }
+/* in the blackout nothing shows but a faint patch of floor under you and its face */
+function tallHide(on, hw){
+  if (on){ if (!TALL.fl){ TALL.fl = tallFloorMake(); scene.add(TALL.fl); TALL.vis = new Map(); TALL.bg = scene.background; scene.background = null; TALL.clr = renderer.getClearColor(new THREE.Color()).getHex(); renderer.setClearColor(0x000000); }
+    TALL.fl.position.set(hw.x, (terrain ? terrain(hw.x, hw.z) : 0) + .012, hw.z);
+    scene.children.forEach(o => { if (o === rig || o === TALL.g || o === TALL.fl || o.isLight || o.isCamera) return; if (!TALL.vis.has(o)) TALL.vis.set(o, o.visible); o.visible = false; }); return; }
+  if (!TALL.fl) return; scene.remove(TALL.fl); TALL.fl.material.map.dispose(); TALL.fl.material.dispose(); TALL.fl.geometry.dispose(); TALL.fl = null;
+  TALL.vis.forEach((v, o) => { o.visible = v; }); TALL.vis = null; scene.background = TALL.bg; renderer.setClearColor(TALL.clr);
+}
+const tallBody = on => { if (TALL.g) TALL.g.userData.body.forEach(o => { o.visible = on; }); };
+function tallScare(){ const f = new THREE.Mesh(new THREE.PlaneGeometry(TALL_FW, TALL_FH), new THREE.MeshBasicMaterial({map:TALLTEX, color:new THREE.Color(2.8, 2.8, 2.8), transparent:true, depthTest:false, depthWrite:false, fog:false})); f.renderOrder = 995; f.scale.setScalar(.15); f.position.set(0, -.02, -.34); camera.add(f); return f; }
+function tallSpot(hw, back){
+  camera.getWorldDirection(fxV1); fxV1.y = 0; if (fxV1.lengthSq() < 1e-4) fxV1.set(0, 0, -1); fxV1.normalize(); if (back) fxV1.negate();
+  const eye = V(hw.x, 1.6, hw.z);
+  for (const a of [0, .15, -.15, .3, -.3, .45, -.45, .7, -.7, 1, -1]) for (const d of [14, 12, 16, 10, 18, 8]){ const dx = fxV1.x*Math.cos(a) - fxV1.z*Math.sin(a), dz = fxV1.x*Math.sin(a) + fxV1.z*Math.cos(a), q = V(hw.x + dx*d, 1.6, hw.z + dz*d), c = cellAt(q.x, q.z);
+    if (c < 0 || !lvNav || !lvNav.nbr[c] || (lvNav.safe && lvNav.safe[c])) continue; if (!pathBlocked(eye, q) && !pathBlocked(eye, V(q.x, Math.min(CH - .3, 4.5), q.z))) return q.setY(0); }
+  return null;
+}
+function tallCanStart(){ return state === 'level' && !round && !dead && !kill && !clMon && monsters.length && lvNav && !inSafe(); }
+function tallStart(hw){
+  const p = tallSpot(hw, false) || tallSpot(hw, true); if (!p) return; TALL.ph = 'dark'; TALL.t0 = performance.now(); TALL.dark = true; TALL.para = true; TALL.cd = 1e15;
+  TALL.g = tallMake(); TALL.g.scale.setScalar(Math.min(1, (CH - .15)/TALL_H)); TALL.g.position.copy(p); TALL.home.copy(p); TALL.pos.copy(p); scene.add(TALL.g); tallBody(false);
+  TALL.hemi0 = hemi.intensity; hemi.intensity = 0; lampOn = false; vel.set(0, 0, 0);
+  thud(.8); beep(48, .25, 'square', .08); TALL.flick = lvFlick.map(m => m.visible); lvFlick.forEach(m => { m.visible = false; });
+  if (AU.master){ const t = ac.currentTime; AU.master.gain.cancelScheduledValues(t); AU.master.gain.setValueAtTime(AU.master.gain.value, t); AU.master.gain.linearRampToValueAtTime(0, t + .35); }
+  [0, 1].forEach(i => pulse(i, .6, 120));
+}
+function tallEnd(escaped){
+  tallHide(false);
+  if (TALL.g){ scene.remove(TALL.g); TALL.g = null; } if (TALL.sc){ camera.remove(TALL.sc); TALL.sc.material.dispose(); TALL.sc = null; }
+  if (TALL.hemi0 !== null && !dead){ hemi.intensity = TALL.hemi0; } TALL.hemi0 = null; if (TALL.flick){ lvFlick.forEach((m, i) => { m.visible = TALL.flick[i] !== false; }); TALL.flick = null; }
+  if (AU.master){ const t = ac.currentTime; AU.master.gain.cancelScheduledValues(t); AU.master.gain.setValueAtTime(AU.master.gain.value, t); AU.master.gain.linearRampToValueAtTime(1, t + .4); }
+  TALL.ph = ''; TALL.dark = false; TALL.para = false; TALL.cd = performance.now() + 100000 + Math.random()*60000;
+  if (escaped){ TALL.grace = performance.now() + 7000; monsters.forEach(m => { m.stunT = Date.now() + 7000; if (m.st === 'chase'){ m.st = 'roam'; m.stT = 3; } }); fxL.redT = 0; playS('whoosh', {vol:.8, rate:.6}); }
+  monsters.forEach(m => { m.g.visible = true; });
+}
+function tallNav(hw){ const N = lvNav, c0 = cellAt(hw.x, hw.z); if (c0 === TALL.dpk && TALL.dist) return; TALL.dpk = c0; const D = TALL.dist || (TALL.dist = new Int16Array(NC)); D.fill(-1); if (c0 < 0 || !N.nbr[c0]) return; D[c0] = 0; const q = [c0]; for (let h=0;h<q.length;h++){ const c = q[h]; for (const e of N.nbr[c]) if (D[e[0]] < 0){ D[e[0]] = D[c] + 1; q.push(e[0]); } } }
+function tallTick(dt){
+  const now = performance.now();
+  if (!TALL.ph){ if (now > TALL.cd && now > TALL.grace && tallCanStart()){ const hw = headW(); if (monsters.some(m => m.st === 'chase' && Math.hypot(m.g.position.x - hw.x, m.g.position.z - hw.z) < 4.8)) tallStart(hw); } return; }
+  if (state !== 'level' || round || dead){ tallEnd(false); return; }
+  const hw = headW(), el = (now - TALL.t0)/1000, g = TALL.g, p = TALL.pos; monsters.forEach(m => { m.g.visible = false; if (m.sh) m.sh.visible = false; }); lampOn = false;
+  const look = () => { if (g) g.rotation.y = Math.atan2(hw.x - p.x, hw.z - p.z); };
+  if (TALL.ph === 'dark'){ vel.set(0, 0, 0); look(); tallHide(true, hw); if (g){ g.userData.head.rotation.z = Math.sin(el*.9)*.06; g.userData.head.rotation.x = .12 + Math.sin(el*.6)*.03; } hemi.intensity = 0;
+    if (el >= 5){ TALL.ph = 'scare'; TALL.t0 = now; if (g) g.visible = false; TALL.sc = tallScare();
+      if (AU.master){ const t = ac.currentTime; AU.master.gain.cancelScheduledValues(t); AU.master.gain.setValueAtTime(1, t); }
+      playS('scream', {vol:2, rate:.72, rv:0}); playS('growl', {vol:2.4, rate:.55, rv:0}); playS('bigroar', {vol:1.4, rate:1.15}); noiseBurst(.8, .5, 2200); thud(1); beep(40, .9, 'sawtooth', .25);
+      flash.material.color.setHex(0x300000); flash.material.opacity = .5; [0, 1].forEach(i => pulse(i, 1, 700)); }
+    return; }
+  if (TALL.ph === 'scare'){ vel.set(0, 0, 0); const u = el; tallHide(true, hw); if (TALL.sc){ const k = Math.min(1, u/.12); TALL.sc.scale.setScalar(.15 + k*.1 + u*.03); TALL.sc.position.set((Math.random() - .5)*.025, -.02 + (Math.random() - .5)*.025, -.34); }
+    if (u >= .95){ camera.remove(TALL.sc); TALL.sc.material.dispose(); TALL.sc = null; tallHide(false); TALL.ph = 'chase'; TALL.t0 = now; TALL.dark = false; TALL.para = false; hemi.intensity = (TALL.hemi0 || .3)*.55; fxL.redT = now + 60000; lampOn = true;
+      if (TALL.flick) lvFlick.forEach((m, i) => { m.visible = TALL.flick[i] !== false; });
+      const back = tallSpot(hw, true), s = TALL.home.distanceTo(V(hw.x, 0, hw.z)) < 6 ? (back || TALL.home) : TALL.home; p.copy(s); if (g){ g.visible = true; g.position.copy(p); } tallBody(true); TALL.lost = 0; }
+    return; }
+  /* chase: it walks you down. sprint and break line of sight to lose it */
+  tallNav(hw); const N = lvNav, c = cellAt(p.x, p.z), D = TALL.dist, dc = c >= 0 && D ? D[c] : -1; let tx = hw.x, tz = hw.z;
+  if (dc > 0){ const e = N.nbr[c].filter(q => D[q[0]] === dc - 1)[0]; if (e){ const q = cellC(e[0]); fxV2.set(q[0] - e[1], 0, q[1] - e[2]).normalize(); tx = e[1] + fxV2.x*.9; tz = e[2] + fxV2.z*.9; const ddoor = Math.hypot(e[1] - p.x, e[2] - p.z); if (ddoor > .5){ tx = e[1]; tz = e[2]; } } }
+  const sp = Math.min(5.3, 2.2 + el*1.6); fxV2.set(tx - p.x, 0, tz - p.z); const dl = fxV2.length(); if (dl > .05){ fxV2.divideScalar(dl); const st = Math.min(dl, sp*dt); p.x += fxV2.x*st; p.z += fxV2.z*st; }
+  mcol.set(p.x, 1, p.z); const bx = mcol.x, bz = mcol.z; collide(mcol, .3, 0); p.x += mcol.x - bx; p.z += mcol.z - bz;
+  if (g){ g.position.copy(p); look(); g.position.y = Math.abs(Math.sin(el*5.5))*.05; g.userData.head.rotation.z = Math.sin(el*13)*.05; }
+  TALL.step -= dt; if (TALL.step <= 0){ TALL.step = .5; stepAt(p.x, .1, p.z, .5, true); thud(Math.max(.1, .7 - Math.hypot(hw.x - p.x, hw.z - p.z)*.03)); }
+  if (Math.random() < dt*.8) fxL.dip = .3 + Math.random()*.5;
+  const d = Math.hypot(hw.x - p.x, hw.z - p.z), pd = D && c >= 0 ? D[c] : 99, seen = !pathBlocked(V(hw.x, 1.6, hw.z), V(p.x, 1.6, p.z));
+  if (d < 1.15){ tallEnd(false); die('It found you.', 'IT SAW YOU'); return; }
+  TALL.lost = seen ? 0 : TALL.lost + dt;
+  if (d > 24 || pd > 3 || TALL.lost > 3.5 || el > 40){ tallEnd(true); }
+}
+const opDark = () => (performance.now() < OP.boEnd && !amMon) || TALL.dark;
+const opPara = () => performance.now() < OP.pzEnd || TALL.para;
 function opTargets(){ return mkTargets ? mkTargets() : []; }
 function opTgtName(){ if (OP.tgt === '*') return 'EVERYONE'; const p = zonePeers().find(q => q.peer === OP.tgt); return p ? String(p.presence.n || 'PLAYER').toUpperCase().slice(0, 12) : 'EVERYONE'; }
 function opToggle(){ if (!(isOwner || opIsMe()) || state === 'menu') return; OP.menu = !OP.menu; OP.dirty = true; if (!playS(OP.menu ? 'ui_open' : 'ui_back', {vol:.6})) uiClick(); [0, 1].forEach(i => pulse(i, .3, 40)); }
@@ -5840,7 +5936,7 @@ const myCosArr = () => ['hat', 'face', 'neck', 'hand', 'back'].map(k => myCos[k]
 function addCoins(n, why, quiet){ if (n > 0 && VIP.on()) n *= 2; coins += n; saveCos(); if (!playS('coin', {vol:.8})) beep(1320, .12, 'square', .05); if (!quiet) say('+' + n + ' coins' + (why ? '. ' + why : '.'), 3); cosDirty = true; drawTerm(); }
 const COS = [
   {id:'party', n:'PARTY HAT', s:'hat', p:25}, {id:'tie', n:'TIE', s:'neck', p:20}, {id:'hard', n:'HARD HAT', s:'hat', p:35}, {id:'shades', n:'SUNGLASSES', s:'face', p:40}, {id:'tophat', n:'TOP HAT', s:'hat', p:60},
-  {id:'phones', n:'HEADPHONES', s:'hat', p:70}, {id:'horns', n:'DEVIL HORNS', s:'hat', p:90}, {id:'chain', n:'GOLD CHAIN', s:'neck', p:100}, {id:'eyes', n:'RED EYES', s:'face', p:120}, {id:'halo', n:'HALO', s:'hat', p:150}, {id:'penguin', n:'PENGUIN', s:'hand', p:0, only:'PENGUINGT'}, {id:'raccoon', n:'RACCOON', s:'hand', p:0, only:'MATT'}, {id:'wings', n:'OSTRA WINGS', s:'back', p:0, mod:true},
+  {id:'phones', n:'HEADPHONES', s:'hat', p:70}, {id:'horns', n:'DEVIL HORNS', s:'hat', p:90}, {id:'chain', n:'GOLD CHAIN', s:'neck', p:100}, {id:'eyes', n:'RED EYES', s:'face', p:120}, {id:'halo', n:'HALO', s:'hat', p:150}, {id:'orange', n:'ORANGE', s:'hand', p:0, only:'SUNKIST'}, {id:'wings', n:'OSTRA WINGS', s:'back', p:0, mod:true},
   {id:'clown', n:'CLOWN NOSE', s:'face', p:30}, {id:'bowtie', n:'BOW TIE', s:'neck', p:35}, {id:'balloon', n:'BALLOON', s:'hand', p:40}, {id:'beanie', n:'BEANIE', s:'hat', p:45}, {id:'stache', n:'MUSTACHE', s:'face', p:50},
   {id:'chef', n:'CHEF HAT', s:'hat', p:55}, {id:'scarf', n:'SCARF', s:'neck', p:60}, {id:'cat', n:'CAT EARS', s:'hat', p:65}, {id:'bunny', n:'BUNNY EARS', s:'hat', p:75}, {id:'cowboy', n:'COWBOY HAT', s:'hat', p:80},
   {id:'monocle', n:'MONOCLE', s:'face', p:85}, {id:'backpack', n:'BACKPACK', s:'back', p:90}, {id:'propeller', n:'PROPELLER CAP', s:'hat', p:95}, {id:'torch', n:'TORCH', s:'hand', p:110}, {id:'viking', n:'VIKING HELMET', s:'hat', p:130},
@@ -5851,6 +5947,7 @@ const COS = [
   {id:'vipcrown', n:'VIP CROWN', s:'hat', p:0, vip:true}, {id:'viphalo', n:'NEON HALO', s:'hat', p:0, vip:true}, {id:'vipcape', n:'VIP CAPE', s:'back', p:0, vip:true}];
 const cosById = id => COS.find(c => c.id === id);
 let exclCos = new Set(); try { exclCos = new Set(JSON.parse(localStorage.getItem('s09Excl') || '[]') || []); } catch(e){}
+try { if (myCos.hand === 'penguin' || myCos.hand === 'raccoon'){ myCos.hand = ''; } } catch(e){}
 const hasCos = id => { const c = cosById(id); if (c && c.vip) return isOwner || VIP.on(); if (c && c.mod) return isOwner || amMod(); if (c && c.only){ if (String(myName).toUpperCase() === c.only && !exclCos.has(c.id)){ exclCos.add(c.id); try { localStorage.setItem('s09Excl', JSON.stringify([...exclCos])); } catch(e){} } return isOwner || amMod() || myName === c.only || exclCos.has(c.id); } return isOwner || amMod() || ownedCos.has(id); };
 /* the items themselves, sized for the gorilla head (faces -z) and torso */
 const CM = {
@@ -5870,6 +5967,13 @@ function wingSet(g, fm, fm2){ const W = [];
   g.userData.flap = W; }
 const GOLDA = new THREE.MeshStandardMaterial({color:0xe6b443, roughness:.2, metalness:.75, emissive:0x3a2604, emissiveIntensity:.8}), GOLDD = new THREE.MeshStandardMaterial({color:0x9a6a16, roughness:.3, metalness:.75, emissive:0x1e1202, emissiveIntensity:.8}), SLIT = new THREE.MeshStandardMaterial({color:0x050404, roughness:.9});
 const COS2 = {
+  /* a real-looking orange: dimpled peel, a little stem and a leaf */
+  orange:(g, M) => { const c = cv(256, 128), x = c.getContext('2d'); x.fillStyle = '#f08a14'; x.fillRect(0, 0, 256, 128); for (let i = 0; i < 2600; i++){ x.fillStyle = Math.random() < .5 ? 'rgba(170,70,0,.22)' : 'rgba(255,190,80,.18)'; x.beginPath(); x.arc(Math.random()*256, Math.random()*128, .6 + Math.random()*1.4, 0, 7); x.fill(); }
+    const t = new THREE.CanvasTexture(c), geo = new THREE.SphereGeometry(.05, 28, 20), P = geo.attributes.position; for (let i = 0; i < P.count; i++){ const y = P.getY(i); P.setY(i, y*.93); } geo.computeVertexNormals();
+    const o = M(geo, new THREE.MeshStandardMaterial({map:t, roughness:.55, color:0xffffff}), 0, 0, 0);
+    M(new THREE.CylinderGeometry(.004, .005, .012, 8), cmx('stem', {color:0x5a4a20, roughness:.8}), 0, .05, 0);
+    const lf = M(new THREE.SphereGeometry(.02, 12, 8), cmx('leaf', {color:0x2e6a20, roughness:.6}), .014, .055, 0); lf.scale.set(1.2, .18, .55); lf.rotation.z = -.4; g.children.forEach(k => { k.position.y += .05; k.position.z -= .09; }); },
+
   /* the default cube: plain grey, sharp edges, orange "selected" outline, and caleb. on every side */
   calebcube:(g, M) => { const c = cv(256, 256), x = c.getContext('2d'); x.fillStyle = '#c8c8c8'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#1a1a1a'; x.font = '600 58px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('caleb.', 128, 132);
     const t = new THREE.CanvasTexture(c), geo = new (window.__Box0 || THREE.BoxGeometry)(.18, .18, .18), cube = M(geo, new THREE.MeshStandardMaterial({map:t, roughness:.55, metalness:0}), 0, .255, 0);
@@ -5925,7 +6029,7 @@ const COS2 = {
 /* small corrections so each item sits on the new head (head centre at 0, eyes y .014 z -.152, top of head y .16, muzzle front z -.2) */
 const COS_FIT = {tophat:[0, -.045, 0], party:[0, -.035, 0], clown:[0, 0, .018], hockey:[0, 0, .035], penguin:[0, 0, 0, 1.6], raccoon:[0, 0, 0, 1.6], stache:[0, .01, .012], monocle:[0, 0, .02]};
 function cosMesh(id){
-  const g = new THREE.Group(), M = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); g.add(o); return o; };
+  const g = new THREE.Group(), M = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.userData.cos = true; o.position.set(x || 0, y || 0, z || 0); g.add(o); return o; };
   if (id === 'tophat'){ M(new THREE.CylinderGeometry(.1, .095, .17, 20), CM.black, 0, .27, .01); M(new THREE.CylinderGeometry(.165, .165, .012, 24), CM.black, 0, .19, .01); M(new THREE.CylinderGeometry(.101, .101, .03, 20), CM.red, 0, .21, .01); g.rotation.x = -.1; }
   else if (id === 'hard'){ const d = M(new THREE.SphereGeometry(.16, 20, 10, 0, Math.PI*2, 0, Math.PI/2), CM.yel, 0, .1, .01); d.scale.y = .9; M(new THREE.CylinderGeometry(.18, .18, .012, 24), CM.yel, 0, .1, -.02); M(new THREE.BoxGeometry(.025, .02, .3), CM.yel, 0, .24, .01); }
   else if (id === 'party'){ const c = M(new THREE.ConeGeometry(.075, .22, 18), CM.party, .03, .3, .01); c.rotation.z = -.2; M(new THREE.SphereGeometry(.025, 10, 8), CM.yel, .053, .41, .01); }
@@ -5965,7 +6069,7 @@ function cosMesh(id){
     for (let k=0;k<7;k++){ const u = k/6, o = e(k%2 ? dk : lt, .028 - u*.008, .028 - u*.008, .03, 0, .03 + u*.13 + Math.sin(u*2.5)*.02, .05 + Math.sin(u*1.8)*.06); o.rotation.x = -u; }
     g.userData.pen = P; }
   else if (id === 'tie'){ M(new THREE.BoxGeometry(.04, .035, .02), CM.red, 0, .25, -.2); const b = M(new THREE.BoxGeometry(.05, .2, .012), CM.red, 0, .13, -.225); b.rotation.x = .2; }
-  const F = COS_FIT[id]; if (F){ g.position.set(F[0], F[1], F[2]); if (F[3]) g.scale.setScalar(F[3]); } return g;
+  const F = COS_FIT[id]; if (F){ g.position.set(F[0], F[1], F[2]); if (F[3]) g.scale.setScalar(F[3]); } g.traverse(o => { o.userData.cos = true; }); return g;
 }
 /* put a player's chosen items on their avatar; called from setAv */
 function cosApply(a, cs){
@@ -6122,9 +6226,11 @@ let mirror = null; const MIR = {x:-11.96, y:1.6, z:5.4, w:2.0, h:2.6};
   const mback = new THREE.Mesh(new THREE.PlaneGeometry(MIR.w, MIR.h), new THREE.MeshStandardMaterial({color:0x5a6268, roughness:.08, metalness:.9})); mback.position.set(MIR.x + .05, MIR.y, MIR.z); mback.rotation.y = Math.PI/2; lobbyG.add(mback);
   const ms = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .26), new THREE.MeshBasicMaterial({map:labelTex('MIRROR', '#b9bdc0', 512, 90, 40), transparent:true, fog:false})); ms.position.set(MIR.x + .07, MIR.y + MIR.h/2 + .3, MIR.z); ms.rotation.y = Math.PI/2; lobbyG.add(ms);
   if (!THREE.Reflector){ const back = new THREE.Mesh(new THREE.PlaneGeometry(MIR.w, MIR.h), new THREE.MeshStandardMaterial({color:0x9aa4ab, roughness:.05, metalness:.9})); back.position.set(MIR.x + .07, MIR.y, MIR.z); back.rotation.y = Math.PI/2; lobbyG.add(back); return; }
-  mirror = new THREE.Reflector(new THREE.PlaneGeometry(MIR.w, MIR.h), {textureWidth:512, textureHeight:666, clipBias:.003, color:0x8a8d90});
+  mirror = new THREE.Reflector(new THREE.PlaneGeometry(MIR.w, MIR.h), {textureWidth:384, textureHeight:500, clipBias:.003, color:0x8a8d90});
   mirror.position.set(MIR.x + .07, MIR.y, MIR.z); mirror.rotation.y = Math.PI/2; lobbyG.add(mirror);
-  const ob = mirror.onBeforeRender; mirror.onBeforeRender = function(r, s, c){ const on = mirrorSelf(true); try { ob.apply(this, arguments); } finally { if (on) mirrorSelf(false); } };
+  /* the reflection is redrawn at most once per frame (not once per eye), every other frame, and without the far-away Classic map, the shop or monsters in it */
+  const ob = mirror.onBeforeRender; let mirF = -1; mirror.onBeforeRender = function(r, s, c){ if (frameN === mirF || (frameN & 1)) return; mirF = frameN; const hid = []; [typeof lvGroup !== 'undefined' ? lvGroup : null, typeof cosG !== 'undefined' ? cosG : null, typeof ES !== 'undefined' ? ES.g : null].forEach(g => { if (g && g.visible){ g.visible = false; hid.push(g); } }); const sa = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+    const on = mirrorSelf(true); try { ob.apply(this, arguments); } finally { if (on) mirrorSelf(false); hid.forEach(g => { g.visible = true; }); renderer.shadowMap.autoUpdate = sa; } };
 })();
 let mirState = null, mirNear = false;
 function mirrorSelf(on){
@@ -6162,7 +6268,8 @@ function cosTick(dt, t, hw){
     if (!(vr && (hands[0].has || hands[1].has))) selfAv.g.visible = false; }
 }
 /* ---------- the hall of fame: a long gold-lit wall beside the monster chamber; the owner adds and removes names from the lobby computer ---------- */
-let fameList = ['MATT', 'PENGUINGT', 'OSTRA', 'WIK', 'JELLONUGGET']; try { const f = JSON.parse(localStorage.getItem('s09Fame') || 'null'); if (Array.isArray(f)) fameList = f.map(n => String(n).toUpperCase().slice(0, 12)).slice(0, 8); if (!localStorage.getItem('s09Fame2')){ ['WIK', 'JELLONUGGET'].forEach(n => { if (fameList.indexOf(n) < 0) fameList.push(n); }); fameList = fameList.slice(0, 8); localStorage.setItem('s09Fame2', '1'); localStorage.setItem('s09Fame', JSON.stringify(fameList)); } } catch(e){}
+let fameList = ['MATT', 'PENGUINGT', 'OSTRA', 'SUNKIST', 'JELLONUGGET']; try { const f = JSON.parse(localStorage.getItem('s09Fame') || 'null'); if (Array.isArray(f)) fameList = f.map(n => String(n).toUpperCase().slice(0, 12)).slice(0, 8); if (!localStorage.getItem('s09Fame2')){ ['WIK', 'JELLONUGGET'].forEach(n => { if (fameList.indexOf(n) < 0) fameList.push(n); }); fameList = fameList.slice(0, 8); localStorage.setItem('s09Fame2', '1'); localStorage.setItem('s09Fame', JSON.stringify(fameList)); } } catch(e){}
+const famFix = L => L.map(n => n === 'WIK' ? 'SUNKIST' : n).filter((n, i, A) => A.indexOf(n) === i); fameList = famFix(fameList);
 function famSave(){ try { localStorage.setItem('s09Fame', JSON.stringify(fameList)); } catch(e){} }
 let famG = null, famKey = null;
 const FAMM = {dark:new THREE.MeshStandardMaterial({color:0x111113, roughness:.45}), niche:new THREE.MeshStandardMaterial({color:0x07070a, roughness:.9}), velvet:new THREE.MeshStandardMaterial({color:0x5a0c14, roughness:.95}), brz:new THREE.MeshStandardMaterial({color:0x8a6a3c, roughness:.35, metalness:.6, emissive:0x1c1206}), glow:new THREE.MeshBasicMaterial({color:0xffd890, transparent:true, opacity:.09, blending:THREE.AdditiveBlending, depthWrite:false, fog:false, side:THREE.DoubleSide})};
@@ -6418,8 +6525,9 @@ function epTick(hw, t, batN){
 /* desktop: click the panel buttons */
 function escapeWin(){ if (window.__s09esc) return; window.__s09esc = 1; flash.material.color.setHex(0xffffff); flash.material.opacity = 1; if (!playS('win', {vol:.8, rv:0})){ [262, 330, 392, 523].forEach((f, k) => beep(f, 2.6, 'sine', .09, k*.22)); } say('Daylight. Or something like it.', 6); setTimeout(() => { window.__s09esc = 0; flash.material.color.setHex(0xdadddf); enterLobby('You made it out. Nobody is going to believe you. +50 coins.'); }, 2600); }
 /* ======================= PROP HUNT: hiders in Hide and Seek can turn into furniture ======================= */
-const PROPS = ['box', 'chair', 'barrel', 'cone', 'trash', 'plant'], PROPN = {box:'CRATE', chair:'CHAIR', barrel:'BARREL', cone:'TRAFFIC CONE', trash:'TRASH CAN', plant:'PLANT'};
-const PRM = {wood:new THREE.MeshStandardMaterial({color:0x8a6a3c, roughness:.8}), dark:new THREE.MeshStandardMaterial({color:0x2a2c2e, roughness:.6, metalness:.4}), metal:new THREE.MeshStandardMaterial({color:0x6c7a84, roughness:.4, metalness:.7}), orange:new THREE.MeshStandardMaterial({color:0xff6a1a, roughness:.6}), white:new THREE.MeshStandardMaterial({color:0xe8e8e8, roughness:.5}), green:new THREE.MeshStandardMaterial({color:0x2f7a3a, roughness:.8}), pot:new THREE.MeshStandardMaterial({color:0x8a4a2a, roughness:.8}), blue:new THREE.MeshStandardMaterial({color:0x2a5aa8, roughness:.5, metalness:.3})};
+const PROPS = ['box', 'chair', 'barrel', 'cone', 'trash', 'plant', 'tv', 'tires', 'bucket', 'locker', 'boxes', 'sofa'], PROPN = {box:'CRATE', chair:'CHAIR', barrel:'BARREL', cone:'TRAFFIC CONE', trash:'TRASH CAN', plant:'PLANT', tv:'OLD TV', tires:'STACK OF TYRES', bucket:'MOP BUCKET', locker:'LOCKER', boxes:'CARDBOARD BOXES', sofa:'SOFA'};
+const PRM = {wood:new THREE.MeshStandardMaterial({color:0x8a6a3c, roughness:.8}), dark:new THREE.MeshStandardMaterial({color:0x2a2c2e, roughness:.6, metalness:.4}), metal:new THREE.MeshStandardMaterial({color:0x6c7a84, roughness:.4, metalness:.7}), orange:new THREE.MeshStandardMaterial({color:0xff6a1a, roughness:.6}), white:new THREE.MeshStandardMaterial({color:0xe8e8e8, roughness:.5}), green:new THREE.MeshStandardMaterial({color:0x2f7a3a, roughness:.8}), pot:new THREE.MeshStandardMaterial({color:0x8a4a2a, roughness:.8}), blue:new THREE.MeshStandardMaterial({color:0x2a5aa8, roughness:.5, metalness:.3}), locker:new THREE.MeshStandardMaterial({color:0x3e4a44, roughness:.62, metalness:.35})};
+Object.assign(PRM, {screen:new THREE.MeshStandardMaterial({color:0x0e1416, roughness:.1, metalness:.3, emissive:0x05090a}), rubber:new THREE.MeshStandardMaterial({color:0x141414, roughness:.9}), yellow:new THREE.MeshStandardMaterial({color:0xd8b21a, roughness:.5}), card:new THREE.MeshStandardMaterial({color:0xa07a48, roughness:.9}), fabric:new THREE.MeshStandardMaterial({color:0x5a3a3a, roughness:.95})});
 Object.values(PRM).forEach(m => { m.userData.keep = true; });
 function makeProp(k){ const g = new THREE.Group(), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
   if (k === 'box'){ add(new THREE.BoxGeometry(.8, .8, .8), PRM.wood, 0, .4, 0); [-.41, .41].forEach(z => add(new THREE.BoxGeometry(.82, .1, .02), PRM.dark, 0, .4, z)); }
@@ -6427,10 +6535,16 @@ function makeProp(k){ const g = new THREE.Group(), add = (geo, m, x, y, z) => { 
   else if (k === 'barrel'){ add(new THREE.CylinderGeometry(.32, .32, .9, 18), PRM.blue, 0, .45, 0); [.15, .75].forEach(y => add(new THREE.CylinderGeometry(.33, .33, .05, 18), PRM.dark, 0, y, 0)); }
   else if (k === 'cone'){ add(new THREE.ConeGeometry(.2, .7, 16), PRM.orange, 0, .38, 0); add(new THREE.CylinderGeometry(.205, .14, .1, 16), PRM.white, 0, .36, 0); add(new THREE.BoxGeometry(.45, .04, .45), PRM.orange, 0, .02, 0); }
   else if (k === 'trash'){ add(new THREE.CylinderGeometry(.26, .22, .75, 16), PRM.metal, 0, .375, 0); add(new THREE.CylinderGeometry(.28, .28, .06, 16), PRM.dark, 0, .77, 0); }
+  else if (k === 'tv'){ add(new THREE.BoxGeometry(.6, .45, .45), PRM.dark, 0, .55, 0); const sc = add(new THREE.BoxGeometry(.48, .34, .02), PRM.screen, 0, .56, -.23); add(new THREE.BoxGeometry(.5, .3, .4), PRM.wood, 0, .15, 0); }
+  else if (k === 'tires'){ [0, 1, 2].forEach(i => { const t = add(new THREE.TorusGeometry(.26, .1, 10, 20), PRM.rubber, 0, .1 + i*.2, 0); t.rotation.x = Math.PI/2; }); }
+  else if (k === 'bucket'){ add(new THREE.CylinderGeometry(.24, .2, .4, 16), PRM.yellow, 0, .2, 0); add(new THREE.CylinderGeometry(.02, .02, 1.2, 8), PRM.wood, .1, .7, .05).rotation.z = -.2; add(new THREE.CylinderGeometry(.09, .09, .1, 10), PRM.white, -.02, .12, .03); }
+  else if (k === 'locker'){ add(new THREE.BoxGeometry(.5, 1.8, .5), PRM.locker, 0, .9, 0); [.5, 1.3].forEach(y => add(new THREE.BoxGeometry(.3, .03, .02), PRM.dark, 0, y, -.255)); add(new THREE.BoxGeometry(.03, .14, .03), PRM.dark, .18, .95, -.26); }
+  else if (k === 'boxes'){ [[0, .2, 0, .5], [.05, .6, .03, .36], [-.04, .9, -.02, .26]].forEach(q => add(new THREE.BoxGeometry(q[3], q[3]*.8, q[3]), PRM.card, q[0], q[1], q[2])); }
+  else if (k === 'sofa'){ add(new THREE.BoxGeometry(1.5, .35, .7), PRM.fabric, 0, .3, 0); add(new THREE.BoxGeometry(1.5, .5, .18), PRM.fabric, 0, .65, .26); [-1, 1].forEach(sd => add(new THREE.BoxGeometry(.18, .5, .7), PRM.fabric, sd*.66, .45, 0)); }
   else { add(new THREE.CylinderGeometry(.22, .17, .4, 14), PRM.pot, 0, .2, 0); [[0, .75, 0, .32], [.15, .6, .1, .22], [-.14, .62, -.08, .22]].forEach(q => { const o = add(new THREE.SphereGeometry(1, 12, 9), PRM.green, q[0], q[1], q[2]); o.scale.setScalar(q[3]); }); }
   return g; }
 let myProp = null; const propWrist = new THREE.Group(); propWrist.visible = false; scene.add(propWrist); const propIcons = [];
-PROPS.forEach((k, i) => { const p = makeProp(k); p.scale.setScalar(.09); const a = i/PROPS.length*Math.PI*2; p.position.set(Math.cos(a)*.13, .05 + Math.sin(a)*.13, 0); p.userData.k = k; p.userData.pr = false; propWrist.add(p); propIcons.push(p); });
+PROPS.forEach((k, i) => { const p = makeProp(k); p.scale.setScalar(.09); const a = i/PROPS.length*Math.PI*2; p.position.set(Math.cos(a)*.17, .05 + Math.sin(a)*.17, 0); p.userData.k = k; p.userData.pr = false; propWrist.add(p); propIcons.push(p); });
 const propOff = new THREE.Mesh(new THREE.SphereGeometry(.025, 10, 8), new THREE.MeshBasicMaterial({color:0xff4a3a, fog:false})); propOff.position.set(0, .05, 0); propWrist.add(propOff);
 const propOn = () => state === 'level' && round && round.m === 'h' && !amMon && !dead && (!round.cfg || round.cfg.props !== 0);
 function setProp(k){ if (k === myProp) return; myProp = k; pub({pp:k}); beep(k ? 660 : 330, .12, 'sine', .1); playS('whoosh', {vol:.8}); say(k ? 'You are a ' + PROPN[k].toLowerCase() + '. Stand still.' : 'You are yourself again.', 2.5); }
@@ -6440,16 +6554,29 @@ function propTick(dt){
   const on = propOn(); if (!on && myProp){ myProp = null; pub({pp:null}); }
   const L = hands[HL()], Rh = hands[1 - HL()]; propWrist.visible = on && L.has && renderer.xr.isPresenting;
   if (propWrist.visible){ propWrist.position.copy(L.vis).add(_pw.set(0, .12, 0)); propWrist.quaternion.copy(camera.getWorldQuaternion(new THREE.Quaternion()));
-    propIcons.forEach(p => { p.rotation.y += dt; p.getWorldPosition(_pw); const hit = Rh.has && Rh.vis.distanceTo(_pw) < .05; if (hit && !p.userData.pr) setProp(p.userData.k); p.userData.pr = hit; p.scale.setScalar(myProp === p.userData.k ? .12 : .09); });
+    propIcons.forEach(p => { p.rotation.y += dt; p.getWorldPosition(_pw); const hit = Rh.has && Rh.vis.distanceTo(_pw) < .05; if (hit && !p.userData.pr) setProp(p.userData.k); p.userData.pr = hit; p.scale.setScalar(myProp === p.userData.k ? .1 : .075); });
     propOff.getWorldPosition(_pw); const h2 = Rh.has && Rh.vis.distanceTo(_pw) < .045; if (h2 && !propOff.userData.pr) setProp(null); propOff.userData.pr = h2; }
 }
 /* other players who are props */
 const propBody = new Map();
-function propRender(p, a){ const k = p.presence.pp; let b = propBody.get(p.peer); if (b && b.k !== k){ scene.remove(b.g); propBody.delete(p.peer); b = null; }
+function propRender(p, a){ let k = p.presence.pp; if (k && amMon && Array.isArray(p.presence.p)){ const q = p.presence.p, hw = headW(); if (Math.hypot(hw.x - q[0], hw.z - q[2]) < 3) k = null; } let b = propBody.get(p.peer); if (b && b.k !== k){ scene.remove(b.g); propBody.delete(p.peer); b = null; }
   if (!k || !(state === 'level' && round && round.m === 'h')){ if (a.propHid){ a.propHid = false; a.g.children.forEach(c => { c.visible = true; }); } return; }
   if (!b){ b = {k:k, g:makeProp(k)}; scene.add(b.g); propBody.set(p.peer, b); }
   const q = p.presence.p; if (q){ b.g.position.set(q[0], 0, q[2]); b.g.rotation.y = +p.presence.r || 0; }
   a.propHid = true; a.g.children.forEach(c => { c.visible = c === a.beam && a.beam.visible; }); if (a.beam.visible && q) a.beam.position.set(q[0], 19, q[2]); }
+/* Hide and Seek maps get extra furniture to hide behind: the same pieces, in the same places, for everyone in the round */
+const HSC = {g:null, rid:'', boxes:[]};
+function hsClutter(){ const want = state === 'level' && round && round.m === 'h' && lvNav && lvGroup; if (!want){ if (HSC.g){ scene.remove(HSC.g); HSC.g = null; HSC.rid = ''; if (state === 'level') setBoxes(lvBoxes); } return; }
+  if (HSC.rid === round.id) return; if (HSC.g) scene.remove(HSC.g); HSC.rid = round.id; HSC.g = new THREE.Group(); scene.add(HSC.g); HSC.boxes = [];
+  let sd = hashStr(String(round.id)) || 1; const R = () => { sd = (sd*16807) % 2147483647; return (sd - 1)/2147483646; };
+  const kinds = ['box', 'barrel', 'locker', 'boxes', 'sofa', 'tires', 'trash', 'tv', 'chair', 'plant', 'bucket', 'cone'], size = {box:.45, barrel:.36, locker:.3, boxes:.3, sofa:.8, tires:.38, trash:.3, tv:.33, chair:.3, plant:.25, bucket:.26, cone:.25};
+  const NC = lvNav.nbr.length, tmp = V(); let placed = 0;
+  for (let c = 0; c < NC; c++){ if (lvNav.safe[c]) continue; const q = cellC(c), n = 2 + Math.floor(R()*3);
+    for (let k = 0; k < n; k++){ const kd = kinds[Math.floor(R()*kinds.length)], r = size[kd], x = q[0] + (R() - .5)*(C - 2.4), z = q[1] + (R() - .5)*(C - 2.4); tmp.set(x, 1, z);
+      let clear = true; nearB(tmp).forEach(b => { if (x > b.min.x - r - .5 && x < b.max.x + r + .5 && z > b.min.z - r - .5 && z < b.max.z + r + .5 && b.max.y > .2 && b.min.y < 2) clear = false; }); if (!clear) continue;
+      const m = makeProp(kd); m.position.set(x, 0, z); m.rotation.y = Math.floor(R()*4)*Math.PI/2 + (R() - .5)*.3; HSC.g.add(m); const hh = kd === 'locker' ? 1.8 : kd === 'sofa' ? .8 : kd === 'boxes' ? 1.1 : .9;
+      HSC.boxes.push({min:V(x - r, 0, z - r), max:V(x + r, hh, z + r)}); placed++; } }
+  setBoxes(lvBoxes.concat(HSC.boxes)); }
 function propCleanup(seen){ propBody.forEach((b, id) => { if (!seen.has(id) || !(state === 'level' && round && round.m === 'h')){ scene.remove(b.g); propBody.delete(id); } }); }
 /* ======================= MODERATOR ROOM: a door in the lobby; mods and the owner get in, anyone else is banned for a day ======================= */
 let MODG = null; const MODR = V(0, 0, -80), modDoorPos = V(-11.7, 1.3, -13.3); let crashStick = false, crashed = false; const myBd = {b:0, c:0, f:0};
@@ -7263,6 +7390,8 @@ function wpnTick(dt, t, hw){ for (let i = ZAPS.length - 1; i >= 0; i--){ const Z
     else { const z = !!keys.KeyZ; if (z && !W8.zK) wpnFire(); W8.zK = z; } }
   else W8.said = false;
   if (wpnBtn) wpnBtn.hidden = !(show && devMode() === 'touch'); }
+const propBtn = (() => { const b = document.createElement('button'); b.textContent = 'PROP'; b.hidden = true; b.style.cssText = 'position:fixed;right:22px;bottom:290px;z-index:31;width:74px;height:74px;border-radius:50%;border:2px solid rgba(255,200,120,.7);background:rgba(40,24,10,.7);color:#ffe2b8;font:700 14px "IBM Plex Mono",monospace;letter-spacing:.1em'; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); propCycle(); }); document.body.appendChild(b); return b; })();
+setInterval(() => { propBtn.hidden = !(typeof propOn === 'function' && propOn() && devMode() === 'touch'); }, 300);
 const wpnBtn = (() => { const b = document.createElement('button'); b.textContent = 'STUN'; b.hidden = true; b.style.cssText = 'position:fixed;right:22px;bottom:200px;z-index:31;width:74px;height:74px;border-radius:50%;border:2px solid rgba(150,210,255,.7);background:rgba(10,24,40,.7);color:#cfe8ff;font:700 14px "IBM Plex Mono",monospace;letter-spacing:.1em'; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); wpnFire(); }); document.body.appendChild(b); return b; })();
 const fxQ1 = new THREE.Quaternion();
 /* ---------- Main loop ---------- */
@@ -7315,7 +7444,7 @@ renderer.setAnimationLoop(() => {
         if (false){ if (lvIdx < 2){ if (!playS('lever', {vol:1.2})) beep(98, 1.2, 'sine', .12); enterLevel(lvIdx + 1, 'normal'); addCoins(10, '', true); setTimeout(() => say('+10 coins. Floor cleared.', 3), 7500); } else if (!window.__s09esc){ window.__s09esc = 1; flash.material.color.setHex(0xffffff); flash.material.opacity = 1; if (!playS('win', {vol:.8, rv:0})){ [262, 330, 392, 523].forEach((f, k) => beep(f, 2.6, 'sine', .09, k*.22)); } say('Daylight. Or something like it.', 6); setTimeout(() => { window.__s09esc = 0; flash.material.color.setHex(0xdadddf); addCoins(50, '', true); enterLobby('You made it out. Nobody is going to believe you. +50 coins.'); }, 2600); } }
       }
     }
-    if (state === 'level' && round && dead) roundTick(); pingTick();
+    if (state === 'level' && round && dead) roundTick(); pingTick(); hsClutter();
     msgT -= dt; if (msgT <= 0 && msg){ msg = ''; drawHud(); } hudT += dt; if (hudT > .5){ hudT = 0; drawHud(); }
     pubT += dt; if (pubT > (state === 'arena' && R && R.peers().length > 16 ? .1 : .066)){ pubT = 0; pub(); }
     const seenIds = new Set();
@@ -7324,6 +7453,7 @@ renderer.setAnimationLoop(() => {
     const showSelf = renderer.xr.isPresenting && !dead && (hands[0].has || hands[1].has);
     selfAv.g.visible = showSelf && !(mkRole() && !(isBM() && bmEl() < bmT().tf1 + bmT().rd)) && !clMon;
     if (showSelf){ const hh = headW(), yy = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ').y + rig.rotation.y; vrHandPose(); setAv(selfAv, {c:myColor, n:'', o:0, cs:myCosArr(), hq:myHq, hf:myHf, hd:myHd(), p:[hh.x, hh.y, hh.z], a:(hands[HL()].has ? hands[HL()].vis : hh).toArray(), b:(hands[1 - HL()].has ? hands[1 - HL()].vis : hh).toArray(), r:yy}, false); selfAv.head.visible = false; selfAv.tag.s.visible = false; selfAv.own.visible = false; hands.forEach(h => { h.mesh.visible = false; }); }
+    if (renderer.xr.isPresenting && !dead && !selfAv.g.visible){ const gm = GR.my || ''; hands.forEach((h, i) => { h.mesh.visible = h.has && gm.indexOf(i === HL() ? 'L' : 'R') < 0; }); }
     if (state === 'lobby'){ prev.g.visible = true; setAv(prev, {c:myColor, n:myName, o:isOwner ? 1 : 0, cs:myCosArr(), p:[9, 1.48, 2], a:[8.55 + Math.sin(t*1.3)*.05, .98, 2.15], b:[9.45, .98 + Math.sin(t*1.7)*.06, 2.15], r:-Math.PI/2 + Math.sin(t*.6)*.6}, false); } else prev.g.visible = false;
     voiceTick(dt);
     loadTick(dt, t);
@@ -7332,7 +7462,7 @@ renderer.setAnimationLoop(() => {
     portalFields.forEach((m, k) => { m.opacity = .3 + .14*Math.sin(t*3 + k); });
     if (state === 'level') lvFlick.forEach((m, k) => { m.visible = Math.sin(t*(9 + k) + k*7)*Math.sin(t*2.3 + k) < .55 || Math.random() < .2; });
   }
-  tagRule(); lobbyMusicTick(); touchUiTick(); lamp.intensity = lampOn && !opDark() ? 3.2 : 0; fillL.intensity = (state === 'lobby' ? .7 : lampOn ? .25 : .12)*(opDark() ? 0 : 1); camRender();
+  tagRule(); lobbyMusicTick(); touchUiTick(); tallTick(dt); lamp.intensity = lampOn && !opDark() ? 3.2 : 0; fillL.intensity = (state === 'lobby' ? .7 : lampOn ? .25 : .12)*(opDark() ? 0 : 1); camRender();
 });
 })();
 </script>
