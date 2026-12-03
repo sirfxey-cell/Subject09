@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><title>send</title><body>sending<script>
 (async()=>{const fs=['cover-landscape-2560x1440.png','cover-square-1440x1440.png','cover-portrait-1008x1440.png','hero-3000x900.png','icon-512.png','screenshot-1.png','screenshot-2.png','screenshot-3.png','screenshot-4.png','screenshot-5.png'];
-for(const f of fs){const b=await (await fetch(f,{cache:'no-store'})).arrayBuffer(); window.opener&&window.opener.postMessage({s09:f,b},'https://developers.meta.com',[b]);}
+for(const f of fs){const b=await (await fetch(f,{cache:'no-store'})).arrayBuffer(); (window.opener||window.parent).postMessage({s09:f,b},'https://developers.meta.com',[b]);}
 document.body.textContent='done';})();
 </script>
