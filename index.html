@@ -278,7 +278,7 @@ function pulse(i, a, ms){ ms = ms || 40; try { const gp = gps[i]; if (!gp) retur
 /* ---------- Collision ---------- */
 let boxes = [], terrain = null, bgrid = new Map(); const NOB = [];
 function setBoxes(list){ boxes = list; bgrid = new Map(); list.forEach(b => { for (let ix = Math.floor((b.min.x - .5)/8); ix <= Math.floor((b.max.x + .5)/8); ix++) for (let iz = Math.floor((b.min.z - .5)/8); iz <= Math.floor((b.max.z + .5)/8); iz++){ const k = ix*1000 + iz; let a = bgrid.get(k); if (!a) bgrid.set(k, a = []); a.push(b); } }); }
-const nearB = p => bgrid.get(Math.floor(p.x/8)*1000 + Math.floor(p.z/8)) || NOB;
+let ncA = false; const nearB = p => ncA ? NOB : (bgrid.get(Math.floor(p.x/8)*1000 + Math.floor(p.z/8)) || NOB);
 function collide(p, r, fy){
   let hit = false; const fl = fy + (terrain ? terrain(p.x, p.z) : 0); if (p.y < fl){ p.y = fl; hit = true; }
   for (const b of nearB(p)){
@@ -649,10 +649,10 @@ portalPosts.length = 0;
 const lobbyPortals = [mkPortal(lobbyG, 'h', 'HIDE & SEEK', 0x9fd0ff, -8, 1.3, -15.5), mkPortal(lobbyG, 'b', 'BE THE MONSTER', 0xff4a3a, 8, 1.3, -15.5)];
 portalPosts.forEach(b => lobbyBoxes.push(b));
 const LV = [
-  {n:'Floor 1: Offices', fog:0x06090a, dens:.05, hemi:.2, mon:3, sp:2.6, frz:true, sc:1, st:'★☆☆'},
-  {n:'Floor 2: Cells', fog:0x0b0606, dens:.058, hemi:.15, mon:4, sp:3.7, frz:false, sc:1.08, st:'★★☆'},
-  {n:'Floor 3: Basement', fog:0x04070c, dens:.066, hemi:.11, mon:6, sp:4.4, frz:false, sc:1.2, st:'★★★'},
-  {n:'Level 0: Backrooms', fog:0x1c1708, dens:.045, hemi:.3, mon:4, sp:3.9, frz:false, sc:1.12, st:'★★★'}];
+  {n:'Floor 1: Offices', fog:0x06090a, dens:.05, hemi:.2, mon:1, sp:2.6, frz:true, sc:1, st:'★☆☆'},
+  {n:'Floor 2: Cells', fog:0x0b0606, dens:.058, hemi:.15, mon:2, sp:3.7, frz:false, sc:1.08, st:'★★☆'},
+  {n:'Floor 3: Basement', fog:0x04070c, dens:.066, hemi:.11, mon:3, sp:4.4, frz:false, sc:1.2, st:'★★★'},
+  {n:'Level 0: Backrooms', fog:0x1c1708, dens:.045, hemi:.3, mon:2, sp:3.9, frz:false, sc:1.12, st:'★★★'}];
 const boards = LV.map((T, i) => { const c = cv(512, 384), g = c.getContext('2d'), tex = new THREE.CanvasTexture(c), m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.05), new THREE.MeshBasicMaterial({map:tex, fog:false})); m.position.set((i - (LV.length - 1)/2)*2.5, 1.65, -7.9); lobbyG.add(m); return {m:m, c:c, g:g, tex:tex, last:''}; });
 function drawBoards(cnt, win, blk){
   boards.forEach((b, i) => {
@@ -681,7 +681,7 @@ const TW = 2.4, TH = 1.6, tcv = cv(768, 512), tg = tcv.getContext('2d'), tTex = 
 const term = new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshBasicMaterial({map:tTex, fog:false})); term.position.set(-11.78, 1.5, 2); term.rotation.y = Math.PI/2; lobbyG.add(term);
 /* ---------- the update log on the lobby computer: every change since the first upload ---------- */
 const UPD = [
- ['UPDATE 15', 'DEC 2 2026', ['The moderator room is now a brick VIP lounge: couch, TV, bar, art, plants, and THE COLLECTION room with the special cosmetics in glass cases.', 'CALEB, SUNKIST and JELLONUGGET are on the hall of fame wearing their cosmetics. Their items are no longer in the shop.', 'Dying now hits you with its face, then cuts straight to the TV room. No more static.', 'While it chases you the lights stutter red, all you ever see of it is its face, and your flashlight dies when you look at it. Only the person it is after sees any of this.', 'Something new is folded into the chamber in the lobby. It wants out.', 'Something new lives in the dark. When a monster is about to get you, the lights and your lamp die, everything goes silent and you cannot move. Far away, something very tall is watching. Only its face shows. Then it comes for you. Run, and break line of sight to lose it.', 'Held cosmetics (like the orange and the sword) show in your hand again.', 'In VR you can always see your hands now, even when your body is hidden.', 'WIK is now SUNKIST on the wall of fame, and SUNKIST gets an orange to hold.', 'The penguin and the raccoon are out of the shop.', 'Hide and Seek: catching is easier (you only need to get within 2 metres), the seeker sees through a disguise within 3 metres, there are 12 things to hide as (new: old TV, stack of tyres, mop bucket, locker, cardboard boxes, sofa), a PROP button on phones, and every map gets extra furniture to hide behind.', 'Be the Monster: catching is easier too.', 'Less lag: the mirror redraws less often and skips far-away things; the Death Penalty TV room and the camera screens draw at a lower cost; gore no longer freezes the game the first time it happens.', 'CALEB only: the default cube, with caleb. on it.', 'JELLONUGGET only: a golden helmet that closes all the way round the head and face, and a golden suit of armour.', 'Everyone is unbanned. Nothing bans anyone automatically any more: glitching into the moderator room just puts you back outside. Only the owner can ban, from OWNER CONTROLS, and he picks how long (5 minutes, 1 hour, 1 day, 1 week, 30 days or forever).', 'No more getting kicked out of games: if your connection drops or the server restarts, you reconnect on your own in a second or two and the round keeps going.', 'New horror startup: a content warning, BADGORILLA presents, a glitching title in typewriter type, film grain, a heartbeat, and something standing in the red light behind the menu.', 'Gore strands look real now: pale glossy tendons, dark red muscle fibres and yellow fatty strings that thin out as they stretch, snap back when they break, then hang and drip.', 'You can tear your own head off in VR again: grabbing your head no longer grabs your own arm by mistake, and it comes off faster.', 'Sound no longer stays muffled after you reset your body. Reset in VR with Y (or hold B).', 'Height calibration: your real height is scaled to the same body as everyone else, so short players reach as far as tall ones and nobody has to stretch to walk. It sets itself the first time you play in VR; change it on the lobby computer under HEIGHT.', 'Reset your body in VR: press Y, or hold B.', 'Every shop mannequin is now the real player head and body, so items look on the mannequin exactly how they look on you. The top hat, party hat, clown nose, hockey mask, mustache, monocle and the penguin and raccoon were adjusted to fit.', 'Flat things like signs, papers and posters no longer disappear when seen from behind.', 'The wet floor sign stands the right way up.', 'Less lag: monsters switch to a lighter model when they are more than a few metres away, the Classic map behind the lobby opening is only drawn while you are facing it, and flashlight shadows in Endless Shift are cheaper in VR, and Endless Shift draws about half as many pieces per frame.', 'Coin store ATM just inside the cosmetics hallway: buy 500, 1,500 or 4,000 coins, or 31 days of VIP, with PayPal. Press a button to get your order code, put it in the PayPal note, and it arrives as soon as the owner checks it. (Opening soon.)', 'VIP: the VIP crown, neon halo and VIP cape, every stun weapon, double coins and a gold VIP tag over your head.', 'Stun weapons in the lobby computer under WEAPONS, bought with coins: the taser (80), the strobe light (150) and the stun dart gun (260). Use them in Classic, Be the Monster, Hide and Seek and Endless Shift: right trigger in VR, Z on PC, STUN on phones. Stunned monsters freeze, twitch and spark, and cannot kill anyone.', 'Hide and Seek ping markers now show up during the round.', 'Pick up dead bodies: squeeze on a corpse in VR (or press K on PC) and drag it around; it hangs limp and drips. Let go to drop it, or swing and let go to throw it. Everyone sees you carrying it.', 'Tear yourself apart, with the same gore as the monsters. In VR, grab one arm with your other hand and pull it off; grab your chest and pull your heart out; squeeze grip and trigger on your skin and pull to peel it off, showing fat and raw muscle underneath; grab your head with both hands and pull up slowly, and it tears off a layer at a time. On PC, hold 7, 8, 6, 0 or 9.', 'The more you are torn apart, the heavier your arms get: they sag and shake, you move slower, your sight darkens and your heart pounds.', 'REGROW: in VR, hold the B button (or poke the button over your left wrist); on PC, press B. Tear your own head off and you come back in one piece in the lobby, or out of the round in a game mode.', 'Monsters can peel skin too.', 'The stalker is rebuilt to be terrifying: wet grey-black skin, no eyes, a mouth split ear to ear full of needle teeth, lank black hair hanging over its face, and long bloody fingers.', 'Endless Shift has its three monsters: dormant and twitching in dark corners by day, hunting at night. They find their way around shelves and walls, lunge when close, and everyone in the shift sees the same three.', 'Light beams from the ceiling lamps are now brightest at the lamp and fade toward the floor.', 'Blood on your screen after dying now fades away instead of staying stuck.', 'Hide and Seek pings work: the monster sees a LAST SEEN marker where each hider was standing, through walls, for 10 seconds. Hiders are told when they get pinged.', 'Report players from the lobby screen with a reason. Add video proof at subject09.app/report with your report code. The owner reviews reports and picks how long a ban lasts.', 'Moderators now work when the owner is offline: everyone knows who the mods are, so kicks, silences and the crash stick always work.', 'No more random bans: you only get banned for really glitching through the moderator room wall. Everyone banned by mistake is unbanned. Owners are never banned.', 'A drawn-on relaxed smile that opens when you talk, flat on the skin.', 'The neck no longer breaks when you look down or up; the head bends from the base of the neck.', 'Your body now turns with your head right away and leans a little when you look down or up.', 'New OG badge for everyone who plays before Subject 09 comes out on the Meta store. You keep it forever.', 'Moderators no longer lose their role when the owner joins from a different device.', 'PC and phone controls no longer get flipped backwards after leaving some rooms.', 'Arms are no longer glued to the sides of the body, so lifting or crossing them no longer pulls out skin flaps.', 'Turning or tilting your head moves the whole face with it instead of bending it.', 'The moderator door no longer bans people who touch it; only glitching inside the lounge does. Everyone banned by the door has been unbanned.', 'Everyone can now see the crash stick when a moderator or the owner is holding it.', 'Player bodies no longer tear into long streaks far from the middle of the map.', 'No more skin flaps under the arms when you raise them.', 'Your hands no longer vanish when you lift them to your head.', 'Your own face is hidden in first person but shows in mirrors and on camera screens.', 'As a monster, your monster face is hidden from you and your monkey arms no longer show, in every mode.', 'Gore strands no longer float in the air; they hang from the wound.', 'Bodies of players who die far away no longer go missing.', 'New ENDLESS SHIFT gate on the front wall of the lobby; the exit elevator moved over to make room.', 'Warehouse racks and grocery shelves have ledges you can climb in VR.', 'More emergency lights through the middle of Endless Shift at night.', 'This update log.']],
+ ['UPDATE 15', 'DEC 2 2026', ['The owner\'s monster is now the thing from the chamber, crawling on all fours. It only moves with the joystick and has instant kill, invisibility, lights out and jump scares with no cooldowns. Its face shows in the dark.', 'New ADMIN MOD MENU for the owner and moderators, anywhere: room tools, movement (platforms, fly, speed, long arms, low and zero gravity), rig (ghost, invisible, spaz, helicopter, spin head, rainbow), visual (ESP, tracers, fullbright), troll and overpowered. Press X or the left menu button.', 'Fewer monsters on the casual floors.', 'The Hide and Seek and Be the Monster lobbies are decorated: a creepy playroom and a containment block.', 'The moderator room is now a brick VIP lounge: couch, TV, bar, art, plants, and THE COLLECTION room with the special cosmetics in glass cases.', 'CALEB, SUNKIST and JELLONUGGET are on the hall of fame wearing their cosmetics. Their items are no longer in the shop.', 'Dying now hits you with its face, then cuts straight to the TV room. No more static.', 'While it chases you the lights stutter red, all you ever see of it is its face, and your flashlight dies when you look at it. Only the person it is after sees any of this.', 'Something new is folded into the chamber in the lobby. It wants out.', 'Something new lives in the dark. When a monster is about to get you, the lights and your lamp die, everything goes silent and you cannot move. Far away, something very tall is watching. Only its face shows. Then it comes for you. Run, and break line of sight to lose it.', 'Held cosmetics (like the orange and the sword) show in your hand again.', 'In VR you can always see your hands now, even when your body is hidden.', 'WIK is now SUNKIST on the wall of fame, and SUNKIST gets an orange to hold.', 'The penguin and the raccoon are out of the shop.', 'Hide and Seek: catching is easier (you only need to get within 2 metres), the seeker sees through a disguise within 3 metres, there are 12 things to hide as (new: old TV, stack of tyres, mop bucket, locker, cardboard boxes, sofa), a PROP button on phones, and every map gets extra furniture to hide behind.', 'Be the Monster: catching is easier too.', 'Less lag: the mirror redraws less often and skips far-away things; the Death Penalty TV room and the camera screens draw at a lower cost; gore no longer freezes the game the first time it happens.', 'CALEB only: the default cube, with caleb. on it.', 'JELLONUGGET only: a golden helmet that closes all the way round the head and face, and a golden suit of armour.', 'Everyone is unbanned. Nothing bans anyone automatically any more: glitching into the moderator room just puts you back outside. Only the owner can ban, from OWNER CONTROLS, and he picks how long (5 minutes, 1 hour, 1 day, 1 week, 30 days or forever).', 'No more getting kicked out of games: if your connection drops or the server restarts, you reconnect on your own in a second or two and the round keeps going.', 'New horror startup: a content warning, BADGORILLA presents, a glitching title in typewriter type, film grain, a heartbeat, and something standing in the red light behind the menu.', 'Gore strands look real now: pale glossy tendons, dark red muscle fibres and yellow fatty strings that thin out as they stretch, snap back when they break, then hang and drip.', 'You can tear your own head off in VR again: grabbing your head no longer grabs your own arm by mistake, and it comes off faster.', 'Sound no longer stays muffled after you reset your body. Reset in VR with Y (or hold B).', 'Height calibration: your real height is scaled to the same body as everyone else, so short players reach as far as tall ones and nobody has to stretch to walk. It sets itself the first time you play in VR; change it on the lobby computer under HEIGHT.', 'Reset your body in VR: press Y, or hold B.', 'Every shop mannequin is now the real player head and body, so items look on the mannequin exactly how they look on you. The top hat, party hat, clown nose, hockey mask, mustache, monocle and the penguin and raccoon were adjusted to fit.', 'Flat things like signs, papers and posters no longer disappear when seen from behind.', 'The wet floor sign stands the right way up.', 'Less lag: monsters switch to a lighter model when they are more than a few metres away, the Classic map behind the lobby opening is only drawn while you are facing it, and flashlight shadows in Endless Shift are cheaper in VR, and Endless Shift draws about half as many pieces per frame.', 'Coin store ATM just inside the cosmetics hallway: buy 500, 1,500 or 4,000 coins, or 31 days of VIP, with PayPal. Press a button to get your order code, put it in the PayPal note, and it arrives as soon as the owner checks it. (Opening soon.)', 'VIP: the VIP crown, neon halo and VIP cape, every stun weapon, double coins and a gold VIP tag over your head.', 'Stun weapons in the lobby computer under WEAPONS, bought with coins: the taser (80), the strobe light (150) and the stun dart gun (260). Use them in Classic, Be the Monster, Hide and Seek and Endless Shift: right trigger in VR, Z on PC, STUN on phones. Stunned monsters freeze, twitch and spark, and cannot kill anyone.', 'Hide and Seek ping markers now show up during the round.', 'Pick up dead bodies: squeeze on a corpse in VR (or press K on PC) and drag it around; it hangs limp and drips. Let go to drop it, or swing and let go to throw it. Everyone sees you carrying it.', 'Tear yourself apart, with the same gore as the monsters. In VR, grab one arm with your other hand and pull it off; grab your chest and pull your heart out; squeeze grip and trigger on your skin and pull to peel it off, showing fat and raw muscle underneath; grab your head with both hands and pull up slowly, and it tears off a layer at a time. On PC, hold 7, 8, 6, 0 or 9.', 'The more you are torn apart, the heavier your arms get: they sag and shake, you move slower, your sight darkens and your heart pounds.', 'REGROW: in VR, hold the B button (or poke the button over your left wrist); on PC, press B. Tear your own head off and you come back in one piece in the lobby, or out of the round in a game mode.', 'Monsters can peel skin too.', 'The stalker is rebuilt to be terrifying: wet grey-black skin, no eyes, a mouth split ear to ear full of needle teeth, lank black hair hanging over its face, and long bloody fingers.', 'Endless Shift has its three monsters: dormant and twitching in dark corners by day, hunting at night. They find their way around shelves and walls, lunge when close, and everyone in the shift sees the same three.', 'Light beams from the ceiling lamps are now brightest at the lamp and fade toward the floor.', 'Blood on your screen after dying now fades away instead of staying stuck.', 'Hide and Seek pings work: the monster sees a LAST SEEN marker where each hider was standing, through walls, for 10 seconds. Hiders are told when they get pinged.', 'Report players from the lobby screen with a reason. Add video proof at subject09.app/report with your report code. The owner reviews reports and picks how long a ban lasts.', 'Moderators now work when the owner is offline: everyone knows who the mods are, so kicks, silences and the crash stick always work.', 'No more random bans: you only get banned for really glitching through the moderator room wall. Everyone banned by mistake is unbanned. Owners are never banned.', 'A drawn-on relaxed smile that opens when you talk, flat on the skin.', 'The neck no longer breaks when you look down or up; the head bends from the base of the neck.', 'Your body now turns with your head right away and leans a little when you look down or up.', 'New OG badge for everyone who plays before Subject 09 comes out on the Meta store. You keep it forever.', 'Moderators no longer lose their role when the owner joins from a different device.', 'PC and phone controls no longer get flipped backwards after leaving some rooms.', 'Arms are no longer glued to the sides of the body, so lifting or crossing them no longer pulls out skin flaps.', 'Turning or tilting your head moves the whole face with it instead of bending it.', 'The moderator door no longer bans people who touch it; only glitching inside the lounge does. Everyone banned by the door has been unbanned.', 'Everyone can now see the crash stick when a moderator or the owner is holding it.', 'Player bodies no longer tear into long streaks far from the middle of the map.', 'No more skin flaps under the arms when you raise them.', 'Your hands no longer vanish when you lift them to your head.', 'Your own face is hidden in first person but shows in mirrors and on camera screens.', 'As a monster, your monster face is hidden from you and your monkey arms no longer show, in every mode.', 'Gore strands no longer float in the air; they hang from the wound.', 'Bodies of players who die far away no longer go missing.', 'New ENDLESS SHIFT gate on the front wall of the lobby; the exit elevator moved over to make room.', 'Warehouse racks and grocery shelves have ledges you can climb in VR.', 'More emergency lights through the middle of Endless Shift at night.', 'This update log.']],
  ['UPDATE 14', 'DEC 1 2026', ['ENDLESS SHIFT (in progress, owner and mods only for now): a huge abandoned store with a showroom, kitchens, garden centre, grocery, warehouse racks, bulk goods, loading docks, an employee wing and a mezzanine security office.', 'Entrance hall with a giant mechanical door and a 20-player waiting platform with a 40-second countdown.', 'Shared briefing room with rules, objectives, monster info, a facility map and a countdown screen.', 'Blast door opening, an intro with the PA announcement, and the door slamming shut behind you.', '5-minute day and 5-minute night: the lights cut out at night, emergency lights and your flashlight only.', 'Health, stamina and hunger bars; food and first aid in the food areas that restock every few minutes.', 'Soft shadows, flashlight shadows, clutter, spills, grime and dressed display rooms.']],
  ['UPDATE 13', 'DEC 1 2026', ['Gore by hand: as a monster, grab someone and pull their arms off, rip their heart out, or tear their head off with the spine.', 'Real stumps with torn skin, fat, muscle and bone; strands that stretch like cheese and snap one by one.', 'Blood pumps from wounds, runs down the body, drips off and splats on the floor and walls.', 'No more automatic kills: people only die when their head is torn off, their neck is snapped, or they hit a wall.', 'Lose both arms and you cannot move. Monsters can walk around carrying you.', 'PC and phone: pick a body part and tap or drag to pull it off.', 'Bot monsters tear you apart for real, and everyone sees it.', 'Death Penalty: shot deaths blow the head off, explosions throw the body in every direction, gas leaves the real body slumped.']],
  ['UPDATE 12', 'DEC 1 2026', ['Walk straight into Classic from the lobby corridor with no teleport, and walk back out the same way.', 'Cleaner player and monster bodies; twisting your wrist no longer pinches the arm flat.', 'Less cute faces: no blush, smaller eyes.', 'The crash stick looks like a real stick and only works on regular players.']],
@@ -2094,7 +2094,7 @@ function myId(){ const m = R && R.peers().find(p => p.isMe); return m ? m.peer :
 const zonePeers = () => R ? R.peers().filter(p => !p.isMe && p.presence && p.presence.z === zone) : [];
 function pub(extra){
   if (!R) return; const h = headW(), f = a => [+a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2)], e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
-  R.presence(bmPub(Object.assign({vip:VIP.on() ? 1 : 0, og:isOG ? 1 : 0, ck:typeof crashStick !== 'undefined' && crashStick && state === 'lobby' && (isOwner || amMod()) ? 1 : 0, bd:bdStr(), mo:monPub(), n:myName, c:myColor, z:zone, v:myVote, o:isOwner ? 1 : 0, m:isOwner || amMod() ? modLog.slice() : null, md:isOwner ? ownerMods.slice() : null, hq:myHq, hf:myHf, hd:myHd(), fl:isOwner ? fameList.slice() : null, tr:isOwner ? {n:trust.n.slice(), p:trust.p.slice()} : null, pm:isOwner && ownerPickId ? ownerPickId : null, mp:isOwner ? ownerModPids.slice() : null, mr:isOwner ? ownerModsRm : null, mc:!isOwner && amMod() ? 1 : 0, cs:myCosArr(), id:myPid, fq:[...frWant], d:dead ? 1 : 0, t:talking, r:+(e.y + rig.rotation.y).toFixed(2), p:f(h), a:f(hands[HL()].has ? hands[HL()].vis : keys.KeyH ? h.clone().setY(h.y + .4) : h), b:f(hands[1 - HL()].has ? hands[1 - HL()].vis : keys.KeyH ? h.clone().setY(h.y + .4) : h), dp:dpIsHost() ? dpSnap() : null, di:state === 'arena' ? DI : null}, extra || {}))).catch(() => {});
+  R.presence(amPub(bmPub(Object.assign({vip:VIP.on() ? 1 : 0, og:isOG ? 1 : 0, ck:typeof crashStick !== 'undefined' && crashStick && state === 'lobby' && (isOwner || amMod()) ? 1 : 0, bd:bdStr(), mo:monPub(), n:myName, c:myColor, z:zone, v:myVote, o:isOwner ? 1 : 0, m:isOwner || amMod() ? modLog.slice() : null, md:isOwner ? ownerMods.slice() : null, hq:myHq, hf:myHf, hd:myHd(), fl:isOwner ? fameList.slice() : null, tr:isOwner ? {n:trust.n.slice(), p:trust.p.slice()} : null, pm:isOwner && ownerPickId ? ownerPickId : null, mp:isOwner ? ownerModPids.slice() : null, mr:isOwner ? ownerModsRm : null, mc:!isOwner && amMod() ? 1 : 0, cs:myCosArr(), id:myPid, fq:[...frWant], d:dead ? 1 : 0, t:talking, r:+(e.y + rig.rotation.y).toFixed(2), p:f(h), a:f(hands[HL()].has ? hands[HL()].vis : keys.KeyH ? h.clone().setY(h.y + .4) : h), b:f(hands[1 - HL()].has ? hands[1 - HL()].vis : keys.KeyH ? h.clone().setY(h.y + .4) : h), dp:dpIsHost() ? dpSnap() : null, di:state === 'arena' ? DI : null}, extra || {})))).catch(() => {});
 }
 let unsub = null;
 async function joinRoom(name, label){
@@ -2309,7 +2309,7 @@ function locomote(dt){
   for (let i=0;i<2;i++){
     const grip = renderer.xr.getControllerGrip(i), h = hands[i];
     if (!grip.visible || !conn[i]){ h.has = false; h.mesh.visible = false; continue; }
-    tmp.set(0, 0, -.04).applyMatrix4(grip.matrix); h.vis.copy(tmp).multiplyScalar(rig.scale.x).applyQuaternion(rig.quaternion).add(rig.position); nrm.copy(h.vis); const t = collide(h.vis, HR, HR); nrm.subVectors(h.vis, nrm); const nl = nrm.length(); if (nl > 1e-6) nrm.divideScalar(nl); else nrm.set(0, 1, 0);
+    tmp.set(0, 0, -.04).applyMatrix4(grip.matrix); h.vis.copy(tmp).multiplyScalar(rig.scale.x).applyQuaternion(rig.quaternion).add(rig.position); amLong(h.vis); nrm.copy(h.vis); let t = collide(h.vis, HR, HR); nrm.subVectors(h.vis, nrm); const nl = nrm.length(); if (nl > 1e-6) nrm.divideScalar(nl); else nrm.set(0, 1, 0); if (AM.pl[i] && h.vis.y < AM.pl[i].y){ h.vis.y = AM.pl[i].y; nrm.set(0, 1, 0); t = true; }
     if (t && !h.touch && h.has){ const sp = tmp2.copy(tmp).sub(h.prev).length()/dt; pulse(i, Math.min(.9, .12 + sp*.14), 30 + Math.min(40, sp*10)); if (sp > .6) beep(85 + Math.random()*40, .07, 'triangle', Math.min(.12, .02 + sp*.025)); } h.touch = t;
     if (t && h.has){
       tmp2.copy(tmp).sub(h.prev).multiplyScalar(rig.scale.x).applyQuaternion(rig.quaternion);
@@ -2322,15 +2322,18 @@ function locomote(dt){
     }
     h.prev.copy(tmp); h.has = true; h.mesh.visible = true; h.mesh.position.copy(h.vis);
   }
+  const os = ownStick(); if (os){ mv.x = 0; mv.z = 0; }
   if (cnt){
     mv.divideScalar(cnt); { const n = Math.max(1, Math.ceil(mv.length()/.06)); for (let k=0;k<n;k++){ rig.position.addScaledVector(mv, -1/n); if (n > 1) headFix(dt/n); } } hist.push(fv.copy(mv).divideScalar(-dt).clone()); if (hist.length > 4) hist.shift();
     if (floor) slide = 0; else { slide = Math.min(slide + G*dt, 2.2); rig.position.y -= slide*dt; }
     vel.set(0,0,0); hist.forEach(v => vel.add(v)); vel.divideScalar(hist.length);
+    if (os){ vel.x = 0; vel.z = 0; }
+    if (amSpd() > 1) vel.multiplyScalar(amSpd());
     if (clMon) vel.multiplyScalar(1.2);
     if (amMon && round && round.m === 'b') vel.multiplyScalar((BMX.ab && BMX.ab.k === 'g' ? 1.5 : 1.3)*(powerUser() && OP.spr ? 1.7 : 1));
-    const spr = sprintOn && !((isBM() || isHS()) && stamLock); if (spr) vel.multiplyScalar((isBM() || isHS()) ? 1.35 : 1.25); const sp = vel.length(), cap = spr ? ((isBM() || isHS()) ? 14.5 : 13) : 11; if (sp > cap) vel.multiplyScalar(cap/sp);
+    const spr = sprintOn && !((isBM() || isHS()) && stamLock); if (spr) vel.multiplyScalar((isBM() || isHS()) ? 1.35 : 1.25); const sp = vel.length(), cap = (spr ? ((isBM() || isHS()) ? 14.5 : 13) : 11)*amSpd(); if (sp > cap) vel.multiplyScalar(cap/sp);
   } else {
-    hist.length = 0; slide = 0; vel.y -= G*dt; vel.multiplyScalar(1 - .2*dt);
+    hist.length = 0; slide = 0; vel.y -= G*dt*amGrav(); vel.multiplyScalar(1 - .2*dt);
     const steps = Math.max(1, Math.ceil(vel.length()*dt/.1));
     for (let k=0;k<steps;k++){ rig.position.addScaledVector(vel, dt/steps); headFix(dt/steps); }
   }
@@ -2367,7 +2370,7 @@ function desktop(dt){
   let f = typing ? 0 : ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0) + TM.y, r = typing ? 0 : (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + TM.x;
   const mm = Math.hypot(f, r); if (mm > 1){ f /= mm; r /= mm; }
   const turn = typing ? 0 : (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0); if (turn){ yaw += turn*2.4*dt; camera.rotation.set(pitch, yaw, 0); }
-  const sprintNow = (keys.ShiftLeft || keys.ShiftRight || sprintOn || TM.edge) && !((isBM() || isHS()) && stamLock), sp = (sprintNow ? ((isBM() || isHS()) ? 7.2 : 6.2) : 3.6)*bmSpd()*(clMon ? 1.25 : 1)*(grArmsLost() ? .4 : 1), s = Math.sin(yaw), c = Math.cos(yaw);
+  const sprintNow = (keys.ShiftLeft || keys.ShiftRight || sprintOn || TM.edge) && !((isBM() || isHS()) && stamLock), sp = (sprintNow ? ((isBM() || isHS()) ? 7.2 : 6.2) : 3.6)*bmSpd()*(clMon ? 1.25 : 1)*(grArmsLost() ? .4 : 1)*amSpd(), s = Math.sin(yaw), c = Math.cos(yaw);
   { const n = Math.max(1, Math.ceil(Math.hypot(f, r)*sp*dt/.06)); for (let k=0;k<n;k++){ rig.position.x += (-s*f + c*r)*sp*dt/n; rig.position.z += (-c*f - s*r)*sp*dt/n; if (n > 1){ const hw = headW(), b = hw.clone(); collide(hw, HEAD_R, HEAD_MIN); rig.position.x += hw.x - b.x; rig.position.z += hw.z - b.z; } } }
   const low = keys.KeyC || TM.low; camera.position.y = (low ? .55 : 1)*(1 + (eyeK - 1)*2.9);
   if (terrain) rig.position.y = terrain(rig.position.x, rig.position.z);
@@ -2375,7 +2378,7 @@ function desktop(dt){
     const gx = rig.position.x + camera.position.x, gz = rig.position.z + camera.position.z, gy = arenaGround(gx, gz, rig.position.y + .5), jump = (keys.Space || TM.jump) && !typing;
     if (jump && rig.position.y <= gy + .03 && dvy <= 0) dvy = 5.4;
     if (jump && wallPush) dvy = Math.max(dvy, 2.8);
-    dvy -= 14*dt; rig.position.y += dvy*dt; if (rig.position.y <= gy){ rig.position.y = gy; dvy = 0; }
+    dvy -= 14*dt*amGrav(); rig.position.y += dvy*dt; if (rig.position.y <= gy){ rig.position.y = gy; dvy = 0; }
   }
   const hw = headW(), b = hw.clone(); collide(hw, HEAD_R, HEAD_MIN); rig.position.x += hw.x - b.x; rig.position.z += hw.z - b.z; if (hw.y < b.y - .001 && dvy > 0){ rig.position.y += hw.y - b.y; dvy = 0; }
   wallPush = false;
@@ -2445,7 +2448,7 @@ function sticks(dt){
   const rs = stick('right'), ls = stick('left');
   let lp = false; for (let i=0;i<2;i++) if (conn[i] && hnd[i] === 'left' && gps[i] && gps[i].buttons && gps[i].buttons[3] && gps[i].buttons[3].pressed) lp = true; if (lp && !lsPrev) setSprint(!sprintOn); lsPrev = lp;
   if (rs){ const x = rs[2] || 0; if (Math.abs(x) > .7 && !turned){ turned = true; const before = headW(); rig.rotation.y -= Math.sign(x)*Math.PI/6; rig.position.add(before.sub(headW())); } else if (Math.abs(x) < .3) turned = false; }
-  const monStk = amMon && (isBM() || isHS()); if ((stickMove || monStk) && ls){ const sx = ls[2] || 0, sy = ls[3] || 0; if (Math.hypot(sx, sy) > .2){ fwd.set(0,0,-1).applyQuaternion(camera.quaternion).applyQuaternion(rig.quaternion); fwd.y = 0; fwd.normalize(); tmp.set(-fwd.z, 0, fwd.x); stickVec = [sx, sy]; const ws = 2.6*(sprintOn && !((isBM() || isHS()) && stamLock) ? ((isBM() || isHS()) ? 2.3 : 2) : 1)*(monStk ? 1.45 : 1), n = Math.max(1, Math.ceil(Math.hypot(sx, sy)*ws*dt/.06)); for (let k=0;k<n;k++){ rig.position.addScaledVector(fwd, -sy*ws*dt/n).addScaledVector(tmp, sx*ws*dt/n); headFix(dt/n); } } }
+  const monStk = amMon && (isBM() || isHS()) || ownStick(); if ((stickMove || monStk) && ls){ const sx = ls[2] || 0, sy = ls[3] || 0; if (Math.hypot(sx, sy) > .2){ fwd.set(0,0,-1).applyQuaternion(camera.quaternion).applyQuaternion(rig.quaternion); fwd.y = 0; fwd.normalize(); tmp.set(-fwd.z, 0, fwd.x); stickVec = [sx, sy]; const ws = 2.6*(sprintOn && !((isBM() || isHS()) && stamLock) ? ((isBM() || isHS()) ? 2.3 : 2) : 1)*(monStk ? 1.45 : 1), n = Math.max(1, Math.ceil(Math.hypot(sx, sy)*ws*dt/.06)); for (let k=0;k<n;k++){ rig.position.addScaledVector(fwd, -sy*ws*dt/n).addScaledVector(tmp, sx*ws*dt/n); headFix(dt/n); } } }
 }
 
 /* ---------- Normal-mode monsters ---------- */
@@ -4351,10 +4354,14 @@ function bmDz(a){
   a.head.rotation.order = 'YXZ'; a.dz = U; return U;
 }
 /* player-controlled monster on the new model: keeps the dissolve effect, the glowing eyes and the mod crown */
+/* the owner's monster is the tall one: pitch black, far too tall and thin, with that face */
+function tallLook(c){ const m = c.mats[0]; m.color.setHex(0x000000); m.roughness = .35; m.metalness = .05; m.map = null; m.bumpMap = null; m.emissive = new THREE.Color(0x060606); m.needsUpdate = true;
+  if (c.glow) c.glow.forEach(gl => { gl.visible = false; gl.material.opacity = 0; }); c.g.traverse(o => { if (o.isMesh && c.eyeM && o.material === c.eyeM) o.visible = false; });
+  c.g.traverse(o => { if (o.isMesh || o.isSkinnedMesh || o.isPoints || o.isSprite) o.layers.set(5); }); const K = crawlMake(c); c.crawl = K; c.tallFace = K.face; c.eyeBase = new THREE.Color(0x000000); }
 function bmCreatureS9(c, special){
   const U = dzU(); c.dz = U; const m = c.mats[0], prev = m.onBeforeCompile; dzPatch(m, U); const dz = m.onBeforeCompile; m.onBeforeCompile = sh => { prev(sh); dz(sh); }; m.customProgramCacheKey = () => 'dzs9'; m.needsUpdate = true;
   c.eyeBase = new THREE.Color(special === 'owner' ? 0xff1208 : special ? 0xffc23a : 0xffffff); c.eyeM.color.copy(c.eyeBase); c.glow.forEach(gl => gl.material.color.copy(c.eyeBase));
-  if (special === 'owner') c.special = 'owner';
+  if (special === 'owner'){ c.special = 'owner'; tallLook(c); }
   else if (special){ m.color.setHex(0xd8b060); m.emissive = new THREE.Color(0x1a0f02); c.special = true; const cr = makeCrown(); cr.scale.setScalar(1.25); cr.position.set(0, .16, 0); c.head.add(cr); }
   c.g.visible = false; scene.add(c.g); return c;
 }
@@ -5606,12 +5613,12 @@ function ownerLook(c){
 
 /* ---------- powers ---------- */
 const POW = [
-  {k:'bo', n:'BLACKOUT', cd:20}, {k:'st', n:'STROBE', cd:12}, {k:'ro', n:'ROAR', cd:25},
-  {k:'js', n:'JUMP SCARE', cd:6, tg:1}, {k:'gm', n:'GHOST MONKEY', cd:8, tg:1}, {k:'ns', n:'NOISES', cd:8, tg:1},
-  {k:'pz', n:'PARALYZE', cd:12, tg:1}, {k:'bh', n:'BEHIND YOU', cd:6, tg:1}, {k:'tg', n:'TARGET'},
-  {k:'sl', n:'SILENT STEPS', tog:1}, {k:'ce', n:'CEILING CRAWL', tog:1}, {k:'sp', n:'SPRINT', tog:1},
-  {k:'g', n:'GHOST'}, {k:'i', n:'INVISIBLE'}, {k:'w', n:'WALL VISION'}];
-const OP = {menu:false, tgt:'*', seq:0, ev:[], seen:new Set(), sil:0, ceil:0, spr:0, cd:{}, boEnd:0, stEnd:0, pzEnd:0, monkeys:[], scare:null, noise:null, poke:0, hemi0:null, dirty:true};
+  {k:'tg', n:'TARGET'}, {k:'kl', n:'INSTANT KILL', tg:1}, {k:'js', n:'JUMP SCARE', tg:1},
+  {k:'bo', n:'LIGHTS OUT', tog:1}, {k:'iv', n:'INVISIBLE', tog:1}, {k:'st', n:'STROBE'},
+  {k:'pz', n:'PARALYZE', tg:1}, {k:'bh', n:'BEHIND YOU', tg:1}, {k:'gm', n:'GHOST MONKEY', tg:1},
+  {k:'ns', n:'NOISES', tg:1}, {k:'ro', n:'ROAR'}, {k:'sl', n:'SILENT STEPS', tog:1},
+  {k:'ce', n:'CEILING CRAWL', tog:1}, {k:'sp', n:'SPRINT', tog:1}, {k:'w', n:'WALL VISION'}];
+const OP = {inv:0, boT:null, menu:false, tgt:'*', seq:0, ev:[], seen:new Set(), sil:0, ceil:0, spr:0, cd:{}, boEnd:0, stEnd:0, pzEnd:0, monkeys:[], scare:null, noise:null, poke:0, hemi0:null, dirty:true};
 const opIsMe = () => powerUser() && (isBM() || (round && round.m === 'h' && state === 'level')) && amMon && !dead;
 /* the tall one: the default monster's real face. when one is about to get you, the lights die, you can't move,
    and something far too tall stands at the end of the hall with only its face showing. five seconds later it comes for you. */
@@ -5711,12 +5718,16 @@ const opDark = () => (performance.now() < OP.boEnd && !amMon) || TALL.dark;
 const opPara = () => performance.now() < OP.pzEnd || TALL.para;
 function opTargets(){ return mkTargets ? mkTargets() : []; }
 function opTgtName(){ if (OP.tgt === '*') return 'EVERYONE'; const p = zonePeers().find(q => q.peer === OP.tgt); return p ? String(p.presence.n || 'PLAYER').toUpperCase().slice(0, 12) : 'EVERYONE'; }
-function opToggle(){ if (!(isOwner || opIsMe()) || state === 'menu') return; OP.menu = !OP.menu; OP.dirty = true; if (!playS(OP.menu ? 'ui_open' : 'ui_back', {vol:.6})) uiClick(); [0, 1].forEach(i => pulse(i, .3, 40)); }
+function opToggle(){ if (!(isOwner || amAdmin() || opIsMe()) || state === 'menu') return; OP.menu = !OP.menu; OP.dirty = true; if (!playS(OP.menu ? 'ui_open' : 'ui_back', {vol:.6})) uiClick(); [0, 1].forEach(i => pulse(i, .3, 40)); }
 function opUse(k){
   if (!opIsMe()) return; const now = performance.now(), P = POW.find(p => p.k === k); if (!P) return; OP.dirty = true;
   if (k === 'tg'){ const ids = ['*'].concat(opTargets().map(p => p.peer)), i = ids.indexOf(OP.tgt); OP.tgt = ids[(i + 1) % ids.length]; if (!playS('ui_conf', {vol:.5})) uiClick(); say('Target: ' + opTgtName().toLowerCase() + '.', 1.5); return; }
   if (bmEl() < monLock()) return deny('Wait until you are released.');
   if (k === 'g' || k === 'i' || k === 'w') return bmUse(k);
+  if (k === 'iv'){ OP.inv ^= 1; playS(OP.inv ? 'magic' : 'ui_back', {vol:.6, rate:.6}); say(OP.inv ? 'Invisible. Nobody can see you.' : 'Visible again.', 1.5); pub(); return; }
+  if (k === 'bo'){ OP.boT = OP.boT ? null : OP.tgt; playS(OP.boT ? 'poweroff' : 'ui_back', {vol:.7}); say(OP.boT ? 'Lights out for ' + opTgtName().toLowerCase() + '.' : 'Lights back on.', 1.5); pub(); return; }
+  if (k === 'kl'){ let id = OP.tgt; if (id === '*'){ const hw = headW(); let bd = 1e9; id = null; opTargets().forEach(p => { const q = p.presence; if (!q || q.d || !q.p) return; const d = Math.hypot(q.p[0] - hw.x, q.p[2] - hw.z); if (d < bd){ bd = d; id = p.peer; } }); }
+    const tp = id && zonePeers().find(q => q.peer === id); if (!tp || tp.presence.d) return deny('Nobody to kill.'); grKill(id); playS('growl', {vol:1.4, rate:.6}); [0, 1].forEach(i => pulse(i, 1, 200)); say('Killed ' + (tp.presence.n || 'them') + '.', 1.5); return; }
   if (P.tog){ if (k === 'sl') OP.sil ^= 1; if (k === 'ce') OP.ceil ^= 1; if (k === 'sp') OP.spr ^= 1; const on = k === 'sl' ? OP.sil : k === 'ce' ? OP.ceil : OP.spr; playS(on ? 'magic' : 'ui_back', {vol:.6, rate:on ? .7 : 1}); say(P.n.charAt(0) + P.n.slice(1).toLowerCase() + (on ? ' on.' : ' off.'), 1.5); pub(); return; }
   if (false && now < (OP.cd[k] || 0)) return deny(P.n.charAt(0) + P.n.slice(1).toLowerCase() + ' recharging. ' + Math.ceil((OP.cd[k] - now)/1000) + ' seconds.');
   let tgt = P.tg ? OP.tgt : '*';
@@ -5727,11 +5738,12 @@ function opUse(k){
   if (k === 'ro'){ BMX.roared = false; bmRoarFx(bmT(), headW()); }
   playS('magic', {vol:.5, rate:.6}); [0, 1].forEach(i => pulse(i, .7, 90)); say(P.n.charAt(0) + P.n.slice(1).toLowerCase() + (P.tg ? ' on ' + opTgtName().toLowerCase() : '') + '.', 1.5); pub();
 }
-function opPub(o){ o.op = opIsMe() ? {s:OP.sil, c:OP.ceil, r:OP.spr, e:OP.ev.slice()} : null; return o; }
+function opPub(o){ o.op = opIsMe() ? {s:OP.sil, c:OP.ceil, r:OP.spr, iv:OP.inv, bo:OP.boT, e:OP.ev.slice()} : null; return o; }
 
 /* ---------- what the powers do to everyone else ---------- */
 function opRecv(pr){
   const O = pr && (pr.o === 1 || isTrustedPr(pr)) && pr.op; if (!O || !Array.isArray(O.e)) return;
+  if (O.bo && (O.bo === '*' || O.bo === myId()) && !dead) OP.boEnd = Math.max(OP.boEnd, performance.now() + 700);
   O.e.forEach(ev => { const key = ev[0] + ':' + ev[3]; if (OP.seen.has(key)) return; OP.seen.add(key); if (Math.abs(Date.now() - ev[3]) > 15000 || dead) return; const k = ev[1], mine = ev[2] === '*' || ev[2] === myId(), now = performance.now();
     if (k === 'bo'){ OP.boEnd = now + 10000; playS('poweroff', {vol:1}); playS('hum', {vol:.01}); say('', .1); }
     else if (k === 'st'){ OP.stEnd = now + 6000; playS('ebox', {vol:.8}); }
@@ -5744,9 +5756,14 @@ function opRecv(pr){
   });
 }
 /* a jump scare: the face, right in front of you, screaming */
+const ownStick = () => powerUser() && amMon && (isBM() || isHS()) && state === 'level' && !dead;
+/* the owner's monster: invisible when he wants, and always visible in the dark (its face glows) */
+function ownMonTick(dt){ if (!round || state !== 'level' || amMon) return; const monP = zonePeers().find(p => p.peer === round.mon); if (!monP) return; const pr = monP.presence, a = avs.get(monP.peer); if (!a) return;
+  const inv = !!(pr.op && pr.op.iv) && (pr.o === 1 || isTrustedPr(pr)); const B = a.bm || HS.m.get(a); if (B && B.c){ if (inv) B.c.g.visible = false; if (B.c.tallFace) B.c.tallFace.material.color.setScalar(opDark() || TALL.dark ? 3.4 : 2.4); } if (inv){ a.g.visible = false; } }
+function scareTick(){ if (!OP.scare) return; const u = (performance.now() - OP.scare.t0)/1000, h = OP.scare.h; OP.scare.n = (OP.scare.n || 0) + 1; h.position.x = (Math.random() - .5)*.025; h.position.y = -.02 + (Math.random() - .5)*.025; if (OP.scare.f) OP.scare.f.scale.setScalar(.2 + Math.min(1, u/.1)*.06 + u*.03); if (u > 1.15 && OP.scare.n > 12){ camera.remove(h); if (OP.scare.f) OP.scare.f.material.dispose(); OP.scare = null; } }
 function jumpScare(){
-  if (OP.scare) return; const c = bmCreature(0, 'owner'); scene.remove(c.g); const h = c.head; h.parent.remove(h); camera.add(h); h.position.set(0, -.13, -.32); h.rotation.set(-.15, 0, 0); h.scale.setScalar(1.7); h.renderOrder = 990; h.traverse(o => { if (o.material){ o.material.depthTest = false; o.renderOrder = 990; } });
-  OP.scare = {h:h, c:c, t0:performance.now()}; playS('growl', {vol:2.6, rate:.62, rv:0}); playS('scream', {vol:1.6, rate:.8}); playS('bigroar', {vol:1.2, rate:1.3}); noiseBurst(.5, .45, 1800); thud(1);
+  if (OP.scare) return; const h = new THREE.Group(), f = new THREE.Mesh(new THREE.PlaneGeometry(TALL_FW, TALL_FH), new THREE.MeshBasicMaterial({map:TALLTEX, color:new THREE.Color(2.8, 2.8, 2.8), transparent:true, depthTest:false, depthWrite:false, fog:false})); f.renderOrder = 995; f.scale.setScalar(.2); h.add(f); h.position.set(0, -.02, -.34); camera.add(h);
+  OP.scare = {h:h, f:f, c:null, t0:performance.now()}; playS('growl', {vol:2.6, rate:.62, rv:0}); playS('scream', {vol:1.6, rate:.8}); playS('bigroar', {vol:1.2, rate:1.3}); noiseBurst(.5, .45, 1800); thud(1);
   flash.material.color.setHex(0x500000); flash.material.opacity = .6; [0, 1].forEach(i => pulse(i, 1, 500));
 }
 /* a ghost gorilla that crawls at you from the dark and screams when it reaches you */
@@ -5777,7 +5794,7 @@ function noiseTick(hw){
 /* ---------- the menu: on your left hand in VR (poke it with the other hand), on screen everywhere else ---------- */
 const OPC = cv(512, 640), OPG = OPC.getContext('2d'), OPT = new THREE.CanvasTexture(OPC);
 const opPanel = new THREE.Mesh(new THREE.PlaneGeometry(.27, .3375), new THREE.MeshBasicMaterial({map:OPT, transparent:true, fog:false, depthWrite:false})); opPanel.visible = false; opPanel.renderOrder = 7; let opOn = -1;
-function opState(P){ const now = performance.now(); if (P.k === 'tg') return opTgtName(); if (P.tog) return (P.k === 'sl' ? OP.sil : P.k === 'ce' ? OP.ceil : OP.spr) ? 'ON' : 'OFF'; if ('giw'.indexOf(P.k) >= 0){ if (BMX.ab && BMX.ab.k === P.k) return 'ACTIVE'; const c = BMX.cdEnd[P.k] - now; return c > 0 ? Math.ceil(c/1000) + 's' : 'READY'; } const c = (OP.cd[P.k] || 0) - now; return c > 0 ? Math.ceil(c/1000) + 's' : 'READY'; }
+function opState(P){ const now = performance.now(); if (P.k === 'tg') return opTgtName(); if (P.k === 'iv') return OP.inv ? 'ON' : 'OFF'; if (P.k === 'bo') return OP.boT ? 'ON' : 'OFF'; if (P.tog) return (P.k === 'sl' ? OP.sil : P.k === 'ce' ? OP.ceil : OP.spr) ? 'ON' : 'OFF'; if (P.tg || 'strogm'.indexOf(P.k) >= 0) return 'READY'; if ('giw'.indexOf(P.k) >= 0){ if (BMX.ab && BMX.ab.k === P.k) return 'ACTIVE'; const c = BMX.cdEnd[P.k] - now; return c > 0 ? Math.ceil(c/1000) + 's' : 'READY'; } const c = (OP.cd[P.k] || 0) - now; return c > 0 ? Math.ceil(c/1000) + 's' : 'READY'; }
 function drawOp(){
   const g = OPG; g.clearRect(0, 0, 512, 640); rrect(g, 2, 2, 508, 636, 18); g.fillStyle = 'rgba(6,0,0,.92)'; g.fill(); g.strokeStyle = '#ff2a1a'; g.lineWidth = 3; g.stroke();
   POW.forEach((P, i) => { const x = 10 + (i%3)*166, y = 10 + ((i/3)|0)*125, st = opState(P), on = st === 'ON' || st === 'ACTIVE', ready = st === 'READY' || P.tog || P.k === 'tg'; rrect(g, x, y, 158, 117, 12); g.fillStyle = on ? 'rgba(255,40,20,.45)' : ready ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.4)'; g.fill(); g.strokeStyle = on ? '#ff5030' : 'rgba(255,60,40,.35)'; g.lineWidth = 2; g.stroke();
@@ -5800,7 +5817,7 @@ function opTick(dt, t, hw, monP){
   if (dark && OP.hemi0 === null){ OP.hemi0 = hemi.intensity; } if (OP.hemi0 !== null){ if (dark) hemi.intensity = OP.hemi0*.02; else { hemi.intensity = OP.hemi0; OP.hemi0 = null; } }
   if (dark || strobe) lvFlick.forEach(m => { m.visible = !dark && Math.random() < .3; });
   if (dark || OP.wasDark){ avs.forEach(a => { a.tag.s.visible = !dark; if (dark){ a.own.visible = false; if (a.modB) a.modB.visible = false; if (a.ogB) a.ogB.visible = false; if (a.vipB) a.vipB.visible = false; if (a.frB) a.frB.visible = false; } }); OP.wasDark = dark; }
-  if (OP.scare){ const u = (now - OP.scare.t0)/1000, h = OP.scare.h; h.position.x = (Math.random() - .5)*.02; h.position.y = -.13 + (Math.random() - .5)*.02; h.position.z = -.32 + Math.min(.08, u*.4); OP.scare.c.jaw.rotation.x = 1.1 + Math.sin(t*40)*.12; if (u > 1.15){ camera.remove(h); OP.scare = null; } }
+
   monkeyTick(dt, t, hw); noiseTick(hw);
   if (opPara()){ vel.set(0, 0, 0); if (Math.random() < dt*2) thud(.3); }
   /* your own toggles */
@@ -5877,6 +5894,47 @@ function chamberTick(t, dt, hw){
   if (near && br < -.95 && !T.bs){ T.bs = 1; playS('breath', {at:[-12.6, 3, -2.5], vol:.9, rate:.55}); } else if (br > 0) T.bs = 0;
 }
 
+/* the owner's monster is the thing from the chamber: a black skinny body on four long limbs, walking with a smooth crawl, that face in front */
+const CRAWL = [];
+function crawlSeg(par, r0, r1){ const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, 1, 10), CHB); par.add(m); return m; }
+function crawlHand(par, len){ const g = chHand(4, len); if (g.parent) g.parent.remove(g); par.add(g); return g; }
+function crawlMake(c){
+  const g = new THREE.Group(); scene.add(g); const K = {c:c, g:g, legs:[], last:null, spd:0, ph:0, swing:0, t:0};
+  K.torso = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), CHB); g.add(K.torso); K.pelvis = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), CHB); g.add(K.pelvis); K.chest = new THREE.Mesh(new THREE.SphereGeometry(.26, 12, 10), CHB); g.add(K.chest);
+  K.neck = crawlSeg(g, .085, .065); K.head = new THREE.Group(); g.add(K.head);
+  K.face = new THREE.Mesh(new THREE.PlaneGeometry(.62, .62*512/300), new THREE.MeshBasicMaterial({map:TALLTEX, color:new THREE.Color(2.4, 2.4, 2.4), transparent:true, depthWrite:false, fog:false, side:THREE.DoubleSide})); K.face.position.z = .08; K.face.renderOrder = 4; K.head.add(K.face);
+  /* [root on the body (local), home of the hand or foot on the floor (local), upper, lower, bend (local), front?, diagonal pair] */
+  [[-.3, 1.72, .5, -.62, 1.25, 1.05, 1.05, -1, .5, .4, true, 0], [.3, 1.72, .5, .62, 1.25, 1.05, 1.05, 1, .5, .4, true, 1], [-.24, 1.98, -.8, -.7, -1.35, 1.25, 1.25, -1, .9, -.2, false, 1], [.24, 1.98, -.8, .7, -1.35, 1.25, 1.25, 1, .9, -.2, false, 0]].forEach(q => {
+    K.legs.push({root:V(q[0], q[1], q[2]), home:V(q[3], 0, q[4]), l1:q[5], l2:q[6], bend:V(q[7], q[8], q[9]).normalize(), front:q[10], pair:q[11], a:crawlSeg(scene, q[10] ? .075 : .1, q[10] ? .05 : .065), b:crawlSeg(scene, q[10] ? .05 : .065, q[10] ? .032 : .04), j:new THREE.Mesh(new THREE.SphereGeometry(q[10] ? .055 : .07, 10, 8), CHB), h:crawlHand(scene, q[10] ? .3 : .2), foot:V(), from:V(), to:V(), st:0, on:false}); });
+  K.legs.forEach(l => scene.add(l.j)); CRAWL.push(K); return K;
+}
+function crawlFree(K){ [K.g].concat(...K.legs.map(l => [l.a, l.b, l.j, l.h])).forEach(o => { scene.remove(o); o.traverse(x => { if (x.geometry && x.geometry !== CHB) x.geometry.dispose(); }); }); K.face.material.dispose(); }
+const _kq = new THREE.Quaternion(), _kw = V(), _kr = V(), _kb = V(), _kk = V(), _kf = V(), _kup = V(0, 1, 0);
+function crawlTick(dt, t){
+  for (let i = CRAWL.length - 1; i >= 0; i--){ const K = CRAWL[i], c = K.c; let live = c.g.parent; let vis = c.g.visible; for (let o = c.g; o && vis; o = o.parent) if (!o.visible) vis = false;
+    if (!live){ crawlFree(K); CRAWL.splice(i, 1); continue; }
+    const show = vis && !c.hideCrawl; K.g.visible = show; K.legs.forEach(l => { l.a.visible = l.b.visible = l.j.visible = l.h.visible = show; }); if (!show){ K.last = null; continue; }
+    c.g.updateWorldMatrix(true, false); c.g.getWorldPosition(_kw); const ry = c.g.rotation.y, fy = (terrain ? terrain(_kw.x, _kw.z) : 0) + (state === 'arena' ? c.g.position.y : 0);
+    /* smooth the body toward where the player is */
+    if (!K.last){ K.last = _kw.clone(); K.pos = _kw.clone(); K.ry = ry; K.legs.forEach(l => { l.foot.copy(l.home).applyAxisAngle(_kup, ry).add(_kw).setY(fy); l.on = false; }); }
+    const k = Math.min(1, dt*8); K.pos.x += (_kw.x - K.pos.x)*k; K.pos.z += (_kw.z - K.pos.z)*k; let dr = ry - K.ry; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); K.ry += dr*Math.min(1, dt*6);
+    const sp = Math.hypot(K.pos.x - K.last.x, K.pos.z - K.last.z)/Math.max(dt, 1e-3); K.spd += (sp - K.spd)*Math.min(1, dt*5); K.last.copy(K.pos); K.t += dt;
+    const br = Math.sin(K.t*1.1), bob = K.legs.some(l => l.on) ? Math.sin(K.ph*Math.PI)*.05 : 0;
+    { const me = headW(); K.head.visible = !(amMon && Math.hypot(me.x - K.pos.x, me.z - K.pos.z) < 1.6); }
+    K.g.position.set(K.pos.x, fy + br*.02 - bob, K.pos.z); K.g.rotation.set(0, K.ry, 0); K.g.updateMatrixWorld(true); _kq.setFromAxisAngle(_kup, K.ry);
+    /* body parts */
+    const S = V(0, 1.72 + br*.02, .5), H = V(0, 1.98, -.8), mid = V().addVectors(S, H).multiplyScalar(.5), ax = V().subVectors(S, H), len = ax.length(); ax.divideScalar(len);
+    K.torso.position.copy(mid); K.torso.quaternion.setFromUnitVectors(_kup, ax); K.torso.scale.set(.27*(1 + (br + 1)*.05), len*.55, .2*(1 + (br + 1)*.08)); K.pelvis.position.copy(H); K.chest.position.copy(S);
+    const look = Math.sin(K.t*.4)*.18, hd = V(Math.sin(look)*.15, 1.62 + Math.sin(K.t*.7)*.03, 1.05); chPlace(K.neck, S, hd); K.head.position.copy(hd); K.head.rotation.set(.1 + Math.sin(K.t*.5)*.04, look, .25 + Math.sin(K.t*.6)*.06);
+    /* the crawl: diagonal pairs step in turn, each foot lifts and plants smoothly */
+    const fw = _kf.set(Math.sin(K.ry), 0, Math.cos(K.ry)), stride = Math.min(.75, .25 + K.spd*.22), lead = Math.min(.5, K.spd*.18);
+    const busy = K.legs.filter(l => l.on), turn = (K.swing || 0);
+    if (!busy.length){ let worst = -1, wd = .22; K.legs.forEach((l, n) => { const hm = _kr.copy(l.home).applyQuaternion(_kq).add(K.g.position).setY(fy).addScaledVector(fw, lead); const d = hm.distanceTo(l.foot); if (d > wd && (l.pair !== K.lastPair || d > .9)){ wd = d; worst = l.pair; } });
+      if (worst >= 0){ K.lastPair = worst; K.ph = 0; K.legs.forEach(l => { if (l.pair !== worst) return; l.on = true; l.from.copy(l.foot); l.to.copy(l.home).applyQuaternion(_kq).add(K.g.position).setY(fy).addScaledVector(fw, lead + stride*.35); }); } }
+    else { K.ph = Math.min(1, K.ph + dt/Math.max(.16, .34 - K.spd*.03)); busy.forEach(l => { const u = K.ph, e = u*u*(3 - 2*u); l.foot.lerpVectors(l.from, l.to, e); l.foot.y = fy + Math.sin(u*Math.PI)*(.18 + Math.min(.2, K.spd*.05)); if (u >= 1){ l.on = false; l.foot.y = fy; if (show && K.spd > .3) stepAt(l.foot.x, .1, l.foot.z, .25, true); } }); }
+    K.legs.forEach(l => { const R = _kr.copy(l.root).applyMatrix4(K.g.matrixWorld), bend = _kb.copy(l.bend).applyQuaternion(_kq), Kn = chIK(R, l.foot, l.l1, l.l2, bend, _kk); chPlace(l.a, R, Kn); chPlace(l.b, Kn, l.foot); l.j.position.copy(Kn);
+      l.h.position.copy(l.foot); l.h.position.y += .015; l.h.up.copy(fw); l.h.lookAt(l.foot.x, l.foot.y + 5, l.foot.z); }); }
+}
 const leftHold = new THREE.Group(); leftHold.matrixAutoUpdate = false; rig.add(leftHold);
 function holdTo(grip){ leftHold.matrix.copy(grip.matrix); leftHold.matrixWorldNeedsUpdate = true; leftHold.updateMatrixWorld(true); }
 /* ======================= OWNER HAND MENU (anywhere) and MONSTERS IN HIDE AND SEEK ======================= */
@@ -5885,11 +5943,12 @@ const monLock = () => round && round.m === 'h' ? 15 : bmT().lock;
 function ownerSetPick(id){ const row = pickRows().find(q => q.id === id); ownerPickId = id && ownerPickId !== id ? id : ''; say(ownerPickId && row ? 'The next monster will be ' + row.n.replace('  (YOU)', ' (you)') + '.' : 'The next monster will be random.', 3); pub({pm:ownerPickId || null}); OP.dirty = true; if (!playS('ui_conf', {vol:.6})) uiClick(); }
 /* what the menu shows: your powers while you are the monster, otherwise who the next monster is */
 function opCells(){
+  if (amAdmin()) return amCells();
   if (opIsMe()) return POW.filter(P => !(isHS() && 'giw'.indexOf(P.k) >= 0)).map(P => { const st = opState(P), on = st === 'ON' || st === 'ACTIVE'; return {k:P.k, n:P.n, st:st, on:on, dim:!(on || st === 'READY' || P.tog || P.k === 'tg')}; });
   return [{k:'pk:', n:'RANDOM', st:ownerPickId ? 'PICK' : 'NEXT', on:!ownerPickId}].concat(pickRows().slice(0, 14).map(r => ({k:'pk:' + r.id, n:r.n.replace('  (YOU)', ' (YOU)'), st:ownerPickId === r.id ? 'NEXT MONSTER' : 'PICK', on:ownerPickId === r.id})));
 }
-const opTitle = () => opIsMe() ? 'YOUR POWERS' : 'PICK THE NEXT MONSTER';
-function opCellUse(c){ if (!c) return; if (c.k.indexOf('pk:') === 0) ownerSetPick(c.k.slice(3)); else opUse(c.k); OP.dirty = true; }
+const opTitle = () => amAdmin() ? amTitle() : opIsMe() ? 'YOUR POWERS' : 'PICK THE NEXT MONSTER';
+function opCellUse(c){ if (!c) return; if (c.k.indexOf('pg:') === 0){ AM.page = c.k.slice(3); if (!playS('ui_conf', {vol:.5})) uiClick(); } else if (c.k.indexOf('am:') === 0) amUse(c.k.slice(3)); else if (c.k.indexOf('pk:') === 0) ownerSetPick(c.k.slice(3)); else opUse(c.k); OP.dirty = true; }
 function drawCells(cells){
   const g = OPG; g.clearRect(0, 0, 512, 640); rrect(g, 2, 2, 508, 636, 18); g.fillStyle = 'rgba(6,0,0,.92)'; g.fill(); g.strokeStyle = '#ff2a1a'; g.lineWidth = 3; g.stroke();
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ff6a4a'; g.font = '600 22px ' + FM; g.fillText(opTitle(), 256, 26);
@@ -5904,11 +5963,121 @@ function domMenu(cells){
 }
 opMenu.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('button'); if (!b) return; e.preventDefault(); e.stopPropagation(); initAudio(); opCellUse(opCells()[+b.dataset.i]); });
 let opXPrev = false;
+/* ======================= ADMIN MOD MENU: for the owner and moderators, anywhere. a gorilla-tag style menu with categories and no cooldowns ======================= */
+const AM = {page:'', on:{}, seq:0, ev:[], seen:new Set(), ghost:null, pl:[null, null], plM:[null, null], fy:0, fling:null, spinEnd:0, blindEnd:0, banEnd:0, hemi0:null, esp:[], tr:null, gp:[false, false], tpP:false};
+const amAdmin = () => isOwner || amMod() || powerUser();
+const prAdmin = pr => !!pr && (pr.o === 1 || isModPr(pr) || isTrustedPr(pr));
+const AMC = {
+  room:{n:'ROOM', c:[['tg', 'TARGET'], ['kick', 'KICK'], ['mute', 'MUTE'], ['goto', 'GO TO'], ['bring', 'BRING'], ['bringall', 'BRING ALL'], ['freezeall', 'FREEZE ALL'], ['pz', 'FREEZE']]},
+  mov:{n:'MOVEMENT', c:[['plat', 'PLATFORMS', 1], ['fly', 'FLY', 1], ['speed', 'SPEED BOOST', 1], ['long', 'LONG ARMS', 1], ['lowg', 'LOW GRAVITY', 1], ['zerog', 'ZERO GRAVITY', 1]]},
+  rig:{n:'RIG', c:[['ghost', 'GHOST MONKE', 1], ['invis', 'INVIS MONKE', 1], ['spaz', 'SPAZ RIG', 1], ['heli', 'HELICOPTER', 1], ['head', 'SPIN HEAD', 1], ['rgb', 'RAINBOW', 1]]},
+  vis:{n:'VISUAL', c:[['esp', 'ESP', 1], ['tracers', 'TRACERS', 1], ['bright', 'FULLBRIGHT', 1]]},
+  troll:{n:'TROLL', c:[['tg', 'TARGET'], ['js', 'JUMP SCARE'], ['gm', 'GHOST MONKEY'], ['ns', 'NOISES'], ['bh', 'BEHIND YOU'], ['fl', 'FLING'], ['sp', 'SPIN THEM'], ['bl', 'BLIND'], ['fb', 'FAKE BAN'], ['pz', 'FREEZE'], ['bo', 'BLACKOUT'], ['st', 'STROBE']]},
+  op:{n:'OVERPOWERED', c:[['noclip', 'NOCLIP', 1], ['sspeed', 'SUPER SPEED', 1], ['tpgun', 'TELEPORT GUN', 1]]}};
+const amSpd = () => AM.on.sspeed ? 2.2 : AM.on.speed ? 1.4 : 1;
+const amGrav = () => AM.on.zerog || AM.on.fly ? 0 : AM.on.lowg ? .35 : 1;
+function amLong(v){ if (!AM.on.long) return; const h = headW(); v.sub(h).multiplyScalar(1.45).add(h); }
+function amTgtName(){ return opTgtName(); }
+function amTargets(){ const id = OP.tgt; return zonePeers().filter(p => !p.isMe && p.peer !== myId() && p.presence && (id === '*' || p.peer === id)); }
+function amCells(){
+  const pg = AM.page, back = {k:'pg:', n:'< BACK', st:'', on:false};
+  if (!pg){ const L = Object.keys(AMC).map(k => ({k:'pg:' + k, n:AMC[k].n, st:'OPEN', on:false})); if (opIsMe()) L.unshift({k:'pg:pow', n:'MONSTER POWERS', st:'OPEN', on:true}); if (isOwner) L.push({k:'pg:pick', n:'NEXT MONSTER', st:ownerPickId ? 'PICKED' : 'RANDOM', on:false}); L.push({k:'am:close', n:'CLOSE MENU', st:'', on:false}); return L; }
+  if (pg === 'pow') return [back].concat(POW.filter(P => !(isHS() && 'giw'.indexOf(P.k) >= 0)).slice(0, 14).map(P => { const st = opState(P), on = st === 'ON' || st === 'ACTIVE'; return {k:P.k, n:P.n, st:st, on:on, dim:false}; }));
+  if (pg === 'pick') return [back, {k:'pk:', n:'RANDOM', st:ownerPickId ? 'PICK' : 'NEXT', on:!ownerPickId}].concat(pickRows().slice(0, 13).map(r => ({k:'pk:' + r.id, n:r.n.replace('  (YOU)', ' (YOU)'), st:ownerPickId === r.id ? 'NEXT MONSTER' : 'PICK', on:ownerPickId === r.id})));
+  const C = AMC[pg]; if (!C) { AM.page = ''; return amCells(); }
+  return [back].concat(C.c.map(q => q[0] === 'tg' ? {k:'am:tg', n:'TARGET', st:amTgtName(), on:false} : {k:'am:' + q[0], n:q[1], st:q[2] ? (AM.on[q[0]] ? 'ON' : 'OFF') : 'GO', on:!!AM.on[q[0]]}));
+}
+const amTitle = () => AM.page === 'pow' ? 'MONSTER POWERS' : AM.page === 'pick' ? 'PICK THE NEXT MONSTER' : AM.page ? 'ADMIN MOD MENU  /  ' + AMC[AM.page].n : 'ADMIN MOD MENU';
+function amSend(k, tgt, x){ AM.ev.push([++AM.seq, k, tgt, Date.now(), x || null]); while (AM.ev.length > 8) AM.ev.shift(); pub(); }
+function amUse(k){
+  if (!amAdmin()) return; OP.dirty = true; const nm = n => n.charAt(0) + n.slice(1).toLowerCase();
+  if (k === 'close'){ OP.menu = false; AM.page = ''; return; }
+  if (k === 'tg'){ const ids = ['*'].concat(zonePeers().filter(p => !p.isMe && p.peer !== myId()).map(p => p.peer)), i = ids.indexOf(OP.tgt); OP.tgt = ids[(i + 1) % ids.length]; if (!playS('ui_conf', {vol:.5})) uiClick(); say('Target: ' + amTgtName().toLowerCase() + '.', 1.5); return; }
+  const C = Object.values(AMC).map(c => c.c).flat().find(q => q[0] === k), tog = C && C[2];
+  if (tog){ AM.on[k] = !AM.on[k]; const on = AM.on[k];
+    if (k === 'ghost'){ AM.ghost = null; } if (k === 'fly' && on) AM.fy = rig.position.y; if (k === 'plat' && !on) amPlatClear(); if ((k === 'esp' || k === 'tracers') && !on) amEspClear(); if (k === 'bright' && !on && AM.hemi0 !== null){ hemi.intensity = AM.hemi0; AM.hemi0 = null; }
+    if (k === 'plat' && on && !renderer.xr.isPresenting) say('Platforms work in VR: hold grip to stand on air.', 2.5); if (k === 'tpgun' && on) say(renderer.xr.isPresenting ? 'Point your right hand and pull the trigger to teleport.' : 'Look somewhere and press T to teleport there.', 3);
+    playS(on ? 'magic' : 'ui_back', {vol:.5, rate:on ? .8 : 1}); say(C[1].charAt(0) + C[1].slice(1).toLowerCase() + (on ? ' on.' : ' off.'), 1.3); pub(); return; }
+  const tg = OP.tgt, T = amTargets(); const one = () => tg === '*' ? null : zonePeers().find(q => q.peer === tg);
+  if (k === 'kick' || k === 'mute'){ const p = one(); if (!p) return deny('Pick one player with TARGET first.'); modAction(k, p.peer); say((k === 'kick' ? 'Kicked ' : 'Silenced/unsilenced ') + (p.presence.n || 'them') + '.', 1.5); return; }
+  if (k === 'goto'){ const p = one() || T[0]; if (!p || !p.presence.p) return deny('Nobody to go to.'); const q = p.presence.p, r = +p.presence.r || 0, hw = headW(), pt = V(q[0] + Math.sin(r)*1.1, 1.2, q[2] + Math.cos(r)*1.1); collide(pt, .35, .3); rig.position.x += pt.x - hw.x; rig.position.z += pt.z - hw.z; rig.position.y = Math.max(rig.position.y, q[1] - 1.6); vel.set(0, 0, 0); hist.length = 0; fadeIn(.3); playS('whoosh', {vol:.8}); return; }
+  if (k === 'bring' || k === 'bringall'){ const hw = headW(); camera.getWorldDirection(fxV1); amSend('br', k === 'bringall' ? '*' : tg, [+(hw.x + fxV1.x*1.2).toFixed(2), +rig.position.y.toFixed(2), +(hw.z + fxV1.z*1.2).toFixed(2)]); say(k === 'bringall' ? 'Bringing everyone.' : 'Bringing ' + amTgtName().toLowerCase() + '.', 1.5); return; }
+  if (k === 'freezeall'){ amSend('pz', '*'); say('Everyone frozen.', 1.5); return; }
+  if (!T.length && tg !== '*') return deny('Nobody to target.');
+  amSend(k, tg); playS('magic', {vol:.4, rate:.7}); say(nm((AMC.troll.c.find(q => q[0] === k) || [0, k])[1]) + ' on ' + amTgtName().toLowerCase() + '.', 1.3);
+}
+/* what you send: rig mods change what everyone else sees of you */
+function amPub(o){
+  if (!amAdmin()){ o.am = null; o.iv = null; return o; }
+  o.am = AM.ev.length ? AM.ev.slice() : null; o.iv = AM.on.invis ? 1 : null; const t = performance.now()/1000;
+  if (AM.on.ghost){ if (!AM.ghost) AM.ghost = {p:o.p, a:o.a, b:o.b, r:o.r, hd:o.hd}; Object.assign(o, AM.ghost); }
+  if (AM.on.spaz && Array.isArray(o.a)){ const j = () => (Math.random() - .5)*.5; o.a = o.a.map(v => +(v + j()).toFixed(2)); o.b = o.b.map(v => +(v + j()).toFixed(2)); }
+  if (AM.on.heli && Array.isArray(o.p)){ const a = t*14; o.r = +(a%(Math.PI*2)).toFixed(2); const ax = Math.cos(a), az = -Math.sin(a); o.a = [+(o.p[0] - ax*.9).toFixed(2), +(o.p[1] - .1).toFixed(2), +(o.p[2] - az*.9).toFixed(2)]; o.b = [+(o.p[0] + ax*.9).toFixed(2), +(o.p[1] - .1).toFixed(2), +(o.p[2] + az*.9).toFixed(2)]; }
+  if (AM.on.head){ const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, t*10, 0, 'YXZ')); o.hd = [q.x, q.y, q.z, q.w].map(v => +v.toFixed(3)); }
+  if (AM.on.rgb){ o.c = '#' + new THREE.Color().setHSL((t*.25)%1, .85, .55).getHexString(); }
+  return o;
+}
+/* what you receive: trolls from an admin, and admins who went invisible */
+function amRecvTick(dt){
+  const now = performance.now();
+  zonePeers().forEach(p => { if (p.isMe || p.peer === myId()) return; const pr = p.presence; if (!prAdmin(pr)) return;
+    if (pr.iv){ const a = avs.get(p.peer); if (a) a.g.visible = false; }
+    if (!Array.isArray(pr.am)) return; const immune = isOwner && pr.o !== 1;
+    pr.am.forEach(ev => { const key = p.peer + ':' + ev[0] + ':' + ev[3]; if (AM.seen.has(key)) return; AM.seen.add(key); if (Math.abs(Date.now() - ev[3]) > 15000 || dead || immune) return; if (!(ev[2] === '*' || ev[2] === myId())) return; const k = ev[1];
+      if (k === 'js') jumpScare(); else if (k === 'gm') spawnMonkey(); else if (k === 'ns') OP.noise = {end:now + 8000, next:0};
+      else if (k === 'bh'){ const hw = headW(); camera.getWorldDirection(fxV1); playS('breath', {at:[hw.x - fxV1.x*.6, hw.y, hw.z - fxV1.z*.6], vol:2.4, rate:.7}); setTimeout(() => playS('growl', {at:[hw.x - fxV1.x*.6, hw.y, hw.z - fxV1.z*.6], vol:1.6, rate:.6}), 900); }
+      else if (k === 'pz'){ OP.pzEnd = now + 3500; say('You cannot move.', 2.5); [0, 1].forEach(i => pulse(i, .8, 300)); }
+      else if (k === 'fl'){ const a = Math.random()*Math.PI*2; AM.fling = {v:V(Math.cos(a)*5, 10, Math.sin(a)*5), t:0}; playS('whoosh', {vol:1.4}); [0, 1].forEach(i => pulse(i, 1, 200)); }
+      else if (k === 'sp'){ AM.spinEnd = now + 2500; } else if (k === 'bl'){ AM.blindEnd = now + 2500; playS('glass', {vol:.8}); }
+      else if (k === 'fb'){ AM.banEnd = now + 3200; say('YOU HAVE BEEN BANNED FOR 99 YEARS.', 3); playS('ui_deny', {vol:1}); setTimeout(() => say('Just kidding. An admin trolled you.', 3), 3300); }
+      else if (k === 'bo'){ OP.boEnd = now + 8000; playS('poweroff', {vol:1}); } else if (k === 'st'){ OP.stEnd = now + 6000; }
+      else if (k === 'br' && Array.isArray(ev[4])){ const hw = headW(); rig.position.x += ev[4][0] - hw.x; rig.position.z += ev[4][2] - hw.z; rig.position.y = ev[4][1]; vel.set(0, 0, 0); hist.length = 0; fadeIn(.3); playS('whoosh', {vol:1}); say('An admin brought you here.', 2); } }); });
+  if (AM.seen.size > 400) AM.seen.clear();
+  /* effects that run over time */
+  if (AM.fling){ AM.fling.t += dt; rig.position.addScaledVector(AM.fling.v, dt); AM.fling.v.y -= G*dt; if (AM.fling.t > 1.1) AM.fling = null; }
+  if (now < AM.spinEnd) rig.rotation.y += dt*9;
+  if (now < AM.blindEnd){ flash.material.color.setHex(0xffffff); flash.material.opacity = 1; }
+  if (now < AM.banEnd){ flash.material.color.setHex(0x000000); flash.material.opacity = 1; }
+  /* blackout and strobe outside the monster modes (those handle their own) */
+  if (!(isBM() || isHS())){ const dark = opDark(), strobe = now < OP.stEnd; if (dark && OP.hemi0 === null) OP.hemi0 = hemi.intensity; if (OP.hemi0 !== null){ if (dark) hemi.intensity = OP.hemi0*.02; else { hemi.intensity = OP.hemi0; OP.hemi0 = null; } } if (strobe && Math.random() < dt*12){ flash.material.color.setHex(0xffffff); flash.material.opacity = .55; } monkeyTick(dt, 0, headW()); noiseTick(headW()); if (opPara()) vel.set(0, 0, 0); }
+  if (OP.pzEnd > now && !(isBM() || isHS())) vel.set(0, 0, 0);
+}
+/* your own movement mods */
+const PLATM = new THREE.MeshStandardMaterial({color:0x40e0ff, emissive:0x106080, roughness:.4, transparent:true, opacity:.75}); PLATM.userData.keep = true;
+function amPlatClear(){ AM.plM.forEach((m, i) => { if (m){ scene.remove(m); AM.plM[i] = null; } AM.pl[i] = null; }); }
+function amMoveTick(dt){
+  if (!amAdmin()){ if (Object.keys(AM.on).some(k => AM.on[k])){ AM.on = {}; amPlatClear(); amEspClear(); } return; }
+  const vr = renderer.xr.isPresenting;
+  /* platforms: hold grip and an invisible floor appears under that hand */
+  if (AM.on.plat && vr){ for (let i = 0; i < 2; i++){ const gp = gps[i], g = !!(gp && gp.buttons && gp.buttons[1] && gp.buttons[1].pressed), h = hands[i];
+    if (g && h && h.has && !AM.pl[i]){ AM.pl[i] = {y:h.vis.y - .02, x:h.vis.x, z:h.vis.z}; const m = new THREE.Mesh(new THREE.BoxGeometry(.32, .025, .32), PLATM); m.position.set(h.vis.x, h.vis.y - HR - .03, h.vis.z); scene.add(m); AM.plM[i] = m; pulse(i, .3, 30); }
+    else if (!g && AM.pl[i]){ scene.remove(AM.plM[i]); AM.plM[i].geometry.dispose(); AM.plM[i] = null; AM.pl[i] = null; } } }
+  /* fly: VR hold A (right) to fly where you look; on a screen, space up and C down */
+  if (AM.on.fly){ if (vr){ const ri = 1 - HL(), gp = gps[ri], a = !!(gp && gp.buttons && gp.buttons[4] && gp.buttons[4].pressed); if (a){ camera.getWorldDirection(fxV1); rig.position.addScaledVector(fxV1, 7*amSpd()*dt); vel.set(0, 0, 0); hist.length = 0; } }
+    else { if (keys.Space) AM.fy += 5*dt; if (keys.KeyC) AM.fy -= 5*dt; rig.position.y = AM.fy; } }
+  /* teleport gun */
+  if (AM.on.tpgun){ let fire = false, o = null, d = null; if (vr){ const ri = 1 - HL(), gp = gps[ri], tr = !!(gp && gp.buttons && gp.buttons[0] && gp.buttons[0].pressed); if (tr && !AM.tpP){ fire = true; LZX.multiplyMatrices(rig.matrixWorld, renderer.xr.getController(ri).matrix); o = V().setFromMatrixPosition(LZX); d = V(0, 0, -1).transformDirection(LZX); } AM.tpP = tr; }
+    else if (keys.KeyT && !AM.tpP){ fire = true; o = camera.getWorldPosition(V()); d = camera.getWorldDirection(V()); } if (!vr) AM.tpP = !!keys.KeyT;
+    if (fire){ LRC.set(o, d); LRC.far = 80; const roots = [state === 'level' ? lvGroup : state === 'es' ? ES.g : state === 'arena' ? arenaG : lobbyG].filter(Boolean), h = LRC.intersectObjects(roots, true).find(x => x.object.visible && x.face); if (h){ const p = h.point.clone().addScaledVector(h.face.normal.clone().transformDirection(h.object.matrixWorld), .4), hw = headW(); rig.position.x += p.x - hw.x; rig.position.z += p.z - hw.z; rig.position.y = Math.max(0, p.y - .1); AM.fy = rig.position.y; vel.set(0, 0, 0); hist.length = 0; fadeIn(.2); playS('whoosh', {vol:.8, rate:1.3}); } } }
+  /* fullbright */
+  if (AM.on.bright){ if (AM.hemi0 === null) AM.hemi0 = hemi.intensity; hemi.intensity = Math.max(hemi.intensity, 1.3); }
+  amEspTick();
+}
+/* ESP: a glowing box around every player through walls; tracers: lines from you to them */
+const ESPM = new THREE.LineBasicMaterial({color:0x40ff70, depthTest:false, transparent:true, opacity:.9}); ESPM.userData.keep = true; const ESPG = new THREE.EdgesGeometry(new THREE.BoxGeometry(.7, 1.9, .7)); ESPG.userData = {keep:true};
+function amEspClear(){ AM.esp.forEach(m => scene.remove(m)); AM.esp = []; if (AM.tr){ scene.remove(AM.tr); AM.tr.geometry.dispose(); AM.tr = null; } }
+function amEspTick(){
+  const ps = (AM.on.esp || AM.on.tracers) ? zonePeers().filter(p => !p.isMe && p.peer !== myId() && Array.isArray(p.presence.p) && !p.presence.d) : [];
+  while (AM.esp.length < (AM.on.esp ? ps.length : 0)){ const m = new THREE.LineSegments(ESPG, ESPM); m.renderOrder = 999; m.frustumCulled = false; scene.add(m); AM.esp.push(m); }
+  AM.esp.forEach((m, i) => { const p = AM.on.esp && ps[i]; m.visible = !!p; if (p){ const q = p.presence.p; m.position.set(q[0], q[1] - .75, q[2]); m.rotation.y = +p.presence.r || 0; } });
+  if (AM.on.tracers){ if (!AM.tr){ AM.tr = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({color:0xffe040, depthTest:false, transparent:true, opacity:.7})); AM.tr.renderOrder = 999; AM.tr.frustumCulled = false; scene.add(AM.tr); }
+    const h = hands[1 - HL()] && hands[1 - HL()].has ? hands[1 - HL()].vis : headW().addScaledVector(camera.getWorldDirection(fxV1), .4).setY(headW().y - .3), arr = []; ps.forEach(p => { const q = p.presence.p; arr.push(h.x, h.y, h.z, q[0], q[1] - .3, q[2]); }); AM.tr.geometry.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); AM.tr.geometry.computeBoundingSphere(); }
+}
 function ownerHandTick(dt){
   const vr = renderer.xr.isPresenting;
-  if (!(isOwner || opIsMe()) || state === 'menu'){ OP.menu = false; opMenu.hidden = true; opOpen.hidden = true; opPanel.visible = false; return; }
+  if (!(isOwner || amAdmin() || opIsMe()) || state === 'menu'){ OP.menu = false; opMenu.hidden = true; opOpen.hidden = true; opPanel.visible = false; return; }
   if (vr){ let li = -1; for (let i=0;i<2;i++) if (conn[i] && hnd[i] === 'left') li = i; const gp = li >= 0 ? gps[li] : null, x = !!(gp && gp.buttons && gp.buttons[4] && gp.buttons[4].pressed); if (x && !opXPrev) opToggle(); opXPrev = x; }
-  opOpen.hidden = vr; opOpen.textContent = (opIsMe() ? 'POWERS' : 'OWNER MENU') + (isTouch ? '' : ' (X)'); opMenu.hidden = !(OP.menu && !vr);
+  opOpen.hidden = vr; opOpen.textContent = (amAdmin() ? 'ADMIN MOD MENU' : opIsMe() ? 'POWERS' : 'OWNER MENU') + (isTouch ? '' : ' (X)'); opMenu.hidden = !(OP.menu && !vr);
   if (!OP.menu){ opPanel.visible = false; return; }
   const cells = opCells(); opDrawT -= dt; const redraw = opDrawT <= 0 || OP.dirty; if (redraw){ opDrawT = .25; OP.dirty = false; }
   if (!vr){ if (redraw) domMenu(cells); opPanel.visible = false; return; }
@@ -5918,7 +6087,7 @@ function ownerHandTick(dt){
   OP.poke -= dt; const oh = hands[1 - li] && hands[1 - li].has ? hands[1 - li].vis : null;
   if (oh && OP.poke <= 0){ opPanel.updateWorldMatrix(true, false); const lp = opPanel.worldToLocal(fxV4.copy(oh)); if (Math.abs(lp.z) < .035 && Math.abs(lp.x) < .135 && Math.abs(lp.y) < .169){ const px = (lp.x/.27 + .5)*512, py = (.5 - lp.y/.3375)*640, col = Math.floor((px - 10)/166), row = Math.floor((py - 48)/118); if (col >= 0 && col < 3 && row >= 0){ const c = cells[row*3 + col]; if (c){ OP.poke = .7; pulse(1 - li, .6, 50); opCellUse(c); OP.dirty = true; } } } }
 }
-addEventListener('keydown', e => { if (e.code !== 'KeyX' || e.repeat || !(isOwner || opIsMe()) || state === 'menu' || (state === 'lobby' && (ui.s === 'name' || ui.s === 'code' || ui.s === 'famadd'))) return; opToggle(); });
+addEventListener('keydown', e => { if (e.code !== 'KeyX' || e.repeat || !(isOwner || amAdmin() || opIsMe()) || state === 'menu' || (state === 'lobby' && (ui.s === 'name' || ui.s === 'code' || ui.s === 'famadd'))) return; opToggle(); });
 /* Hide and Seek: the seeker is a monster too (yours, a mod's, or the black figure), and your powers work */
 const HS = {m:new Map(), rid:''};
 function hsClear(){ HS.m.forEach((B, a) => { scene.remove(B.c.g); [a.head, a.torso].concat(...a.arms.map(m => [m.u, m.f, m.e, m.h])).forEach(o => { o.visible = true; }); }); HS.m.clear(); lvGlow = []; BMX.evT = 0; BMX.roared = false; }
@@ -6609,6 +6778,63 @@ function propTick(dt){
     propIcons.forEach(p => { p.rotation.y += dt; p.getWorldPosition(_pw); const hit = Rh.has && Rh.vis.distanceTo(_pw) < .05; if (hit && !p.userData.pr) setProp(p.userData.k); p.userData.pr = hit; p.scale.setScalar(myProp === p.userData.k ? .1 : .075); });
     propOff.getWorldPosition(_pw); const h2 = Rh.has && Rh.vis.distanceTo(_pw) < .045; if (h2 && !propOff.userData.pr) setProp(null); propOff.userData.pr = h2; }
 }
+/* ---------- the waiting rooms get dressed: hide and seek is a creepy playroom, be the monster is a containment block ---------- */
+(function decorRooms(){
+  const wall = (txt, col, w, h, fs, font) => { const c = cv(1024, 1024*h/w|0), g = c.getContext('2d'); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = (font || '700 ') + fs + 'px "Special Elite", ' + FS; g.globalAlpha = .85; const L = txt.split('\n'); L.forEach((ln, i) => g.fillText(ln, 512, c.height/2 + (i - (L.length - 1)/2)*fs*1.15)); return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2})); };
+  const put = (g, m, x, y, z, ry) => { m.position.set(x, y, z); m.rotation.y = ry || 0; g.add(m); return m; };
+  const prop = (g, k, x, z, ry, s) => { const m = makeProp(k); m.position.set(x, 0, z); m.rotation.y = ry || 0; if (s) m.scale.setScalar(s); g.add(m); const r = (k === 'sofa' ? .9 : k === 'locker' ? .3 : .45)*(s || 1); lobbyBoxes.push({min:V(x - r, 0, z - r), max:V(x + r, k === 'locker' ? 1.8 : 1, z + r)}); return m; };
+  /* ---- HIDE AND SEEK: a dim playroom where something is still counting ---- */
+  { const Q = MR.h, g = Q.g, cx = Q.c.x, cz = Q.c.z, W = 24, D = 22, H = 8;
+    const rug = put(g, new THREE.Mesh(new THREE.CircleGeometry(3.4, 40), new THREE.MeshStandardMaterial({map:mkTex(256, 256, (x, w, h) => { for (let r = 6; r > 0; r--){ x.fillStyle = ['#2a4a6a', '#c8a040', '#5a2a4a', '#2a6a5a', '#a03a3a', '#e0d8c0'][r%6]; x.beginPath(); x.arc(128, 128, r*21, 0, 7); x.fill(); } }), roughness:1})), cx + 2, .015, cz + 1.5); rug.rotation.x = -Math.PI/2;
+    [[W/2 - .6, -7], [W/2 - .6, -6.4], [W/2 - .6, -5.8], [W/2 - .6, -5.2]].forEach(q => prop(g, 'locker', cx + q[0], cz + q[1], -Math.PI/2));
+    prop(g, 'boxes', cx + W/2 - 1.2, cz - 2.5, .3); prop(g, 'box', cx + W/2 - 1, cz - 1.2, .1); prop(g, 'box', cx + W/2 - 1.1, cz - 1.2, .6, .8).position.y = .9;
+    prop(g, 'sofa', cx + W/2 - 1.2, cz + 2.6, -Math.PI/2); prop(g, 'tv', cx + 5, cz + 1.5, -Math.PI/2); prop(g, 'plant', cx + W/2 - .8, cz + 5.4); prop(g, 'barrel', cx - W/2 + 1.2, cz + 7.5); prop(g, 'boxes', cx - W/2 + 1.4, cz + 6, 1.2); prop(g, 'bucket', cx + W/2 - 2.4, cz + 8.6); prop(g, 'cone', cx - W/2 + 2.6, cz + 8.8); prop(g, 'trash', cx + 7, cz + 8.8); prop(g, 'chair', cx - 1, cz + 4.4, 2.6);
+    /* toys: blocks and a ball on the rug */
+    ['#c83a3a', '#3a6ac8', '#e0b83a', '#3aa86a'].forEach((c, i) => { const b = put(g, new THREE.Mesh(new THREE.BoxGeometry(.22, .22, .22), new THREE.MeshStandardMaterial({color:c, roughness:.7})), cx + 1.2 + i*.3, .11 + (i === 3 ? .22 : 0), cz + 1 + (i%2)*.2, i*.4); if (i === 3) b.position.x -= .6; });
+    put(g, new THREE.Mesh(new THREE.SphereGeometry(.18, 18, 12), new THREE.MeshStandardMaterial({color:0xd04040, roughness:.5})), cx + 3.4, .18, cz + 2.6);
+    /* the wall: counting tally marks, a height chart, and the words */
+    put(g, wall('READY OR NOT\nHERE I COME', '#e8e2d0', 9, 2.6, 120), cx + W/2 - .02, 5.2, cz - 1, -Math.PI/2);
+    put(g, wall('1  2  3  4  5  6  7  8  9  10 ... 30', '#9fd0ff', 8, .8, 70), cx + W/2 - .02, 3.4, cz - 1, -Math.PI/2);
+    put(g, wall('IIII IIII IIII IIII IIII IIII IIII\nIIII IIII IIII IIII IIII\nIIII IIII IIII IIII IIII IIII IIII IIII', '#d8d0c0', 3.2, 1.4, 60), cx - 4, 5.6, cz + D/2 - .02, Math.PI);
+    put(g, wall('I SEE YOU', '#b02020', 2.2, .5, 110), cx - W/2 + 1.2, .5, cz + 9.6, Math.PI);
+    const hc = put(g, new THREE.Mesh(new THREE.PlaneGeometry(.5, 2.2), new THREE.MeshBasicMaterial({map:mkTex(64, 280, (x, w, h) => { x.fillStyle = '#e8e0c8'; x.fillRect(0, 0, w, h); for (let k = 0; k < 22; k++){ x.fillStyle = '#5a4a3a'; x.fillRect(0, k*12.7, k%2 ? 16 : 30, 2); } x.fillStyle = '#c03030'; x.fillRect(34, 40, 26, 3); x.fillRect(34, 92, 26, 3); x.fillStyle = '#3050c0'; x.fillRect(34, 140, 26, 3); })})), cx + W/2 - .03, 1.1, cz + 5.2, -Math.PI/2);
+    /* the closet in the corner, door open a crack, two eyes in the dark */
+    const cl = new THREE.Group(); cl.position.set(cx - W/2 + .8, 0, cz + 2.5); cl.rotation.y = Math.PI/2; g.add(cl); const wd = new THREE.MeshStandardMaterial({color:0x4a3628, roughness:.8, emissive:0x0c0806});
+    [[-.75, 1.3, 0, .1, 2.6, .5], [.75, 1.3, 0, .1, 2.6, .5], [0, 2.6, 0, 1.6, .1, .5], [0, 1.3, -.24, 1.6, 2.6, .04]].forEach(q => { const m = new THREE.Mesh(new THREE.BoxGeometry(q[3], q[4], q[5]), wd); m.position.set(q[0], q[1], q[2]); cl.add(m); });
+    const dk = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 2.5), new THREE.MeshBasicMaterial({color:0x000000})); dk.position.set(0, 1.25, -.2); cl.add(dk);
+    const dr = new THREE.Mesh(new THREE.BoxGeometry(.72, 2.45, .05), wd); dr.geometry.translate(.36, 0, 0); dr.position.set(-.7, 1.25, .24); dr.rotation.y = -.35; cl.add(dr); const dr2 = new THREE.Mesh(new THREE.BoxGeometry(.72, 2.45, .05), wd); dr2.geometry.translate(-.36, 0, 0); dr2.position.set(.7, 1.25, .24); dr2.rotation.y = .08; cl.add(dr2);
+    Q.eyes = []; [-.07, .07].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(.022, 8, 6), new THREE.MeshBasicMaterial({color:0xfff2d0, fog:false})); e.position.set(-.05 + x, 1.62, -.12); cl.add(e); Q.eyes.push(e); }); lobbyBoxes.push({min:V(cx - W/2, 0, cz + 1.6), max:V(cx - W/2 + 1.3, 2.7, cz + 3.4)});
+    /* string lights across the ceiling */
+    const bulbM = new THREE.MeshBasicMaterial({color:0xffd890, fog:false}), wireM = new THREE.LineBasicMaterial({color:0x222222});
+    for (let s = 0; s < 3; s++){ const z = cz - 6 + s*6, pts = []; for (let k = 0; k <= 24; k++){ const u = k/24, x = cx - W/2 + u*W, y = H - .3 - Math.sin(u*Math.PI)*1.1; pts.push(V(x, y, z)); if (k%2 === 1){ const b = new THREE.Mesh(new THREE.SphereGeometry(.06, 8, 6), bulbM); b.position.set(x, y - .1, z); g.add(b); } } g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireM)); }
+  }
+  /* ---- BE THE MONSTER: a containment block, cages, chains and something got out ---- */
+  { const Q = MR.b, g = Q.g, cx = Q.c.x, cz = Q.c.z, W = 24, D = 22, H = 8;
+    const bar = new THREE.MeshStandardMaterial({color:0x3a3c3e, roughness:.4, metalness:.85}), rust = new THREE.MeshStandardMaterial({color:0x5a3a2a, roughness:.7, metalness:.5});
+    const cage = (x, z, broken) => { const c = new THREE.Group(); c.position.set(x, 0, z); g.add(c); const add = (geo, m, px, py, pz, rx, rz) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.rotation.set(rx || 0, 0, rz || 0); c.add(o); return o; };
+      add(new THREE.BoxGeometry(2.2, .12, 2.2), rust, 0, .06, 0); add(new THREE.BoxGeometry(2.2, .12, 2.2), rust, 0, 2.8, 0);
+      for (let i = 0; i < 9; i++){ const u = -1 + i*.25; [[u, -1], [u, 1], [-1, u], [1, u]].forEach((q, f) => { if (broken && f === 1 && i > 2 && i < 6){ const b = add(new THREE.CylinderGeometry(.025, .025, 2.7, 6), bar, q[0] + (i - 4)*.25, 1.2, q[1] + .35, .6, (i - 4)*.5); return; } add(new THREE.CylinderGeometry(.025, .025, 2.7, 6), bar, q[0], 1.43, q[1]); }); }
+      lobbyBoxes.push({min:V(x - 1.1, 0, z - 1.1), max:V(x + 1.1, 2.9, z + 1.1)}); return c; };
+    cage(cx + W/2 - 1.6, cz - 6.5, false); cage(cx + W/2 - 1.6, cz - 3.6, true); cage(cx + W/2 - 1.6, cz + 5.5, false);
+    /* chains and hooks from the ceiling */
+    const link = new THREE.TorusGeometry(.06, .016, 6, 12);
+    [[-6, -4], [-3, 0], [2, -5], [5, 3], [-7, 5], [0, 6]].forEach((q, n) => { const len = 9 + (n*3)%7; for (let k = 0; k < len; k++){ const l = new THREE.Mesh(link, bar); l.position.set(cx + q[0], H - .1 - k*.1, cz + q[1]); l.rotation.y = k%2 ? Math.PI/2 : 0; l.rotation.x = Math.PI/2; g.add(l); }
+      const hk = new THREE.Mesh(new THREE.TorusGeometry(.09, .018, 6, 14, Math.PI*1.3), bar); hk.position.set(cx + q[0], H - .2 - len*.1, cz + q[1]); hk.rotation.z = Math.PI*.6; g.add(hk); });
+    /* blood and claw marks */
+    const claws = mkTex(512, 256, (x) => { for (let k = 0; k < 4; k++){ x.save(); x.translate(80 + k*110, 30); x.rotate(.15); for (let f = 0; f < 4; f++){ x.strokeStyle = 'rgba(15,12,12,.85)'; x.lineWidth = 5; x.beginPath(); x.moveTo(f*14, 0); x.bezierCurveTo(f*14 + 6, 60, f*14 - 4, 140, f*14 + 3, 200); x.stroke(); } x.restore(); } });
+    [[cx + W/2 - .03, 3, cz - 1, -Math.PI/2], [cx - W/2 + .03, 2.4, cz + 6, Math.PI/2], [cx + 3, 2.6, cz + D/2 - .03, Math.PI]].forEach(q => put(g, new THREE.Mesh(new THREE.PlaneGeometry(3, 1.5), new THREE.MeshBasicMaterial({map:claws, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2})), q[0], q[1], q[2], q[3]));
+    Q.blood = []; [[cx + 6, cz - 2, 3], [cx + 9.4, cz - 3.4, 2.4], [cx - 4, cz + 5, 2], [cx + 1, cz - 6, 2.6]].forEach((q, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(q[2], q[2]), new THREE.MeshBasicMaterial({map:SPLAT[i%3], transparent:true, depthWrite:false, color:0x8a1010, polygonOffset:true, polygonOffsetFactor:-3})); m.rotation.x = -Math.PI/2; m.rotation.z = i; m.position.set(q[0], .012, q[1]); g.add(m); Q.blood.push(m); });
+    /* signs and spinning red beacons */
+    put(g, wall('CONTAINMENT BREACH', '#ff3a2a', 8, 1.1, 130), cx + W/2 - .02, 5.6, cz - 1, -Math.PI/2);
+    put(g, wall('DO NOT FEED', '#e8c040', 3, .6, 120), cx + W/2 - .02, 3.4, cz - 5, -Math.PI/2);
+    put(g, wall('IT CAN HEAR YOU', '#b02020', 4, .7, 110), cx - 4, 5.4, cz + D/2 - .02, Math.PI);
+    Q.beac = []; [[cx - W/2 + .2, cz + 9], [cx + W/2 - .2, cz + 9], [cx - W/2 + .2, cz - 9], [cx + W/2 - .2, cz - 9]].forEach(q => { const b = new THREE.Group(); b.position.set(q[0], H - .8, q[1]); g.add(b); const base = new THREE.Mesh(new THREE.CylinderGeometry(.14, .16, .1, 12), bar); b.add(base); const dome = new THREE.Mesh(new THREE.SphereGeometry(.13, 12, 8, 0, Math.PI*2, 0, Math.PI/2), new THREE.MeshBasicMaterial({color:0xff2010, fog:false})); dome.position.y = .05; b.add(dome);
+      const beam = new THREE.Mesh(new THREE.ConeGeometry(.9, 3.2, 16, 1, true), new THREE.MeshBasicMaterial({color:0xff2010, transparent:true, opacity:.12, blending:THREE.AdditiveBlending, depthWrite:false, fog:false, side:THREE.DoubleSide})); beam.rotation.z = Math.PI/2; beam.position.x = 1.6; const pv = new THREE.Group(); pv.position.y = .1; pv.add(beam); b.add(pv); Q.beac.push(pv); });
+    prop(g, 'barrel', cx - W/2 + 1.2, cz + 8.6); prop(g, 'barrel', cx - W/2 + 2, cz + 9); prop(g, 'box', cx + W/2 - 1.3, cz + 1.2, .4); prop(g, 'boxes', cx - W/2 + 1.4, cz - 8.6, 1);
+  }
+})();
+function decorTick(t){ const H = MR.h, B = MR.b; if (modeRoom === 'h' && H.eyes){ const blink = (t*1000 % 4200) < 140; H.eyes.forEach(e => { e.visible = !blink; }); } if (modeRoom === 'b' && B.beac){ B.beac.forEach((p, i) => { p.rotation.y = t*3 + i; }); B.blood.forEach(m => { m.visible = goreOn(); }); } }
+
 /* other players who are props */
 const propBody = new Map();
 function propRender(p, a){ let k = p.presence.pp; if (k && amMon && Array.isArray(p.presence.p)){ const q = p.presence.p, hw = headW(); if (Math.hypot(hw.x - q[0], hw.z - q[2]) < 3) k = null; } let b = propBody.get(p.peer); if (b && b.k !== k){ scene.remove(b.g); propBody.delete(p.peer); b = null; }
@@ -7538,7 +7764,7 @@ function camRender(){
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), .033), t = clock.elapsedTime, rnow = performance.now(), rdt = Math.min(.25, (rnow - (window.__s09rt || rnow))/1000); window.__s09rt = rnow; _camW.copy(headW());
   if (state !== 'menu'){
-    eyeTick(dt); frameN++; if (!dead && !kill && !bmK && !mkLocked() && !opPara() && grArmsLost() < 2){ if (renderer.xr.isPresenting){ sticks(dt); const lost = grLostHands(); lost.forEach(i => { hands[i].has = false; }); locomote(dt); lost.forEach(i => { hands[i].has = true; }); } else desktop(dt); guardMove(); }
+    eyeTick(dt); frameN++; if (!dead && !kill && !bmK && !mkLocked() && !opPara() && grArmsLost() < 2){ if (renderer.xr.isPresenting){ sticks(dt); const lost = grLostHands(); lost.forEach(i => { hands[i].has = false; }); ncA = !!AM.on.noclip && amAdmin(); locomote(dt); lost.forEach(i => { hands[i].has = true; }); } else { ncA = !!AM.on.noclip && amAdmin(); desktop(dt); } ncA = false; guardMove(); }
     flash.material.opacity = Math.max(0, flash.material.opacity - rdt*(dead ? .7 : 2));
     /* blood on your eyes always drains away (things that keep you bleeding top it back up each frame) */
     if (bScr.visible){ bScr.material.opacity = Math.max(0, bScr.material.opacity - rdt*.3); if (bScr.material.opacity <= .005){ bScr.visible = false; bScr.material.opacity = 0; } }
@@ -7576,7 +7802,7 @@ renderer.setAnimationLoop(() => {
     portalFields.forEach((m, k) => { m.opacity = .3 + .14*Math.sin(t*3 + k); });
     if (state === 'level') lvFlick.forEach((m, k) => { m.visible = Math.sin(t*(9 + k) + k*7)*Math.sin(t*2.3 + k) < .55 || Math.random() < .2; });
   }
-  tagRule(); lobbyMusicTick(); touchUiTick(); tallTick(dt); lamp.intensity = lampOn && !opDark() ? 3.2 : 0; fillL.intensity = (state === 'lobby' ? .7 : lampOn ? .25 : .12)*(opDark() || TALL.blk ? 0 : 1); camRender();
+  tagRule(); lobbyMusicTick(); touchUiTick(); tallTick(dt); scareTick(); ownMonTick(dt); crawlTick(dt, t); amRecvTick(dt); amMoveTick(dt); decorTick(t); lamp.intensity = lampOn && !opDark() ? 3.2 : 0; fillL.intensity = (state === 'lobby' ? .7 : lampOn ? .25 : .12)*(opDark() || TALL.blk ? 0 : 1); camRender();
 });
 })();
 </script>
