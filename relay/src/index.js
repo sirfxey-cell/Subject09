@@ -102,10 +102,12 @@ async function isOwner(st, code) {
 }
 async function subUntil(env, sub) { const r = await fetch('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(sub), { headers: { Authorization: 'Bearer ' + String(env.STRIPE_KEY).trim() } }); if (!r.ok) return 0; const s = await r.json();
   return s.status === 'active' || s.status === 'trialing' ? (s.current_period_end || (s.items && s.items.data && s.items.data[0] && s.items.data[0].current_period_end) || 0)*1000 + 864e5 : 0; }
+const BANS_OFF = true; // no ban from reports; only the owner's BAN button. Old bans were cleared once.
 async function banOf(st, pid) { if (!pid) return null; const b = await st.get('ban:' + pid); if (!b) return null; if (b.until !== -1 && b.until < Date.now()) { await st.delete('ban:' + pid); return null; } return b; }
 async function dropVideo(st, r) { if (r && r.vid) { const ks = []; for (let i = 0; i < r.vid.n; i++) ks.push('vid:' + r.id + ':' + i); for (let i = 0; i < ks.length; i += 100) await st.delete(ks.slice(i, i + 100)); } }
 async function reports(room, req) {
   const st = room.state.storage, url = new URL(req.url), path = url.pathname;
+  if (BANS_OFF && !(await st.get('bansCleared1'))) { const bl = await st.list({ prefix: 'ban:' }); const ks = [...bl.keys()]; for (let i = 0; i < ks.length; i += 100) await st.delete(ks.slice(i, i + 100)); await st.put('bansCleared1', Date.now()); }
   if (path === '/r/banned') { const b = await banOf(st, clip(url.searchParams.get('pid'), 40)); return J(b ? { until: b.until, why: b.why } : {}); }
   // ---------- purchases: Stripe checkout sessions are verified here (secret STRIPE_KEY lives only on the relay) ----------
   if (path === '/r/claim' && req.method === 'POST') {
