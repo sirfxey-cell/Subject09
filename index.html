@@ -2450,17 +2450,19 @@ for (let i=0;i<2;i++){
   scene.add(c); scene.add(renderer.xr.getControllerGrip(i));
 }
 /* first thing: how are you playing? */
-function pickHide(){ const p = $('pick'); if (p){ p.classList.add('out'); setTimeout(() => p.remove(), 600); } }
-$('pickFlat').onclick = () => { initAudio(); pickHide(); vrBtn.hidden = true; const f = $('flatBtn'); f.className = 'play'; f.textContent = 'Play'; if (window.__bootGo) window.__bootGo(); };
+function pickHide(){ const p = $('pick'); if (p){ p.classList.add('out'); clearTimeout(p._t); p._t = setTimeout(() => { p.hidden = true; }, 600); } }
+/* leaving VR (from the TV or the headset) brings you back to the screen-or-VR choice */
+function pickShow(){ const p = $('pick'); if (!p) return; clearTimeout(p._t); p.hidden = false; p.classList.remove('out'); $('overlay').hidden = true; $('pickNote').textContent = 'VR takes you straight into your headset.'; }
+$('pickFlat').onclick = () => { initAudio(); pickHide(); vrBtn.hidden = true; const f = $('flatBtn'); f.className = 'play'; f.textContent = 'Play'; if ($('boot') && window.__bootGo) window.__bootGo(); else { $('overlay').hidden = false; $('overlay').classList.add('in'); musicIn(); } };
 async function pickVR(){ try { initAudio(); musicIn(); renderer.xr.setReferenceSpaceType('local-floor'); const sp = navigator.xr.requestSession('immersive-vr', {optionalFeatures:['local-floor']}); askMic(); const s = await sp; await renderer.xr.setSession(s); pickHide(); const b = $('boot'); if (b) b.remove(); $('overlay').hidden = true; vbStart();
-    s.addEventListener('end', () => { vbStop(); $('overlay').hidden = false; $('overlay').classList.add('in'); state = 'menu'; musicIn(); }); } catch(e){ $('pickNote').textContent = 'Could not start VR here. Open this link directly in your headset browser.'; } }
+    s.addEventListener('end', () => { vbStop(); state = 'menu'; musicIn(); pickShow(); }); } catch(e){ $('pickNote').textContent = 'Could not start VR here. Open this link directly in your headset browser.'; } }
 $('pickVR').onclick = () => pickVR();
 $('flatBtn').onclick = () => { initAudio(); askMic(); musicOut(); unlockLobbyMusic(); startScreenPlay(); $('overlay').hidden = true; enterLobby(); };
 const vrBtn = $('vrBtn');
 if (navigator.xr && navigator.xr.isSessionSupported){
   navigator.xr.isSessionSupported('immersive-vr').then(ok => {
     if (!ok || isPhone) throw 0; vrBtn.disabled = false; vrBtn.textContent = 'Play';
-    vrBtn.onclick = async () => { try { initAudio(); if (micFail){ micFail = false; }  musicOut(); unlockLobbyMusic(); renderer.xr.setReferenceSpaceType('local-floor'); const sp = navigator.xr.requestSession('immersive-vr', {optionalFeatures:['local-floor']}); askMic(); const s = await sp; await renderer.xr.setSession(s); $('overlay').hidden = true; enterLobby(); s.addEventListener('end', () => { $('overlay').hidden = false; state = 'menu'; musicIn(); }); } catch(e){ $('note').textContent = 'Could not start VR here. Open this link directly in your headset’s browser.'; } };
+    vrBtn.onclick = async () => { try { initAudio(); if (micFail){ micFail = false; }  musicOut(); unlockLobbyMusic(); renderer.xr.setReferenceSpaceType('local-floor'); const sp = navigator.xr.requestSession('immersive-vr', {optionalFeatures:['local-floor']}); askMic(); const s = await sp; await renderer.xr.setSession(s); $('overlay').hidden = true; enterLobby(); s.addEventListener('end', () => { vbStop(); state = 'menu'; musicIn(); pickShow(); }); } catch(e){ $('note').textContent = 'Could not start VR here. Open this link directly in your headset’s browser.'; } };
   $('pickVR').disabled = false; $('pickNote').textContent = 'VR takes you straight into your headset.';
   if (/[?&]pwa=1/.test(location.search)) setTimeout(() => pickVR(), 300);
   }).catch(() => { noVR(); });
