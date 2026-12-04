@@ -7,7 +7,13 @@
   window.S09Net = { join: function(name){ return new Promise(function(resolve, reject){
     var ws = null, closedByMe = false, tries = 0, rtimer = null;
     var peers = new Map(), hs = new Set(), me = null, mine = {}, pend = null, timer = null, ping = null, done = false;
-    function list(){ var a = []; peers.forEach(function(p, id){ a.push({peer:id, isMe:false, presence:p}); }); if (me) a.push({peer:me, isMe:true, presence:mine}); return a; }
+    /* a player who rejoins can leave their old connection behind for a while: hide copies of yourself, keep only the newest copy of anyone else, and drop anyone silent for a minute */
+    var lastAt = new Map();
+    function list(){ var a = [], best = {}, now = performance.now();
+      peers.forEach(function(p, id){ var t = lastAt.get(id) || 0; if (now - t > 60000) return; var pid = p && typeof p.id === 'string' ? p.id : ''; if (pid && mine.id && pid === mine.id) return;
+        if (pid){ var b = best[pid]; if (b && (lastAt.get(b.peer) || 0) >= t) return; if (b) a.splice(a.indexOf(b), 1); }
+        var e = {peer:id, isMe:false, presence:p}; a.push(e); if (pid) best[pid] = e; });
+      if (me) a.push({peer:me, isMe:true, presence:mine}); return a; }
     function fire(){ var l = list(); hs.forEach(function(h){ try { h({peers:l, joined:[], left:[], updated:[]}); } catch(e){} }); }
     function merge(t, patch){ Object.keys(patch).forEach(function(k){ if (patch[k] === null || patch[k] === undefined) delete t[k]; else t[k] = patch[k]; }); }
     var sent = {}, keyT = 0, POSE = ['p', 'a', 'b', 'r', 'hd'], bufs = new Map(), offs = new Map(), DELAY = 110;
@@ -63,10 +69,10 @@
     function connect(){ ws = new WebSocket(url + (url.indexOf('?') < 0 ? '?' : '&') + 'room=' + encodeURIComponent(name));
     ws.onopen = function(){ tries = 0; ws.send(JSON.stringify({t:'join', room:name, prev:me || '', pid:typeof window.S09_PID === 'function' ? window.S09_PID() : ''})); ping = setInterval(function(){ if (ws.readyState === 1) ws.send('{"t":"ping"}'); }, 25000); };
     ws.onmessage = function(ev){ var d; try { d = JSON.parse(ev.data); } catch(e){ return; }
-      if (d.t === 'hello'){ me = d.id; peers.clear(); d.peers.forEach(function(p){ peers.set(p.peer, p.presence || {}); }); var first = !done; done = true; if (first) resolve(room); fire(); keyT = -1e9; if (Object.keys(mine).length) room.presence(mine); }
-      else if (d.t === 'join'){ peers.set(d.peer, {}); fire(); if (local) voice.send(local === null ? null : (function(x){ local = null; return x; })(local)); }
-      else if (d.t === 'p'){ var p = peers.get(d.peer) || {}; merge(p, d.patch); peers.set(d.peer, p); addSample(d.peer, d.patch); var only = true; for (var k in d.patch) if (POSE.indexOf(k) < 0 && k !== 'q' && k !== 'hq' && k !== 'hf' && k !== 't') { only = false; break; } if (!only) fire(); }
-      else if (d.t === 'left'){ peers.delete(d.peer); bufs.delete(d.peer); offs.delete(d.peer); drop(d.peer); fire(); }
+      if (d.t === 'hello'){ me = d.id; peers.clear(); d.peers.forEach(function(p){ peers.set(p.peer, p.presence || {}); lastAt.set(p.peer, performance.now()); }); var first = !done; done = true; if (first) resolve(room); fire(); keyT = -1e9; if (Object.keys(mine).length) room.presence(mine); }
+      else if (d.t === 'join'){ peers.set(d.peer, {}); lastAt.set(d.peer, performance.now()); fire(); if (local) voice.send(local === null ? null : (function(x){ local = null; return x; })(local)); }
+      else if (d.t === 'p'){ lastAt.set(d.peer, performance.now()); var p = peers.get(d.peer) || {}; merge(p, d.patch); peers.set(d.peer, p); addSample(d.peer, d.patch); var only = true; for (var k in d.patch) if (POSE.indexOf(k) < 0 && k !== 'q' && k !== 'hq' && k !== 'hf' && k !== 't') { only = false; break; } if (!only) fire(); }
+      else if (d.t === 'left'){ peers.delete(d.peer); lastAt.delete(d.peer); bufs.delete(d.peer); offs.delete(d.peer); drop(d.peer); fire(); }
       else if (d.t === 'sig' && d.from && d.d){ onSig(d.from, d.d); }
       else if (d.t === 'banned'){ done = true; reject(new Error('banned')); try { if (window.S09OnBanned) window.S09OnBanned(d); } catch(x){} } };
     ws.onerror = function(){ if (!done) reject(new Error('relay')); };

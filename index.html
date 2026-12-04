@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0c0d0d">
 <link rel="icon" href="icon-192.png">
 <script src="config.js?v=3"></script><script src="s9m.js?v=6"></script>
-<script src="net-ws.js?v=6"></script>
+<script src="net-ws.js?v=7"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -734,6 +734,11 @@ async function repApi(path, body){ const r = await fetch(REP_BASE + path, {metho
 const OWO = {list:[], n:0, pg:0, busy:false, seen:0, at:0}; try { OWO.seen = +localStorage.getItem('s09OrdSeen') || 0; } catch(e){}
 async function owoLoad(){ if (!isOwner || OWO.busy) return; OWO.busy = true; try { const d = await repApi('/r/admin', {key:repKey(), op:'orders'}); OWO.list = d.orders || []; OWO.n = OWO.list.filter(o => o.st === 'open' && o.at > OWO.seen).length; OWO.at = Date.now(); } catch(e){} OWO.busy = false; drawTerm(); }
 async function repLoad(){ if (!isOwner || REP.busy) return; REP.busy = true; try { const d = await repApi('/r/admin', {key:repKey(), op:'list'}); REP.list = d.reports || []; REP.bans = d.bans || []; REP.n = REP.list.filter(r => r.st === 'open' && r.at > REP.seen).length; REP.at = Date.now(); } catch(e){ ui.msg = e.message; } REP.busy = false; drawTerm(); }
+/* typing board pages: letters, symbols, emoji */
+const KBP = [[[...'1234567890'], [...'QWERTYUIOP'], [...'ASDFGHJKL'], [...'ZXCVBNM']],
+  [[...'1234567890'], [...'!@#$%^&*()'], [...'-_=+[]:;?'], [...".,'\"/<>"]],
+  [['😀', '😂', '🤣', '😭', '😡', '😈', '💀', '👻', '🤡', '💩'], ['🔥', '❤', '💔', '👍', '👎', '👀', '🙏', '✨', '⚡', '🎃'], ['🩸', '🔪', '🦍', '🐒', '🍌', '👑', '💎', '🎮', '🏆'], ['😎', '🥶', '🤯', '😱', '🫡', '👽', '🤖']]];
+const txtLen = t => Array.from(t).length;
 const BAN_LEN = [['5 MINUTES', 3e5], ['1 HOUR', 3600e3], ['1 DAY', 864e5], ['1 WEEK', 7*864e5], ['30 DAYS', 30*864e5], ['FOREVER', -1]];
 const banLenTxt = ms => ms === -1 ? 'FOREVER' : (BAN_LEN.find(b => b[1] === ms) || [Math.round(ms/36e5) + ' HOURS'])[0];
 function repStopVid(){ if (REP.vid){ try { REP.vid.pause(); REP.vid.removeAttribute('src'); REP.vid.load(); } catch(e){} REP.vid = null; } }
@@ -800,7 +805,7 @@ function rects(){
     [['esc', 'HEAD START', BMS.esc + 'S'], ['cdk', 'COOLDOWNS', BM_CDN[BMS.cdk]], ['ad', 'ABILITY TIME', BMS.ad + 'S'], ['rv', 'ROAR VOLUME', Math.round(BMS.rv*100) + '%'], ['rd', 'ROAR LENGTH', BMS.rd + 'S'], ['gore', 'GORE', BMS.gore ? 'ON' : 'OFF']].concat(isOwner || amMod() || amTrusted() ? [['mm', 'MY MONSTER', BMS.mm !== 0 ? (powerUser() ? 'OWNER' : 'MOD') : 'DEFAULT']] : []).forEach((q, i) => B(392, 96 + i*46, 340, 40, q[1], 'bs:' + q[0], {n:'0' + (i + 5), v:q[2]})); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'rep' || ui.s === 'repr' || ui.s === 'repd' || ui.s === 'reps' || ui.s === 'repv' || ui.s === 'bans') repRects(B);
   else if (ui.s === 'tban'){ B(36, 104, 696, 60, 'REASON', 'tbr', {n:'01', v:''}); BAN_LEN.forEach((b, i) => B(36 + (i%3)*236, 220 + (i/3|0)*66, 224, 54, b[0], 'tbl:' + i, {pri:TB.len === i})); B(36, 420, 200, 52, 'BACK', 'back', {n:'<'}); B(248, 420, 484, 52, 'BAN ME (TEST)', 'tbgo', {pri:true}); }
-  else if (ui.s === 'banlen'){ BAN_LEN.forEach((b, i) => B(36 + (i%3)*236, 170 + (i/3|0)*80, 224, 64, b[0], 'bl:' + i, {pri:i === 0})); B(36, 420, 696, 52, 'CANCEL', 'blx', {n:'<'}); }
+  else if (ui.s === 'banlen'){ BAN_LEN.forEach((b, i) => B(36 + (i%3)*236, 170 + (i/3|0)*80, 224, 64, b[0], 'bl:' + i, {pri:i === 0})); B(36, 340, 696, 56, 'CHANGE REASON', 'bnr', {n:'01'}); B(36, 420, 696, 52, 'CANCEL', 'blx', {n:'<'}); }
   else if (ui.s === 'hgt'){ B(36, 230, 696, 64, 'CALIBRATE NOW', 'hcal', {pri:true}); B(36, 310, 220, 56, 'SMALLER', 'hdn'); B(274, 310, 220, 56, 'RESET', 'hrs'); B(512, 310, 220, 56, 'BIGGER', 'hup'); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'ords'){ OWO.list.slice(OWO.pg*5, OWO.pg*5 + 5).forEach((o, i) => { if (o.st !== 'open') return; const y = 108 + i*58; B(500, y, 110, 46, 'GIVE', 'og:' + o.id, {pri:true}); B(620, y, 112, 46, 'REJECT', 'or:' + o.id); }); B(36, 420, 220, 52, 'BACK', 'back'); B(268, 420, 220, 52, 'MORE', 'opg', {pri:OWO.list.length > 5}); B(500, 420, 232, 52, 'REFRESH', 'orf'); }
   else if (ui.s === 'wpn'){ WPN.forEach((w, i) => { const own = wpnHas(w.id), eq = W8.eq === w.id; B(560, 110 + i*96, 172, 56, own ? (eq ? 'EQUIPPED' : 'EQUIP') : w.p + ' COINS', 'wb:' + w.id, {pri:own && !eq || !own && coins >= w.p}); }); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
@@ -808,9 +813,9 @@ function rects(){
   else if (ui.s === 'fame'){ fameList.forEach((n, i) => B(560, 98 + i*39, 172, 33, 'REMOVE', 'fd:' + i)); B(36, 420, 200, 52, 'BACK', 'back', {n:'<'}); if (fameList.length < 8) B(248, 420, 484, 52, 'ADD A NAME', 'famadd', {pri:true}); }
   else if (ui.s === 'color'){ COLORS.forEach((c, i) => B(36 + (i%6)*116, 112 + (i/6|0)*72, 108, 62, '', 'col' + i, {f:c})); B(36, 412, 696, 50, 'BACK', 'back', {n:'<'}); }
   else {
-    ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].forEach((row, ri) => { const x0 = (768 - (row.length*66 - 6))/2; row.split('').forEach((ch, i) => B(x0 + i*66, 196 + ri*54, 60, 48, ch, 'k')); });
-    if (ui.s === 'tbr') B(624, 196 + 3*54, 108, 48, 'SPACE', 'ksp', {sm:1});
-    B(36, 420, 160, 52, 'DELETE', 'del'); B(208, 420, 160, 52, 'BACK', 'back'); B(380, 420, 352, 52, 'CONFIRM', 'ok', {pri:true});
+    KBP[ui.kb || 0].forEach((row, ri) => { const x0 = (768 - (row.length*66 - 6))/2; row.forEach((ch, i) => B(x0 + i*66, 196 + ri*54, 60, 48, ch, 'k')); });
+    B(36, 196 + 3*54, 110, 48, (ui.kb || 0) === 1 ? 'ABC' : '#+=', 'kb:' + ((ui.kb || 0) === 1 ? 0 : 1), {sm:1}); B(624, 196 + 3*54, 108, 48, (ui.kb || 0) === 2 ? 'ABC' : '😀', 'kb:' + ((ui.kb || 0) === 2 ? 0 : 2), {sm:1});
+    B(36, 420, 120, 52, 'DELETE', 'del', {sm:1}); B(164, 420, 120, 52, 'BACK', 'back', {sm:1}); B(292, 420, 140, 52, 'SPACE', 'ksp', {sm:1}); B(440, 420, 292, 52, 'CONFIRM', 'ok', {pri:true}); return r;
   }
   return r;
 }
@@ -838,7 +843,7 @@ function drawTerm(){
       g.font = '400 14px ' + FM; g.fillStyle = o.st === 'given' ? '#3cff6a' : o.st === 'rejected' ? '#ff6a4a' : '#9fb4c8'; g.fillText(String(o.name).toUpperCase().slice(0, 14) + '  /  ' + it + '  /  ' + (o.st === 'open' ? new Date(o.at).toLocaleString() : o.st.toUpperCase()), 36, y + 22); });
     if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#c4c7c9'; g.textAlign = 'right'; spaced(g, ui.msg.toUpperCase(), 732, 400, 1); g.textAlign = 'left'; } }
   else if (ui.s === 'tban'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'OWNER  /  TEST BAN ON YOURSELF  /  LIFT IT WITH UNBAN ME IN YOUR MOD MENU', 36, 80, 1); g.font = '400 15px ' + FM; g.fillStyle = '#ff6a4a'; g.fillText(('"' + (TB.why || 'banned by the owner') + '"').slice(0, 70), 36, 186); g.fillStyle = '#6c7174'; spaced(g, 'HOW LONG', 36, 206, 3); }
-  else if (ui.s === 'banlen'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'OWNER  /  BAN', 36, 84, 3); g.font = '600 28px ' + FS; g.fillStyle = '#ff6a4a'; spaced(g, 'BAN ' + String(ui.banT ? ui.banT.n : '').toUpperCase().slice(0, 16), 36, 124, 2); g.font = '400 17px ' + FS; g.fillStyle = '#c4c7c9'; g.fillText('How long? They can come back when it runs out.', 36, 150); }
+  else if (ui.s === 'banlen'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'OWNER  /  BAN', 36, 84, 3); g.font = '600 28px ' + FS; g.fillStyle = '#ff6a4a'; spaced(g, 'BAN ' + String(ui.banT ? ui.banT.n : '').toUpperCase().slice(0, 16), 36, 124, 2); g.font = '400 17px ' + FS; g.fillStyle = '#c4c7c9'; g.fillText(('Reason: "' + (ui.banWhy || 'banned by the owner') + '"').slice(0, 76), 36, 150); }
   else if (ui.s === 'wpn'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, ui.msg ? 'STUN WEAPONS' : 'STUN WEAPONS  /  USE IN CLASSIC, MONSTER MODES, ENDLESS SHIFT', 36, 84, 1); WPN.forEach((w, i) => { const y = 128 + i*96; g.font = '600 24px ' + FS; g.fillStyle = W8.eq === w.id ? '#9ad8ff' : '#e4e6e7'; spaced(g, w.n, 36, y, 2); g.font = '400 15px ' + FS; g.fillStyle = '#8b9093'; g.fillText(w.d, 36, y + 26); g.font = '400 13px ' + FM; spaced(g, 'STUNS ' + (w.stun/1000) + 'S  /  RECHARGE ' + (w.cd/1000) + 'S  /  RANGE ' + w.range + 'M', 36, y + 48, 1); }); if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#c4c7c9'; g.textAlign = 'right'; spaced(g, ui.msg.toUpperCase(), 732, 84, 1); g.textAlign = 'left'; } }
   else if (ui.s === 'rep' || ui.s === 'repr' || ui.s === 'repd' || ui.s === 'reps' || ui.s === 'repv' || ui.s === 'bans') repDraw(g);
   else if (ui.s === 'fame'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'HALL OF FAME  /  UP TO 8 NAMES, EVERYONE SEES CHANGES', 36, 80, 2); if (!fameList.length){ g.fillStyle = '#8b9093'; spaced(g, 'EMPTY', 36, 130, 2); } fameList.forEach((n, i) => { g.font = '500 24px ' + FS; g.fillStyle = '#f0c040'; spaced(g, n, 36, 116 + i*39, 2); }); }
@@ -881,7 +886,7 @@ async function ownerCheck(code){
   } catch(e){ return false; }
 }
 const muted = new Set(), modLog = [], modSeen = new Set();
-let mutedMe = false, kickedUntil = 0, banned = false;
+let mutedMe = false, kickedUntil = 0, banned = false; try { kickedUntil = +(localStorage.getItem('s09KickUntil') || 0); } catch(e){}
 /* the mod door used to ban anyone who touched it: those bans are lifted once, with a note from the owner */
 try { if (!localStorage.getItem('s09DoorFix')){ if (localStorage.getItem('s09BanUntil')){ localStorage.removeItem('s09BanUntil'); setTimeout(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.88);color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 20px monospace;text-align:center;padding:28px;line-height:1.5'; d.innerHTML = '<div style="max-width:560px">sorry you got banned. i unbanned you. you got too close to the modorator door. i fixed the door now. thanks for reading, bro!<div style="color:#f0c040;margin-top:16px">-BADGORILLA/Owner</div></div><button style="margin-top:26px;font:700 18px monospace;padding:12px 34px;background:#f0c040;border:0;border-radius:6px;cursor:pointer">OK</button>'; d.querySelector('button').onclick = () => d.remove(); document.body.appendChild(d); }, 400); } localStorage.setItem('s09DoorFix', '1'); } } catch(e){}
 let ownerCheckDone = false; const ownerKeyHeld = () => { try { return !!localStorage.getItem('s09OwnerKey'); } catch(e){ return false; } };
@@ -1013,9 +1018,9 @@ function toggleMod(id){ const p = modPeers().find(q => q.peer === id), nm = p &&
   try { localStorage.setItem('s09Mods', JSON.stringify(ownerMods)); localStorage.setItem('s09ModPids', JSON.stringify(ownerModPids)); localStorage.setItem('s09ModsRm', JSON.stringify(ownerModsRm)); } catch(e){} ui.msg = (was ? 'Removed moderator ' : 'Made moderator ') + nm; setMods(ownerMods, ownerModPids); modsPush(); pub({md:ownerMods.slice(), mp:ownerModPids.slice(), mr:ownerModsRm}); }
 function modAction(kind, id, ms){ if (kind === 'ban' && (!isOwner || !ms)) return;
   const p = modPeers().find(q => q.peer === id), nm = p && p.presence.n || 'player';
-  if (kind === 'ban' && isOwner && p && typeof p.presence.id === 'string') repApi('/r/admin', {key:repKey(), op:'ban', pid:p.presence.id, name:nm, ms:ms, why:'Banned by the owner'}).catch(() => {});
+  if (kind === 'ban' && isOwner && p && typeof p.presence.id === 'string') repApi('/r/admin', {key:repKey(), op:'ban', pid:p.presence.id, name:nm, ms:ms, why:(ui.banWhy || 'banned by the owner').slice(0, 80)}).catch(() => {});
   if (kind === 'mute'){ if (muted.has(id)) muted.delete(id); else muted.add(id); }
-  modLog.push(kind === 'ban' ? [id, 'b', Date.now(), ms === -1 ? -1 : Date.now() + ms, 'banned by the owner'] : [id, kind === 'mute' ? (muted.has(id) ? 'm' : 'u') : kind === 'kick' ? 'k' : 'b', Date.now()]);
+  modLog.push(kind === 'ban' ? [id, 'b', Date.now(), ms === -1 ? -1 : Date.now() + ms, (ui.banWhy || 'banned by the owner').slice(0, 80)] : [id, kind === 'mute' ? (muted.has(id) ? 'm' : 'u') : kind === 'kick' ? 'k' : 'b', Date.now()]);
   while (modLog.length > 24) modLog.shift();
   ui.msg = (kind === 'kick' ? 'Kicked ' : kind === 'ban' ? 'Banned ' + (ms === -1 ? 'forever: ' : 'for ' + banLenTxt(ms).toLowerCase() + ': ') : muted.has(id) ? 'Silenced ' : 'Unsilenced ') + nm;
   pub({m:modLog.slice()});
@@ -1040,7 +1045,7 @@ function checkMod(peers){
       if (e[0] === me){
         if (e[1] === 'm' || e[1] === 'u'){ mutedMe = e[1] === 'm'; micApply(); say(mutedMe ? 'You have been silenced by ' + who + '.' : 'You have been unsilenced by ' + who + '.', 5); }
         else if (e[1] === 'x'){ crashGame('A moderator hit you with the crash stick.'); return; }
-        else { if (isOwner || ownerKeyHeld()) continue; if (e[1] === 'b'){ banned = true; const until = typeof e[3] === 'number' ? e[3] : -1; try { if (until === -1) localStorage.setItem('s09Ban', '1'); else localStorage.setItem('s09BanUntil', String(until)); localStorage.setItem('s09BanR', e[4] || 'banned by the owner'); localStorage.setItem('s09BanWhy', 'the owner banned you' + (until === -1 ? '' : ' until ' + new Date(until).toLocaleString()) + (e[4] ? ' (' + e[4] + ')' : '')); } catch(x){} } else kickedUntil = Date.now() + 120000; removeSelf(e[1] === 'b' ? 'You have been banned by the owner.' : 'You were kicked by ' + who + '.'); return; }
+        else { if (isOwner) continue; if (e[1] === 'b'){ banned = true; const until = typeof e[3] === 'number' ? e[3] : -1; try { if (until === -1) localStorage.setItem('s09Ban', '1'); else localStorage.setItem('s09BanUntil', String(until)); localStorage.setItem('s09BanR', e[4] || 'banned by the owner'); localStorage.setItem('s09BanWhy', 'the owner banned you' + (until === -1 ? '' : ' until ' + new Date(until).toLocaleString()) + (e[4] ? ' (' + e[4] + ')' : '')); } catch(x){} } else { kickedUntil = Date.now() + 120000; try { localStorage.setItem('s09KickUntil', String(kickedUntil)); } catch(x){} } removeSelf(e[1] === 'b' ? 'You have been banned by the owner.' : 'You were kicked by ' + who + '.'); return; }
       } else if (e[1] === 'm') muted.add(e[0]); else if (e[1] === 'u') muted.delete(e[0]);
     }
   }
@@ -1055,11 +1060,11 @@ function press(r){
   if (r.a === 'name' || r.a === 'code'){ ui.s = r.a; ui.txt = ''; }
   else if (r.a === 'color') ui.s = 'color';
   else if (r.a === 'tban'){ if (isOwner){ ui.s = 'tban'; ui.msg = ''; } }
-  else if (r.a === 'tbr'){ if (isOwner){ ui.s = 'tbr'; ui.txt = TB.why; ui.msg = ''; } }
+  else if (r.a === 'tbr'){ if (isOwner){ ui.tbFor = ''; ui.s = 'tbr'; ui.txt = TB.why; ui.msg = ''; } }
   else if (r.a.indexOf('tbl:') === 0){ TB.len = +r.a.slice(4); }
   else if (r.a === 'tbgo'){ if (isOwner) testBanMe(); return; }
-  else if (r.a === 'ksp'){ if (ui.txt.length < 80) ui.txt += ' '; }
-  else if (r.a === 'back' && ui.s === 'tbr'){ ui.s = 'tban'; }
+  else if (r.a === 'ksp'){ if (txtLen(ui.txt) < (ui.s === 'tbr' ? 80 : ui.s === 'name' || ui.s === 'famadd' ? 12 : 8) && ui.txt && !/ $/.test(ui.txt)) ui.txt += ' '; }
+  else if (r.a === 'back' && ui.s === 'tbr'){ ui.s = ui.tbFor === 'ban' ? 'banlen' : 'tban'; }
   else if (r.a === 'back'){ repStopVid(); ui.s = 'home'; if (typeof BMX !== 'undefined') BMX.bind = ''; }
   else if (r.a === 'stk') stickMove = !stickMove;
   else if (r.a === 'trn'){ smoothTurn = !smoothTurn; try { localStorage.setItem('s09Turn', smoothTurn ? 'smooth' : 'snap'); } catch(e){} }
@@ -1100,13 +1105,15 @@ function press(r){
   else if (r.a.indexOf('ban:') === 0){ if (isOwner){ const tp = modPeers().find(q => q.peer === r.a.slice(4)); if (tp){ ui.banT = {peer:tp.peer, n:String(tp.presence.n || 'player')}; ui.s = 'banlen'; } } }
   else if (r.a.indexOf('bl:') === 0){ if (isOwner && ui.banT){ modAction('ban', ui.banT.peer, BAN_LEN[+r.a.slice(3)][1]); ui.banT = null; ui.s = 'mod'; } }
   else if (r.a === 'blx'){ ui.banT = null; ui.s = 'mod'; }
+  else if (r.a === 'bnr'){ if (isOwner){ ui.tbFor = 'ban'; ui.s = 'tbr'; ui.txt = ui.banWhy || ''; } }
   else if (/^(kick|ban|mute):/.test(r.a)){ const k = r.a.split(':')[0], id = r.a.slice(r.a.indexOf(':') + 1), tp = modPeers().find(q => q.peer === id); if (isOwner) modAction(k, id); else if (amMod() && k !== 'ban' && tp && !protectedPr(tp.presence)) modAction(k, id); }
   else if (r.a === 'pub'){ joinRoom('pub-1', 'Public Server'); ui.msg = 'Joining public server...'; }
-  else if (r.a === 'k'){ if (ui.txt.length < (ui.s === 'tbr' ? 80 : ui.s === 'name' || ui.s === 'famadd' ? 12 : 8)) ui.txt += ui.s === 'tbr' && r.lc ? r.lc : ui.s === 'tbr' ? r.l.toLowerCase() : r.l; }
-  else if (r.a === 'del') ui.txt = ui.txt.slice(0, -1);
+  else if (r.a.indexOf('kb:') === 0){ ui.kb = +r.a.slice(3); }
+  else if (r.a === 'k'){ if (txtLen(ui.txt) < (ui.s === 'tbr' ? 80 : ui.s === 'name' || ui.s === 'famadd' ? 12 : 8)) ui.txt += ui.s === 'tbr' && r.lc ? r.lc : ui.s === 'tbr' ? r.l.toLowerCase() : r.l; }
+  else if (r.a === 'del') ui.txt = Array.from(ui.txt).slice(0, -1).join('');
   else if (r.a.indexOf('col') === 0){ myColor = COLORS[+r.a.slice(3)]; try { localStorage.setItem('s09Color', myColor); } catch(e){} pub(); }
   else if (r.a === 'ok'){
-    if (ui.s === 'tbr'){ TB.why = ui.txt.trim(); ui.s = 'tban'; }
+    if (ui.s === 'tbr'){ if (ui.tbFor === 'ban'){ ui.banWhy = ui.txt.trim(); ui.s = 'banlen'; } else { TB.why = ui.txt.trim(); ui.s = 'tban'; } }
     else if (ui.s === 'famadd'){ const n = ui.txt.toUpperCase().trim(); if (!n) ui.msg = 'Type a name.'; else if (fameList.indexOf(n) >= 0) ui.msg = 'Already on the wall.'; else { fameList.push(n); fameList = fameList.slice(0, 8); famSave(); famBuild(); pub(); ui.s = 'fame'; ui.msg = n + ' added to the hall of fame.'; } }
     else if (ui.txt.length < 3){ ui.msg = 'Too short.'; }
     else if (ui.s === 'code'){
@@ -1130,8 +1137,7 @@ function termHit(px, py){ const r = rects().find(q => px >= q.x && px <= q.x + q
 addEventListener('keydown', e => {
   keys[e.code] = 1;
   if (state === 'lobby' && (ui.s === 'name' || ui.s === 'code' || ui.s === 'famadd' || ui.s === 'tbr')){
-    if (ui.s === 'tbr' && e.key.length === 1){ e.preventDefault(); if (e.key === ' ') press({a:'ksp'}); else press({a:'k', l:e.key.toUpperCase(), lc:e.key}); }
-    else if (/^[a-zA-Z0-9]$/.test(e.key)) press({a:'k', l:e.key.toUpperCase()}); else if (e.key === 'Backspace') press({a:'del'}); else if (e.key === 'Enter') press({a:'ok'});
+    if (Array.from(e.key).length === 1 && !e.ctrlKey && !e.metaKey){ e.preventDefault(); if (e.key === ' ') press({a:'ksp'}); else press({a:'k', l:e.key.toUpperCase(), lc:e.key}); } else if (e.key === 'Backspace') press({a:'del'}); else if (e.key === 'Enter') press({a:'ok'});
   } else if (e.code === 'KeyL' && state === 'level' && !dead) lampOn = !lampOn;
   else if (e.code === 'KeyP' && !e.repeat && typeof propCycle === 'function') propCycle();
   else if (e.code === 'KeyR' && dead) leaveSpectate();
@@ -6208,7 +6214,7 @@ const amRoundLock = () => state === 'level' && (isBM() || isHS());
 const amAdmin = () => isOwner || powerUser() || (amMod() && !amRoundLock());
 const prAdmin = pr => !!pr && (pr.o === 1 || isTrustedPr(pr) || (isModPr(pr) && !amRoundLock()));
 const AMC = {
-  room:{n:'ROOM', c:[['tg', 'TARGET'], ['kick', 'KICK'], ['mute', 'MUTE'], ['goto', 'GO TO'], ['bring', 'BRING'], ['bringall', 'BRING ALL'], ['freezeall', 'FREEZE ALL'], ['pz', 'FREEZE']]},
+  room:{n:'ROOM', c:[['tg', 'TARGET'], ['kick', 'KICK'], ['ban1', 'BAN 1 DAY', 0, 1], ['banf', 'BAN FOREVER', 0, 1], ['mute', 'MUTE'], ['goto', 'GO TO'], ['bring', 'BRING'], ['bringall', 'BRING ALL'], ['freezeall', 'FREEZE ALL'], ['pz', 'FREEZE']]},
   mov:{n:'MOVEMENT', c:[['plat', 'PLATFORMS', 1], ['fly', 'FLY', 1], ['speed', 'SPEED BOOST', 1], ['long', 'LONG ARMS', 1], ['lowg', 'LOW GRAVITY', 1], ['zerog', 'ZERO GRAVITY', 1]]},
   rig:{n:'RIG', c:[['ghost', 'GHOST MONKE', 1], ['invis', 'INVIS MONKE', 1], ['spaz', 'SPAZ RIG', 1], ['heli', 'HELICOPTER', 1], ['head', 'SPIN HEAD', 1], ['rgb', 'RAINBOW', 1]]},
   vis:{n:'VISUAL', c:[['esp', 'ESP', 1], ['tracers', 'TRACERS', 1], ['bright', 'FULLBRIGHT', 1]]},
@@ -6225,7 +6231,7 @@ function amCells(){
   if (pg === 'pow') return [back].concat(POW.filter(P => !(isHS() && 'giw'.indexOf(P.k) >= 0)).slice(0, 14).map(P => { const st = opState(P), on = st === 'ON' || st === 'ACTIVE'; return {k:P.k, n:P.n, st:st, on:on, dim:false}; }));
   if (pg === 'pick') return [back, {k:'pk:', n:'RANDOM', st:ownerPickId ? 'PICK' : 'NEXT', on:!ownerPickId}].concat(pickRows().slice(0, 13).map(r => ({k:'pk:' + r.id, n:r.n.replace('  (YOU)', ' (YOU)'), st:ownerPickId === r.id ? 'NEXT MONSTER' : 'PICK', on:ownerPickId === r.id})));
   const C = AMC[pg]; if (!C) { AM.page = ''; return amCells(); }
-  return [back].concat(C.c.map(q => q[0] === 'tg' ? {k:'am:tg', n:'TARGET', st:amTgtName(), on:false} : {k:'am:' + q[0], n:q[1], st:q[2] ? (AM.on[q[0]] ? 'ON' : 'OFF') : 'GO', on:!!AM.on[q[0]]}));
+  return [back].concat(C.c.filter(q => !q[3] || isOwner).map(q => q[0] === 'tg' ? {k:'am:tg', n:'TARGET', st:amTgtName(), on:false} : {k:'am:' + q[0], n:q[1], st:q[2] ? (AM.on[q[0]] ? 'ON' : 'OFF') : 'GO', on:!!AM.on[q[0]]}));
 }
 const amTitle = () => AM.page === 'pow' ? 'MONSTER POWERS' : AM.page === 'pick' ? 'PICK THE NEXT MONSTER' : AM.page ? 'ADMIN MOD MENU  /  ' + AMC[AM.page].n : 'ADMIN MOD MENU';
 function amSend(k, tgt, x){ AM.ev.push([++AM.seq, k, tgt, Date.now(), x || null]); while (AM.ev.length > 8) AM.ev.shift(); pub(); }
@@ -6240,7 +6246,8 @@ function amUse(k){
     if (k === 'plat' && on && !renderer.xr.isPresenting) say('Platforms work in VR: hold grip to stand on air.', 2.5); if (k === 'tpgun' && on) say(renderer.xr.isPresenting ? 'Point your right hand and pull the trigger to teleport.' : 'Look somewhere and press T to teleport there.', 3);
     playS(on ? 'magic' : 'ui_back', {vol:.5, rate:on ? .8 : 1}); say(C[1].charAt(0) + C[1].slice(1).toLowerCase() + (on ? ' on.' : ' off.'), 1.3); pub(); return; }
   const tg = OP.tgt, T = amTargets(); const one = () => tg === '*' ? null : zonePeers().find(q => q.peer === tg);
-  if (k === 'kick' || k === 'mute'){ const p = one(); if (!p) return deny('Pick one player with TARGET first.'); modAction(k, p.peer); say((k === 'kick' ? 'Kicked ' : 'Silenced/unsilenced ') + (p.presence.n || 'them') + '.', 1.5); return; }
+  if (k === 'ban1' || k === 'banf'){ if (!isOwner) return; const p = tg === '*' ? null : modPeers().find(q => q.peer === tg); if (!p) return deny('Pick one player with TARGET first.'); modAction('ban', p.peer, k === 'banf' ? -1 : 864e5); say('Banned ' + (p.presence.n || 'them') + (k === 'banf' ? ' forever.' : ' for a day.'), 2); return; }
+  if (k === 'kick' || k === 'mute'){ const p = tg === '*' ? null : modPeers().find(q => q.peer === tg); if (!p) return deny('Pick one player with TARGET first.'); modAction(k, p.peer); say((k === 'kick' ? 'Kicked ' : 'Silenced/unsilenced ') + (p.presence.n || 'them') + '.', 1.5); return; }
   if (k === 'goto'){ amGoto(); return; }
   if (k === 'bring' || k === 'bringall'){ const hw = headW(); camera.getWorldDirection(fxV1); amSend('br', k === 'bringall' ? '*' : tg, [+(hw.x + fxV1.x*1.2).toFixed(2), +rig.position.y.toFixed(2), +(hw.z + fxV1.z*1.2).toFixed(2)]); say(k === 'bringall' ? 'Bringing everyone.' : 'Bringing ' + amTgtName().toLowerCase() + '.', 1.5); return; }
   if (k === 'freezeall'){ amSend('pz', '*'); say('Everyone frozen.', 1.5); return; }
