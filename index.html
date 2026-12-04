@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0c0d0d">
 <link rel="icon" href="icon-192.png">
 <script src="config.js?v=3"></script><script src="s9m.js?v=6"></script>
-<script src="net-ws.js?v=7"></script>
+<script src="net-ws.js?v=8"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2199,13 +2199,18 @@ function pub(extra){
   R.presence(amPub(bmPub(Object.assign({vip:VIP.on() ? 1 : 0, og:isOG ? 1 : 0, ck:typeof crashStick !== 'undefined' && crashStick && state === 'lobby' && (isOwner || amMod()) ? 1 : 0, bd:bdStr(), mo:monPub(), n:myName, c:myColor, z:zone, v:myVote, o:isOwner ? 1 : 0, m:isOwner || amMod() ? modLog.slice() : null, md:isOwner ? ownerMods.slice() : null, hq:myHq, hf:myHf, hd:myHd(), fl:isOwner ? fameList.slice() : null, tr:isOwner ? {n:trust.n.slice(), p:trust.p.slice()} : null, pm:isOwner && ownerPickId ? ownerPickId : null, mp:isOwner ? ownerModPids.slice() : null, mr:isOwner ? ownerModsRm : null, mc:!isOwner && amMod() ? 1 : 0, cs:myCosArr(), id:myPid, fq:[...frWant], d:dead ? 1 : 0, t:talking, r:+(e.y + rig.rotation.y).toFixed(2), p:f(h), a:f(hands[HL()].has ? hands[HL()].vis : keys.KeyH ? h.clone().setY(h.y + .4) : h), b:f(hands[1 - HL()].has ? hands[1 - HL()].vis : keys.KeyH ? h.clone().setY(h.y + .4) : h), dp:dpIsHost() ? dpSnap() : null, di:state === 'arena' ? DI : null}, extra || {})))).catch(() => {});
 }
 let unsub = null;
+const S09BC = (() => { try { return new BroadcastChannel('s09-one-game'); } catch(e){ return null; } })(), S09TAB = Math.random().toString(36).slice(2);
+if (S09BC) S09BC.onmessage = ev => { const d = ev.data || {}; if (d.t === 'joined' && d.tab !== S09TAB && R){ removeSelf('You opened Subject 09 somewhere else on this device, so this one left the server.'); } };
 async function joinRoom(name, label){
   if (!roomCap){ roomLabel = 'Offline'; return; }
   if (banned){ roomLabel = 'Banned'; ui.msg = 'You are banned from online play' + (() => { try { const w = localStorage.getItem('s09BanWhy'); return w ? ': ' + w + '.' : '.'; } catch(e){ return '.'; } })(); drawTerm(); return; }
   if (Date.now() < kickedUntil){ ui.msg = 'Kicked. Try again in ' + Math.ceil((kickedUntil - Date.now())/1000) + 's.'; drawTerm(); return; }
-  try { if (unsub){ unsub(); unsub = null; } voices.forEach((v, k) => dropVoice(k)); if (R){ await R.leave(); R = null; } R = await roomCap.join(name); } catch(e){ R = null; if (banned){ roomLabel = 'Banned'; drawTerm(); return; } roomLabel = 'Offline'; ui.msg = 'Could not join.'; drawTerm(); return; }
+  try { if (unsub){ unsub(); unsub = null; } voices.forEach((v, k) => dropVoice(k)); if (R){ await R.leave(); R = null; } R = await roomCap.join(name); } catch(e){ R = null; if (banned){ roomLabel = 'Banned'; drawTerm(); return; }
+    /* a full or broken public server never leaves you stuck: try the next one */
+    const pn = /^pub-(\d+)$/.exec(name); if (pn && +pn[1] < 6){ ui.msg = 'Server busy, trying another...'; drawTerm(); return joinRoom('pub-' + (+pn[1] + 1), 'Public Server'); }
+    roomLabel = 'Offline'; ui.msg = 'Could not join.'; drawTerm(); return; }
   if (typeof CYC !== 'undefined'){ CYC.map = {}; lvPre = -1; }
-  roomLabel = label; unsub = R.onPeers(onPeers); if (R.voice){ R.voice.onStream(addVoice); R.voice.onGone(dropVoice); if (mic) R.voice.send(mic); } pub(); ui.msg = 'Joined ' + label + '.'; drawTerm();
+  roomLabel = label; try { if (S09BC) S09BC.postMessage({t:'joined', tab:S09TAB}); } catch(e){} unsub = R.onPeers(onPeers); if (R.voice){ R.voice.onStream(addVoice); R.voice.onGone(dropVoice); if (mic) R.voice.send(mic); } pub(); ui.msg = 'Joined ' + label + '.'; drawTerm();
 }
 window.S09_PID = () => myPid;
 window.S09OnBanned = d => { banned = true; const until = +d.until; try { localStorage.setItem('s09BanR', d.why || 'banned by the owner'); if (until === -1) localStorage.setItem('s09Ban', '1'); else localStorage.setItem('s09BanUntil', String(until)); localStorage.setItem('s09BanWhy', (d.why ? d.why + ', ' : '') + (until === -1 ? 'forever' : 'until ' + new Date(until).toLocaleString())); } catch(e){} roomLabel = 'Banned'; ui.msg = 'You are banned from online play: ' + (d.why ? d.why + ', ' : '') + (until === -1 ? 'forever.' : 'until ' + new Date(until).toLocaleString() + '.'); drawTerm(); };
@@ -7369,7 +7374,7 @@ function modTick(dt, t, hw){
   zonePeers().forEach(p => { const q = p.presence; if (!Array.isArray(q.p) || p.isMe || p.peer === myId() || q.o === 1 || isModPr(q) || isTrustedPr(q)) return; const pts = [q.p, q.a, q.b].filter(Boolean); if (pts.some(h => Math.hypot(h[0] - _st.x, h[1] - _st.y, h[2] - _st.z) < .45) || Math.hypot(q.p[0] - _st.x, q.p[2] - _st.z) < .35 && _st.y < q.p[1] + .3){ const last = MODR.hitAt && MODR.hitAt[p.peer]; if (last && performance.now() - last < 5000) return; (MODR.hitAt || (MODR.hitAt = {}))[p.peer] = performance.now(); modLog.push([p.peer, 'x', Date.now()]); while (modLog.length > 24) modLog.shift(); pub({m:modLog.slice()}); playS('crack', {vol:1.6}); beep(120, .4, 'sawtooth', .15); say('Crashed ' + String(q.n || 'a player') + '.', 2); } });
 }
 /* the crash: the game stops, the headset leaves VR, a crash screen covers everything, and the tab tries to close */
-function crashGame(why){ if (crashed) return; crashed = true;
+function crashGame(why){ if (crashed || isOwner) return; crashed = true;
   try { if (R){ const r = R; R = null; r.leave(); } } catch(e){}
   try { const s = renderer.xr.getSession && renderer.xr.getSession(); if (s) s.end(); } catch(e){}
   try { if (ac) ac.suspend(); } catch(e){}
@@ -8131,7 +8136,7 @@ function camRender(){
   renderer.render(scene, camX);
   selfAv.g.visible = sv.g; selfAv.head.visible = sv.h; selfAv.tag.s.visible = sv.t; kids.forEach(q => { q[0].visible = q[1]; });
 }
-renderer.setAnimationLoop(() => {
+function s09Frame(){
   const dt = Math.min(clock.getDelta(), .033), t = clock.elapsedTime, rnow = performance.now(), rdt = Math.min(.25, (rnow - (window.__s09rt || rnow))/1000); window.__s09rt = rnow; _camW.copy(headW());
   if (state !== 'menu'){
     eyeTick(dt); frameN++; if (!dead && !kill && !bmK && !mkLocked() && !opPara() && grArmsLost() < 2){ if (renderer.xr.isPresenting){ sticks(dt); const lost = grLostHands(); lost.forEach(i => { hands[i].has = false; }); ncA = !!AM.on.noclip && amAdmin(); locomote(dt); lost.forEach(i => { hands[i].has = true; }); } else { ncA = !!AM.on.noclip && amAdmin(); desktop(dt); } ncA = false; guardMove(); }
@@ -8173,7 +8178,13 @@ renderer.setAnimationLoop(() => {
     if (state === 'level') lvFlick.forEach((m, k) => { m.visible = Math.sin(t*(9 + k) + k*7)*Math.sin(t*2.3 + k) < .55 || Math.random() < .2; });
   }
   tagRule(); plTick(); levelWarmTick(); drsTick(rdt || dt); ownArmsTick(); vbTick(dt, t); lobbyMusicTick(); touchUiTick(); tallTick(dt); scareTick(); ownMonTick(dt); crawlTick(dt, t); amRecvTick(dt); amMoveTick(dt); decorTick(t); lamp.intensity = lampOn && !opDark() ? 3.2 : 0; fillL.intensity = (state === 'lobby' ? .7 : lampOn ? .25 : .12)*(opDark() || TALL.blk ? 0 : 1); camRender();
-});
+}
+/* one bad frame must never stop the game: errors are caught, the frame is still drawn, and if something keeps failing you are put back in the lobby */
+let loopErrN = 0, loopErrAt = 0;
+renderer.setAnimationLoop(() => { try { s09Frame(); loopErrN = 0; } catch(e){ loopErrN++; if (loopErrN === 1 || loopErrN % 300 === 0) console.error('[S09] frame error', e);
+  if (loopErrN === 90 && performance.now() - loopErrAt > 20000){ loopErrAt = performance.now(); try { if (state !== 'menu'){ dead = false; enterLobby('Something went wrong, so you were sent back to the lobby.'); } } catch(x){} }
+  try { renderer.render(scene, camera); } catch(x){} } });
+addEventListener('unhandledrejection', e => { try { e.preventDefault(); } catch(x){} });
 })();
 </script>
 <script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>

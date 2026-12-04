@@ -7,10 +7,10 @@
   window.S09Net = { join: function(name){ return new Promise(function(resolve, reject){
     var ws = null, closedByMe = false, tries = 0, rtimer = null;
     var peers = new Map(), hs = new Set(), me = null, mine = {}, pend = null, timer = null, ping = null, done = false;
-    /* a player who rejoins can leave their old connection behind for a while: hide copies of yourself, keep only the newest copy of anyone else, and drop anyone silent for a minute */
+    /* a player who rejoins can leave their old connection behind for a while: hide copies of yourself, keep only the newest copy of anyone else, and drop anyone silent for 15 seconds (they left) */
     var lastAt = new Map();
     function list(){ var a = [], best = {}, now = performance.now();
-      peers.forEach(function(p, id){ var t = lastAt.get(id) || 0; if (now - t > 60000) return; var pid = p && typeof p.id === 'string' ? p.id : ''; if (pid && mine.id && pid === mine.id) return;
+      peers.forEach(function(p, id){ var t = lastAt.get(id) || 0; if (now - t > 15000) return; var pid = p && typeof p.id === 'string' ? p.id : ''; if (pid && mine.id && pid === mine.id) return;
         if (pid){ var b = best[pid]; if (b && (lastAt.get(b.peer) || 0) >= t) return; if (b) a.splice(a.indexOf(b), 1); }
         var e = {peer:id, isMe:false, presence:p}; a.push(e); if (pid) best[pid] = e; });
       if (me) a.push({peer:me, isMe:true, presence:mine}); return a; }
@@ -81,5 +81,6 @@
       if (tries++ > 30){ peers.clear(); fire(); return; } clearTimeout(rtimer); rtimer = setTimeout(connect, Math.min(4000, 400 + tries*500)); };
     }
     connect();
+    try { window.addEventListener('pagehide', function(){ closedByMe = true; try { ws.close(1000, 'bye'); } catch(e){} }); } catch(e){}
   }); } };
 })();
