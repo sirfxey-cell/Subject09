@@ -151,13 +151,14 @@ small{display:block;margin-top:18px;font:400 .74rem/1.6 var(--mono);color:var(--
 .ts .logo{width:min(86vw,720px);height:auto;position:relative;animation:glitch 4.5s infinite}
 .ts h1{display:none!important}
 @media (pointer: fine){html,body,canvas{cursor:url(models/cursor.png) 3 3,auto}button,a,label,select,input[type=checkbox],[role=button],.pkb{cursor:url(models/cursor-hover.png) 3 3,pointer!important}button:disabled,.pkb:disabled{cursor:url(models/cursor.png) 3 3,not-allowed!important}}
+#pcam{position:fixed;right:14px;bottom:14px;z-index:30;display:flex;gap:6px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em}#pcam[hidden]{display:none}#pcam button{background:rgba(12,12,14,.82);color:#eee;border:1px solid #555;border-radius:6px;padding:9px 11px;cursor:pointer}#pcam button.rec{background:#a00;border-color:#f44}#pcamFl{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:29}
 #dot{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#f2f2f2;box-shadow:0 0 0 1.5px rgba(0,0,0,.75);z-index:20;pointer-events:none}
 #vig{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:.35;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 52%,rgba(0,0,0,.78) 100%);transition:opacity .4s}
 </style>
 </head>
 <body>
 <canvas id="grain" width="160" height="90"></canvas>
-<div id="dot" hidden></div>
+<div id="dot" hidden></div><div id="pcamFl"></div><div id="pcam" hidden><button id="pcamP" type="button">PHOTO (O)</button><button id="pcamV" type="button">VIDEO (I)</button><button id="pcamW" type="button">1ST PERSON (V)</button></div>
 <div id="pick"><div class="pk"><img class="pklogo" src="models/title.png" alt="Subject 09, a game by Veltrix Studios"><p>HOW ARE YOU PLAYING?</p><div class="pkrow"><button id="pickFlat" class="pkb">ON A SCREEN</button><button id="pickVR" class="pkb" disabled>IN VR</button></div><small id="pickNote">Checking for a VR headset...</small></div></div>
 <div id="boot" role="status" aria-live="polite"><div class="bt">
   <div class="warn"><b>WARNING</b>This game contains blood, gore, flashing lights<br>and things that will follow you in the dark.<br>Play with the lights off. Do not play alone.</div>
@@ -794,7 +795,7 @@ function banNow(pid, ms, why){ const p = modPeers().find(q => q.presence && q.pr
 function rects(){
   if (banView()) return [];
   const r = [], B = (x, y, w, h, l, a, o) => r.push(Object.assign({x:x, y:y, w:w, h:h, l:l, a:a}, o || {}));
-  if (ui.s === 'home'){ const rows = [['CHANGE NAME', 'name', ''], ['COLOR', 'color', ''], ['PRIVATE CODE', 'code', ''], ['PUBLIC SERVER', 'pub', roomLabel === 'Public Server' ? 'CONNECTED' : ''], ['STICK MOVE', 'stk', stickMove ? 'ON' : 'OFF'], ['TURNING', 'trn', smoothTurn ? 'SMOOTH' : 'SNAP'], ['VOICE CHAT', 'mic', micLabel()], ['SOUND & GRAPHICS', 'snd', 'MUSIC ' + Math.round(SV.m*10) + '  FX ' + Math.round(SV.e*10) + '  VOICE ' + Math.round(SV.v*10)], ['FRIENDS', 'fr', (() => { const ids = new Set(modPeers().map(p => frOf(p.presence))), on = Object.keys(friends).filter(id => ids.has(id)).length, inc = modPeers().filter(p => frState(p.presence) === 'incoming').length; return Object.keys(friends).length + ' FRIENDS  ' + on + ' HERE' + (inc ? '  ' + inc + ' REQUEST' + (inc > 1 ? 'S' : '') : ''); })()], ['MONSTER MODE', 'bm', 'HEAD START ' + BMS.esc + 'S  GORE ' + (BMS.gore ? 'ON' : 'OFF')], ['UPDATE LOG', 'upd', 'LATEST ' + UPD[0][1]], ['REPORT A PLAYER', 'rep', ''], ['WEAPONS', 'wpn', (WPN.find(w => w.id === W8.eq) || {n:''}).n.split(' ')[0]], ['HEIGHT', 'hgt', 'X' + HCAL.toFixed(2)]]; if (isOwner) rows.push(['REPORTS', 'reps', REP.n ? REP.n + ' NEW' : '']); if (isOwner) rows.push(['ORDERS', 'ords', OWO.n ? OWO.n + ' NEW' : '']); if (isOwner) rows.push(['TEST BAN', 'tban', '']); if (isOwner) rows.push(['STAFF ROLES', 'roles', staffList().length + ' STAFF']); if (isOwner) rows.push(['UNBAN', 'unb', REP.bans && REP.bans.length ? REP.bans.length + ' BANNED' : '']); if (isOwner || amMod()) rows.push([isOwner ? 'OWNER CONTROLS' : 'MOD CONTROLS', 'mod', R ? (R.peers().length - 1) + ' PLAYERS' : 'OFFLINE']); const per = Math.ceil(rows.length/2), st = Math.floor(306/per), hh = st - 6; rows.forEach((q, i) => { const c = i >= per ? 1 : 0, v = String(q[2] || ''); B(36 + c*352, 196 + (i - c*per)*st, 344, hh, q[0], q[1], {n:String(i + 1).padStart(2, '0'), v:v.length <= 7 ? v : '', sw:q[1] === 'color', sm:1}); }); }
+  if (ui.s === 'home'){ const rows = [['CHANGE NAME', 'name', ''], ['COLOR', 'color', ''], ['PRIVATE CODE', 'code', ''], ['PUBLIC SERVER', 'pub', roomLabel === 'Public Server' ? 'CONNECTED' : ''], ['STICK MOVE', 'stk', stickMove ? 'ON' : 'OFF'], ['TURNING', 'trn', smoothTurn ? 'SMOOTH' : 'SNAP'], ['VOICE CHAT', 'mic', micLabel()], ...(BPEND.length ? [['FINISH BAN', 'pend', BPEND.length + ' PENDING']] : []), ['CAMERA', 'pcam', PCAM.on ? (PCAM.rec ? 'RECORDING' : 'ON') : 'OFF'], ['SOUND & GRAPHICS', 'snd', 'MUSIC ' + Math.round(SV.m*10) + '  FX ' + Math.round(SV.e*10) + '  VOICE ' + Math.round(SV.v*10)], ['FRIENDS', 'fr', (() => { const ids = new Set(modPeers().map(p => frOf(p.presence))), on = Object.keys(friends).filter(id => ids.has(id)).length, inc = modPeers().filter(p => frState(p.presence) === 'incoming').length; return Object.keys(friends).length + ' FRIENDS  ' + on + ' HERE' + (inc ? '  ' + inc + ' REQUEST' + (inc > 1 ? 'S' : '') : ''); })()], ['MONSTER MODE', 'bm', 'HEAD START ' + BMS.esc + 'S  GORE ' + (BMS.gore ? 'ON' : 'OFF')], ['UPDATE LOG', 'upd', 'LATEST ' + UPD[0][1]], ['REPORT A PLAYER', 'rep', ''], ['WEAPONS', 'wpn', (WPN.find(w => w.id === W8.eq) || {n:''}).n.split(' ')[0]], ['HEIGHT', 'hgt', 'X' + HCAL.toFixed(2)]]; if (isOwner) rows.push(['REPORTS', 'reps', REP.n ? REP.n + ' NEW' : '']); if (isOwner) rows.push(['ORDERS', 'ords', OWO.n ? OWO.n + ' NEW' : '']); if (isOwner) rows.push(['TEST BAN', 'tban', '']); if (isOwner) rows.push(['STAFF ROLES', 'roles', staffList().length + ' STAFF']); if (isOwner) rows.push(['UNBAN', 'unb', REP.bans && REP.bans.length ? REP.bans.length + ' BANNED' : '']); if (isOwner || amMod()) rows.push([isOwner ? 'OWNER CONTROLS' : 'MOD CONTROLS', 'mod', R ? (R.peers().length - 1) + ' PLAYERS' : 'OFFLINE']); const per = Math.ceil(rows.length/2), st = Math.floor(306/per), hh = st - 6; rows.forEach((q, i) => { const c = i >= per ? 1 : 0, v = String(q[2] || ''); B(36 + c*352, 196 + (i - c*per)*st, 344, hh, q[0], q[1], {n:String(i + 1).padStart(2, '0'), v:v.length <= 7 ? v : '', sw:q[1] === 'color', sm:1}); }); }
   else if (ui.s === 'fr') frRects(B);
   else if (ui.s === 'mod' && !isOwner){ modPeers().slice(0, 5).forEach((p, i) => { const y = 120 + i*58, id = p.peer, mu = muted.has(id); if (protectedPr(p.presence)) return; B(412, y, 92, 46, 'KICK', 'kick:' + id); B(512, y, 220, 46, mu ? 'UNMUTE' : 'SILENCE', 'mute:' + id, {pri:mu}); }); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'mod'){ modPeers().slice(0, 5).forEach((p, i) => { const y = 120 + i*58, id = p.peer, mu = muted.has(id); const md = isModPr(p.presence); B(300, y, 104, 46, md ? 'UNMOD' : 'MOD', 'mod:' + id, {pri:md}); B(412, y, 92, 46, 'KICK', 'kick:' + id); if (isOwner) B(512, y, 92, 46, 'BAN', 'ban:' + id); B(612, y, 120, 46, mu ? 'UNMUTE' : 'SILENCE', 'mute:' + id, {pri:mu}); }); B(36, 420, 130, 52, 'BACK', 'back', {n:'<'}); B(176, 420, 180, 52, 'PICK MONSTER', 'pick', {pri:true}); B(366, 420, 190, 52, 'MONSTER ACCESS', 'acc', {pri:true}); B(566, 420, 166, 52, 'HALL OF FAME', 'fame', {pri:true}); }
@@ -804,6 +805,8 @@ function rects(){
   else if (ui.s === 'bm'){ B(36, 348, 330, 52, 'KILL MODE', 'bs:km', {n:'00', v:'BY HAND'}); [['g', 'GHOST'], ['i', 'INVISIBLE'], ['w', 'WALL SEE'], ['f', 'FINISHER']].filter(q => q[0] === 'f' || isOwner || amMod()).forEach((q, i) => B(36, 100 + i*62, 330, 52, q[1], 'bk:' + q[0], {n:'0' + (i + 1), v:BMX.bind === q[0] ? '...' : keyName(BMS.keys[q[0]])}));
     [['esc', 'HEAD START', BMS.esc + 'S'], ['cdk', 'COOLDOWNS', BM_CDN[BMS.cdk]], ['ad', 'ABILITY TIME', BMS.ad + 'S'], ['rv', 'ROAR VOLUME', Math.round(BMS.rv*100) + '%'], ['rd', 'ROAR LENGTH', BMS.rd + 'S'], ['gore', 'GORE', BMS.gore ? 'ON' : 'OFF']].concat(isOwner || amMod() || amTrusted() ? [['mm', 'MY MONSTER', BMS.mm !== 0 ? (powerUser() ? 'OWNER' : 'MOD') : 'DEFAULT']] : []).forEach((q, i) => B(392, 96 + i*46, 340, 40, q[1], 'bs:' + q[0], {n:'0' + (i + 5), v:q[2]})); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'rep' || ui.s === 'repr' || ui.s === 'repd' || ui.s === 'reps' || ui.s === 'repv' || ui.s === 'bans') repRects(B);
+  else if (ui.s === 'pend'){ const b = BPEND[ui.bp || 0]; if (!b){ B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); } else { B(36, 150, 696, 62, 'HOW LONG: ' + (b.time ? b.time.toUpperCase() + (parseDur(b.time) ? '' : '  (NOT VALID)') : 'TAP TO TYPE'), 'pbt', {sm:1, pri:!b.time}); B(36, 226, 696, 62, 'REASON: ' + (b.why ? b.why.toUpperCase().slice(0, 34) : 'TAP TO TYPE'), 'pbr', {sm:1, pri:!b.why}); B(36, 330, 440, 60, 'CONFIRM BAN', 'pbok', {pri:!!(parseDur(b.time) && b.why)}); B(488, 330, 244, 60, 'CANCEL BAN', 'pbx', {sm:1}); B(36, 420, 696, 52, BPEND.length > 1 ? 'NEXT PENDING (' + BPEND.length + ')' : 'BACK', BPEND.length > 1 ? 'pbn' : 'back', {n:'<'}); } }
+  else if (ui.s === 'pcam'){ B(36, 104, 696, 60, PCAM.on ? 'TURN CAMERA OFF' : 'ACTIVATE CAMERA', 'pcon', {pri:!PCAM.on}); if (PCAM.on){ B(36, 180, 340, 56, 'PHOTO IN 3 SECONDS', 'pcph', {sm:1}); B(392, 180, 340, 56, PCAM.rec ? 'STOP VIDEO' : 'START VIDEO', 'pcvd', {sm:1, pri:!!PCAM.rec}); B(36, 248, 696, 56, PCAM.view === 3 ? 'VIEW: THIRD PERSON' : 'VIEW: FIRST PERSON', 'pcvw', {sm:1}); } B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'roles'){ modPeers().slice(0, 5).forEach((p, i) => { const r = rolePr(p.presence); B(512, 104 + i*52, 220, 42, ROLE_NAME[r] || 'PLAYER', 'rl:' + p.peer, {pri:!!r, sm:1}); }); B(36, 372, 340, 40, 'STAFF LIST', 'rlist', {sm:1}); B(392, 372, 340, 40, 'ROLE BY NAME', 'rname', {sm:1}); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'rlist'){ const L = staffList(); L.slice((ui.rp || 0)*5, (ui.rp || 0)*5 + 5).forEach((q, i) => { B(400, 104 + i*52, 160, 42, ROLE_NAME[q.r], 'rlc:' + ((ui.rp || 0)*5 + i), {sm:1, pri:true}); B(572, 104 + i*52, 160, 42, 'REMOVE', 'rlx:' + ((ui.rp || 0)*5 + i), {sm:1}); }); B(36, 420, 330, 52, 'BACK', 'roles', {n:'<'}); B(378, 420, 354, 52, 'MORE', 'rlp', {pri:L.length > 5}); }
   else if (ui.s === 'unb'){ (REP.bans || []).slice(0, 4).forEach((b, i) => B(600, 104 + i*52, 132, 42, 'UNBAN', 'unp:' + b.pid, {pri:true})); B(36, 322, 340, 54, 'UNBAN BY NAME', 'unn', {sm:1}); B(392, 322, 340, 54, 'UNBAN EVERYONE', 'una', {sm:1, pri:true}); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
@@ -845,6 +848,10 @@ function drawTerm(){
     OWO.list.slice(OWO.pg*5, OWO.pg*5 + 5).forEach((o, i) => { const y = 122 + i*58, it = {c500:'500 COINS', c1500:'1,500 COINS', c4000:'4,000 COINS', vip:'VIP 31 DAYS'}[o.item] || o.item, pr = {c500:'1.99', c1500:'4.99', c4000:'9.99', vip:'4.99'}[o.item] || ''; g.font = '600 20px ' + FM; g.fillStyle = o.st === 'open' ? '#ffffff' : '#6c7174'; g.fillText(o.ref + '  $' + pr, 36, y);
       g.font = '400 14px ' + FM; g.fillStyle = o.st === 'given' ? '#3cff6a' : o.st === 'rejected' ? '#ff6a4a' : '#9fb4c8'; g.fillText(String(o.name).toUpperCase().slice(0, 14) + '  /  ' + it + '  /  ' + (o.st === 'open' ? new Date(o.at).toLocaleString() : o.st.toUpperCase()), 36, y + 22); });
     if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#c4c7c9'; g.textAlign = 'right'; spaced(g, ui.msg.toUpperCase(), 732, 400, 1); g.textAlign = 'left'; } }
+  else if (ui.s === 'pend'){ const b = BPEND[ui.bp || 0]; g.font = '400 15px ' + FM; g.fillStyle = '#ff6a4a'; spaced(g, 'BAN PENDING  /  FINISH IT', 36, 80, 3); if (b){ g.font = '600 28px ' + FS; g.fillStyle = '#e4e6e7'; spaced(g, b.n.toUpperCase(), 36, 122, 3); g.font = '400 14px ' + FM; g.fillStyle = '#8b9093'; g.fillText('BOTH ARE NEEDED.  TIME LIKE: 30 MIN, 2 HOURS, 3 DAYS, 1 WEEK, FOREVER', 36, 312); }
+    if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = /finished/i.test(ui.msg) ? '#3cff6a' : '#ff6a4a'; g.textAlign = 'right'; spaced(g, ui.msg.toUpperCase().slice(0, 44), 732, 80, 1); g.textAlign = 'left'; } }
+  else if (ui.s === 'pcam'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'SETTINGS  /  CAMERA', 36, 80, 3); g.font = '400 15px ' + FS; g.fillStyle = '#9aa0a3';
+    ['PC: O takes a photo, I starts / stops a video, V switches first / third person.', 'PHONE: use the buttons in the corner.  VR: right trigger takes a photo,', 'right stick click starts / stops a video. Photos and videos save to your downloads.'].forEach((l, i) => g.fillText(l, 36, 334 + i*22)); }
   else if (ui.s === 'roles'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'OWNER  /  STAFF ROLES', 36, 80, 3); const L = modPeers().slice(0, 5); if (!L.length){ g.font = '500 20px ' + FS; g.fillStyle = '#8b9093'; g.fillText('Nobody else is here. Use ROLE BY NAME or the STAFF LIST.', 36, 160); }
     L.forEach((p, i) => { g.font = '500 22px ' + FS; g.fillStyle = '#e4e6e7'; spaced(g, String(p.presence.n || 'Player').toUpperCase().slice(0, 14), 36, 125 + i*52, 2); });
     g.font = '400 13px ' + FM; g.fillStyle = '#8b9093'; g.fillText('TAP A ROLE TO CHANGE IT:  PLAYER > MOD > HEAD MOD > HEAD DEV.  HEADS GET THE BAN STICK.', 36, 352);
@@ -870,7 +877,7 @@ function drawTerm(){
     if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#c4c7c9'; g.textAlign = 'right'; spaced(g, ui.msg.toUpperCase(), 732, 88, 1); g.textAlign = 'left'; }
   }
   else {
-    g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, ui.s === 'tbr' ? (ui.tbFor === 'role' ? 'NAME TO GIVE A ROLE (TAP AGAIN IN STAFF LIST TO RAISE IT)' : ui.tbFor === 'unb' ? 'NAME TO UNBAN' : 'BAN REASON  /  UP TO 80 LETTERS') : ui.s === 'name' ? 'TYPE A NAME  3 TO 12 LETTERS' : ui.s === 'famadd' ? 'NAME FOR THE HALL OF FAME' : 'PRIVATE CODE  3 TO 8 LETTERS', 36, 88, 3);
+    g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, ui.s === 'tbr' ? (ui.tbFor === 'ptime' ? 'HOW LONG  (30 MIN, 2 HOURS, 3 DAYS, FOREVER)' : ui.tbFor === 'preason' ? 'BAN REASON' : ui.tbFor === 'role' ? 'NAME TO GIVE A ROLE (TAP AGAIN IN STAFF LIST TO RAISE IT)' : ui.tbFor === 'unb' ? 'NAME TO UNBAN' : 'BAN REASON  /  UP TO 80 LETTERS') : ui.s === 'name' ? 'TYPE A NAME  3 TO 12 LETTERS' : ui.s === 'famadd' ? 'NAME FOR THE HALL OF FAME' : 'PRIVATE CODE  3 TO 8 LETTERS', 36, 88, 3);
     g.fillStyle = '#161819'; rrect(g, 36, 106, 696, 64, 4); g.fill(); g.strokeStyle = '#3a3d40'; g.lineWidth = 1.5; g.stroke();
     g.font = ui.s === 'tbr' ? '500 18px ' + FS : '500 38px ' + FS; g.fillStyle = '#e4e6e7'; const tw = ui.s === 'tbr' ? (g.fillText(ui.txt.slice(-62), 56, 139), g.measureText(ui.txt.slice(-62)).width) : spaced(g, ui.txt, 56, 139, 4); if ((Date.now()/500|0)%2) g.fillRect(60 + tw, 122, 3, 34);
     if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#c4c7c9'; spaced(g, ui.msg.toUpperCase(), 36, 184, 1); }
@@ -898,8 +905,23 @@ async function ownerCheck(code){
     return Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, '0')).join('') === OWNER_HASH;
   } catch(e){ return false; }
 }
+const PCAM = {on:false, view:1, rec:null, chunks:[], t0:0, shotQ:false, cv:document.createElement('canvas'), rt:null, buf:null, cam:new THREE.PerspectiveCamera(72, 16/9, .05, 500), vrT:0, pvT:0, aDest:null, held:null, pv:null, cd:0};
 const muted = new Set(), modLog = [], modSeen = new Set();
-let mutedMe = false, kickedUntil = 0, banned = false; try { kickedUntil = +(localStorage.getItem('s09KickUntil') || 0); } catch(e){}
+/* ban stick bans start as BAN PENDING; whoever swung it must type how long and the reason before it becomes a real ban */
+let BPEND = [], BFIN = []; try { BPEND = JSON.parse(localStorage.getItem('s09BPend') || '[]') || []; BFIN = (JSON.parse(localStorage.getItem('s09BFin') || '[]') || []).filter(e => Array.isArray(e) && Date.now() - e[2] < 30*864e5); } catch(e){}
+BFIN.slice(-8).forEach(e => modLog.push(e));
+function bpSave(){ try { localStorage.setItem('s09BPend', JSON.stringify(BPEND.slice(-10))); localStorage.setItem('s09BFin', JSON.stringify(BFIN.slice(-8))); } catch(e){} }
+function parseDur(t){ t = String(t || '').trim().toLowerCase(); if (/^(forever|perm|permanent|never|infinite|inf)$/.test(t)) return -1;
+  const m = /^(\d+(?:\.\d+)?)\s*(s|sec|secs|seconds?|m|min|mins|minutes?|h|hr|hrs|hours?|d|days?|w|wk|wks|weeks?|mo|months?|y|yr|yrs|years?)$/.exec(t); if (!m) return 0;
+  const n = +m[1], u = m[2], k = /^s/.test(u) ? 1e3 : /^mo/.test(u) ? 30*864e5 : /^m/.test(u) ? 6e4 : /^h/.test(u) ? 36e5 : /^d/.test(u) ? 864e5 : /^w/.test(u) ? 7*864e5 : 365*864e5; return n > 0 ? Math.round(n*k) : 0; }
+function bpFinish(i){ const b = BPEND[i]; if (!b) return; const ms = parseDur(b.time), why = String(b.why || '').trim();
+  if (!ms){ ui.msg = 'Type how long first (like 3 days, 2h, forever).'; return; } if (why.length < 2){ ui.msg = 'Type the reason first.'; return; }
+  const now = Date.now(), until = ms === -1 ? -1 : now + ms, e = ['pid:' + b.pid, 'b', now, until, why.slice(0, 80)];
+  if (b.pid){ modLog.push(e); BFIN.push(e); } if (b.peer) modLog.push([b.peer, 'b', now + 1, until, why.slice(0, 80)]); while (modLog.length > 24) modLog.shift(); pub({m:modLog.slice()});
+  if (isOwner && b.pid) repApi('/r/admin', {key:repKey(), op:'ban', pid:b.pid, name:b.n, ms:ms, why:why.slice(0, 80)}).catch(() => {});
+  BPEND.splice(i, 1); bpSave(); ui.s = BPEND.length ? 'pend' : 'home'; ui.bp = 0; ui.msg = 'Ban finished.'; say(b.n + ' is banned ' + (ms === -1 ? 'forever' : 'for ' + b.time) + '.', 3); }
+function bpCancel(i){ const b = BPEND[i]; if (!b) return; const now = Date.now(); if (b.pid) modLog.push(['pid:' + b.pid, 'bc', now]); if (b.peer) modLog.push([b.peer, 'bc', now + 1]); while (modLog.length > 24) modLog.shift(); pub({m:modLog.slice()}); BPEND.splice(i, 1); bpSave(); ui.s = BPEND.length ? 'pend' : 'home'; ui.bp = 0; say('Ban cancelled.', 2); }
+let mutedMe = false, kickedUntil = 0, banned = false, banPend = false; try { kickedUntil = +(localStorage.getItem('s09KickUntil') || 0); } catch(e){}
 /* the mod door used to ban anyone who touched it: those bans are lifted once, with a note from the owner */
 try { if (!localStorage.getItem('s09DoorFix')){ if (localStorage.getItem('s09BanUntil')){ localStorage.removeItem('s09BanUntil'); setTimeout(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.88);color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 20px monospace;text-align:center;padding:28px;line-height:1.5'; d.innerHTML = '<div style="max-width:560px">sorry you got banned. i unbanned you. you got too close to the modorator door. i fixed the door now. thanks for reading, bro!<div style="color:#f0c040;margin-top:16px">-BADGORILLA/Owner</div></div><button style="margin-top:26px;font:700 18px monospace;padding:12px 34px;background:#f0c040;border:0;border-radius:6px;cursor:pointer">OK</button>'; d.querySelector('button').onclick = () => d.remove(); document.body.appendChild(d); }, 400); } localStorage.setItem('s09DoorFix', '1'); } } catch(e){}
 let ownerCheckDone = false; const ownerKeyHeld = () => { try { return !!localStorage.getItem('s09OwnerKey'); } catch(e){ return false; } };
@@ -911,6 +933,7 @@ try { if (BANS_OFF && !localStorage.getItem('s09UnbanAll1')){ localStorage.setIt
 try { banned = localStorage.getItem('s09Ban') === '1' || +(localStorage.getItem('s09BanUntil') || 0) > Date.now(); } catch(e){}
 /* names banned forever: banned on this device as soon as the name is used (it stays after a rename), and on the server by player id the moment the owner is in the same room */
 const HARDBAN = {};
+try { banPend = banned && !!localStorage.getItem('s09BanPend'); } catch(e){}
 /* Dec 3: everyone was unbanned once, Ostra included */
 try { if (!localStorage.getItem('s09UnbanAll2')){ localStorage.setItem('s09UnbanAll2', '1'); const had = localStorage.getItem('s09Ban') || localStorage.getItem('s09BanUntil'); ['s09Ban', 's09BanUntil', 's09BanWhy', 's09BanR', 's09BanHB', 's09BanTest', 's09KickUntil', 's09BanAt'].forEach(k => localStorage.removeItem(k)); if (had) localStorage.setItem('s09Unbanned', '1'); banned = false; } } catch(e){}
 const hbKey = n => String(n || '').toLowerCase().replace(/[^a-z]/g, '');
@@ -923,7 +946,7 @@ function testBanMe(){ const ms = BAN_LEN[TB.len][1], why = (TB.why || 'banned by
   try { localStorage.setItem('s09BanTest', '1'); localStorage.setItem('s09BanR', why); ['s09Ban', 's09BanUntil', 's09BanHB'].forEach(k => localStorage.removeItem(k)); if (ms === -1) localStorage.setItem('s09Ban', '1'); else localStorage.setItem('s09BanUntil', String(Date.now() + ms)); localStorage.setItem('s09BanWhy', why + ', ' + (ms === -1 ? 'forever' : 'until ' + new Date(Date.now() + ms).toLocaleString())); } catch(e){}
   ui.s = 'home'; ui.msg = ''; roomLabel = 'Banned'; if (R) removeSelf('Test ban: this is what a banned player sees. Lift it with UNBAN ME in your mod menu.'); else drawTerm(); }
 /* the owner's unbans travel with the mod list on the relay (entries ub:<player id>:<time>, ubn:<name>:<time>, ub:*:<time>), so a banned player's game hears about it even though it can't join a room */
-function liftBan(msg){ banned = false; banTest = false; kickedUntil = 0; try { ['s09Ban', 's09BanUntil', 's09BanWhy', 's09BanR', 's09BanHB', 's09BanTest', 's09KickUntil', 's09BanAt'].forEach(k => localStorage.removeItem(k)); } catch(e){} roomLabel = 'Offline'; ui.s = 'home'; ui.msg = 'Unbanned.'; drawTerm(); say(msg || 'You are unbanned.', 5); setTimeout(() => { if (!R && !banned) joinRoom('pub-1', 'Public Server'); }, 800); }
+function liftBan(msg){ banned = false; banTest = false; kickedUntil = 0; try { ['s09Ban', 's09BanUntil', 's09BanWhy', 's09BanR', 's09BanHB', 's09BanTest', 's09KickUntil', 's09BanAt', 's09BanPend'].forEach(k => localStorage.removeItem(k)); } catch(e){} if (banPend){ banPend = false; mutedMe = false; try { micApply(); } catch(e){} pub({jl:0}); } roomLabel = R ? roomLabel : 'Offline'; ui.s = 'home'; ui.msg = 'Unbanned.'; drawTerm(); say(msg || 'You are unbanned.', 5); setTimeout(() => { if (!R && !banned) joinRoom('pub-1', 'Public Server'); }, 800); }
 function ubCheck(pids){ if (!banned || isOwner) return; let at = 0; try { at = +(localStorage.getItem('s09BanAt') || 0); } catch(e){}
   const nk = hbKey(myName); for (const e of pids || []){ const m = /^(ub|ubn):(.*):(\d+)$/.exec(String(e)); if (!m || +m[3] <= at) continue;
     if ((m[1] === 'ub' && (m[2] === '*' || m[2] === myPid)) || (m[1] === 'ubn' && m[2] && m[2] === nk)){ liftBan('The owner unbanned you. Welcome back!'); return; } } }
@@ -933,12 +956,15 @@ function ownerUnban(o){ if (!isOwner) return; const t = Date.now(), e = o.all ? 
   const srv = (REP.bans || []).filter(b => o.all || (o.pid && b.pid === o.pid) || (o.nk && hbKey(b.name) === o.nk)); srv.forEach(b => repApi('/r/admin', {key:repKey(), op:'unban', pid:b.pid}).catch(() => {}));
   if (o.pid && !srv.length) repApi('/r/admin', {key:repKey(), op:'unban', pid:o.pid}).catch(() => {});
   ui.msg = o.all ? 'Everyone is unbanned.' : 'Unbanned ' + (o.n || o.nk || 'them') + '.'; setTimeout(repLoad, 1500); drawTerm(); }
-function unbanMe(){ banned = false; banTest = false; try { ['s09Ban', 's09BanUntil', 's09BanWhy', 's09BanR', 's09BanTest', 's09BanHB'].forEach(k => localStorage.removeItem(k)); } catch(e){} roomLabel = 'Offline'; ui.s = 'home'; ui.msg = 'Unbanned.'; drawTerm(); say('You are unbanned.', 2); setTimeout(() => { if (!R && !banned) joinRoom('pub-1', 'Public Server'); }, 800); }
+function unbanMe(){ banned = false; banTest = false; banPend = false; try { ['s09Ban', 's09BanUntil', 's09BanWhy', 's09BanR', 's09BanTest', 's09BanHB', 's09BanPend'].forEach(k => localStorage.removeItem(k)); } catch(e){} roomLabel = 'Offline'; ui.s = 'home'; ui.msg = 'Unbanned.'; drawTerm(); say('You are unbanned.', 2); setTimeout(() => { if (!R && !banned) joinRoom('pub-1', 'Public Server'); }, 800); }
 function hardBanSelf(){ if (isOwner) return false; try { const hk = localStorage.getItem('s09BanHB'); if (banned && hk && HARDBAN[hk] && localStorage.getItem('s09BanR') !== HARDBAN[hk]){ localStorage.setItem('s09BanR', HARDBAN[hk]); localStorage.setItem('s09BanWhy', HARDBAN[hk] + ', forever'); if (typeof drawTerm === 'function' && typeof tg !== 'undefined') drawTerm(); } } catch(e){} const w = HARDBAN[hbKey(myName)]; if (!w || banned) return false; banned = true; try { localStorage.setItem('s09BanHB', hbKey(myName)); localStorage.setItem('s09Ban', '1'); localStorage.setItem('s09BanR', w); localStorage.setItem('s09BanWhy', w + ', forever'); } catch(e){} return true; }
 hardBanSelf();
 /* the banned terminal: black, no buttons, red BANNED, the reason and how long */
 function banDraw(g){
   g.fillStyle = '#000'; g.fillRect(0, 0, 768, 512); g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (banPend){ g.shadowColor = '#ff0000'; g.shadowBlur = 24; g.font = '700 92px ' + FS; g.fillStyle = '#ff1a1a'; spaced(g, 'BANNED', 384, 170, 10); g.shadowBlur = 0;
+    g.font = '700 44px ' + FS; g.fillStyle = (performance.now() % 1400) < 900 ? '#ff3030' : '#a01010'; spaced(g, 'BAN PENDING', 384, 280, 8);
+    g.font = '400 17px ' + FM; g.fillStyle = '#a01010'; spaced(g, 'STAFF ARE TYPING THE REASON AND HOW LONG', 384, 360, 2); g.textAlign = 'left'; return; }
   let why = '', forever = true;
   try { why = localStorage.getItem('s09BanR') || (localStorage.getItem('s09BanWhy') || '').replace(/,? ?(forever|until .*)$/i, ''); forever = localStorage.getItem('s09Ban') === '1' || !(+(localStorage.getItem('s09BanUntil') || 0) > Date.now()); } catch(e){}
   g.shadowColor = '#ff0000'; g.shadowBlur = 24; g.font = '700 92px ' + FS; g.fillStyle = '#ff1a1a'; spaced(g, 'BANNED', 384, 150, 10); g.shadowBlur = 0;
@@ -1080,7 +1106,7 @@ function modAction(kind, id, ms){ if (kind === 'ban' && (!isOwner || !ms)) retur
 }
 function checkMod(peers){
   frCheck(peers);
-  const me = myId();
+  const me = myId(), meK = 'pid:' + myPid;
   for (const p of peers){
     const pr = p.presence; if (!p.isMe && pr && pr.o === 1 && pr.tr && JSON.stringify(pr.tr) !== JSON.stringify(trustSeen)) setTrustSeen(pr.tr);
     if (!p.isMe && pr && pr.o === 1 && Array.isArray(pr.fl) && pr.fl.join('|') !== fameList.join('|') && !isOwner){ fameList = famFix(pr.fl.map(n => String(n).toUpperCase().slice(0, 12)).slice(0, 8)); famSave(); if (typeof famBuild === 'function') famBuild(); }
@@ -1094,8 +1120,13 @@ function checkMod(peers){
     const own = pr.o === 1, byMod = !own && isModPr(pr), sRank = rankPr(pr), who = own ? 'the owner' : ROLE_NAME[rolePr(pr)] ? 'a ' + ROLE_NAME[rolePr(pr)].toLowerCase() : 'a moderator'; if (!own && !byMod) continue;
     for (const e of pr.m){
       const key = p.peer + ':' + e[2]; if (modSeen.has(key)) continue; modSeen.add(key);
-      if (byMod){ if (e[1] === 'b' && sRank < 2) continue; if (e[0] === me ? (isOwner || myRank() >= sRank) : rankPr((peers.find(q => q.peer === e[0]) || {}).presence) >= sRank) continue; }
-      if (e[0] === me){
+      const forMe = e[0] === me || e[0] === meK;
+      if (byMod){ if ((e[1] === 'b' || e[1] === 'bp' || e[1] === 'bc') && sRank < 2) continue; if (forMe ? (isOwner || myRank() >= sRank) : rankPr((peers.find(q => q.peer === e[0]) || {}).presence) >= sRank) continue; }
+      if (forMe){
+        if (e[1] === 'bp'){ if (isOwner || (banned && !banPend)) continue; banPend = true; banned = true; try { localStorage.setItem('s09Ban', '1'); localStorage.setItem('s09BanPend', String(e[3] || who)); localStorage.setItem('s09BanR', ''); localStorage.setItem('s09BanAt', String(Date.now())); localStorage.removeItem('s09BanUntil'); } catch(x){}
+          mutedMe = true; try { micApply(); } catch(x){} if (state !== 'lobby') enterLobby(''); pub({jl:1}); ui.s = 'home'; drawTerm(); playS('ui_deny', {vol:1.6}); say('You were hit with the ban stick. BAN PENDING: staff are deciding the reason and how long.', 7); continue; }
+        if (e[1] === 'bc'){ if (banPend) liftBan('Your ban was cancelled.'); continue; }
+        if (e[1] === 'b' && banPend){ banPend = false; try { localStorage.removeItem('s09BanPend'); localStorage.removeItem('s09Ban'); } catch(x){} pub({jl:0}); }
         if (e[1] === 'm' || e[1] === 'u'){ mutedMe = e[1] === 'm'; micApply(); say(mutedMe ? 'You have been silenced by ' + who + '.' : 'You have been unsilenced by ' + who + '.', 5); }
         else if (e[1] === 'x'){ crashGame('A moderator hit you with the crash stick.'); return; }
         else { if (isOwner) continue; if (e[1] === 'b'){ banned = true; const until = typeof e[3] === 'number' ? e[3] : -1; try { if (until === -1) localStorage.setItem('s09Ban', '1'); else localStorage.setItem('s09BanUntil', String(until)); localStorage.setItem('s09BanR', e[4] || 'banned by the owner'); localStorage.setItem('s09BanAt', String(Date.now())); localStorage.setItem('s09BanWhy', (own ? 'the owner' : who) + ' banned you' + (until === -1 ? '' : ' until ' + new Date(until).toLocaleString()) + (e[4] ? ' (' + e[4] + ')' : '')); } catch(x){} } else { kickedUntil = Date.now() + 120000; try { localStorage.setItem('s09KickUntil', String(kickedUntil)); } catch(x){} } removeSelf(e[1] === 'b' ? 'You have been banned by ' + who + '.' : 'You were kicked by ' + who + '.'); return; }
@@ -1115,6 +1146,17 @@ function press(r){
   else if (r.a === 'tban'){ if (isOwner){ ui.s = 'tban'; ui.msg = ''; } }
   else if (r.a === 'unb'){ if (isOwner){ ui.s = 'unb'; ui.msg = ''; repLoad(); } }
   else if (r.a === 'roles'){ if (isOwner){ ui.s = 'roles'; ui.msg = ''; } }
+  else if (r.a === 'pcam'){ ui.s = 'pcam'; }
+  else if (r.a === 'pend'){ ui.s = 'pend'; ui.bp = 0; ui.msg = ''; }
+  else if (r.a === 'pbn'){ ui.bp = ((ui.bp || 0) + 1) % Math.max(1, BPEND.length); ui.msg = ''; }
+  else if (r.a === 'pbt'){ const b = BPEND[ui.bp || 0]; if (b){ ui.tbFor = 'ptime'; ui.s = 'tbr'; ui.txt = b.time || ''; } }
+  else if (r.a === 'pbr'){ const b = BPEND[ui.bp || 0]; if (b){ ui.tbFor = 'preason'; ui.s = 'tbr'; ui.txt = b.why || ''; } }
+  else if (r.a === 'pbok'){ bpFinish(ui.bp || 0); }
+  else if (r.a === 'pbx'){ bpCancel(ui.bp || 0); }
+  else if (r.a === 'pcon'){ pcamOn(!PCAM.on); }
+  else if (r.a === 'pcph'){ pcamPhoto(3); }
+  else if (r.a === 'pcvd'){ pcamVideo(); }
+  else if (r.a === 'pcvw'){ pcamSetView(PCAM.view === 3 ? 1 : 3); }
   else if (r.a === 'rlist'){ ui.s = 'rlist'; ui.rp = 0; ui.msg = ''; }
   else if (r.a === 'rlp'){ const n = Math.ceil(staffList().length/5) || 1; ui.rp = ((ui.rp || 0) + 1) % n; }
   else if (r.a.indexOf('rl:') === 0){ const p = modPeers().find(q => q.peer === r.a.slice(3)); if (p && isOwner){ const cur = rolePr(p.presence), nx = ROLE_CYC[(ROLE_CYC.indexOf(cur === 'owner' ? '' : cur) + 1) % ROLE_CYC.length]; setRole(p.presence.n, typeof p.presence.id === 'string' ? p.presence.id : '', nx); } }
@@ -1128,7 +1170,7 @@ function press(r){
   else if (r.a.indexOf('tbl:') === 0){ TB.len = +r.a.slice(4); }
   else if (r.a === 'tbgo'){ if (isOwner) testBanMe(); return; }
   else if (r.a === 'ksp'){ if (txtLen(ui.txt) < (ui.s === 'tbr' ? 80 : ui.s === 'name' || ui.s === 'famadd' ? 12 : 8) && ui.txt && !/ $/.test(ui.txt)) ui.txt += ' '; }
-  else if (r.a === 'back' && ui.s === 'tbr'){ ui.s = ui.tbFor === 'ban' ? 'banlen' : ui.tbFor === 'unb' ? 'unb' : ui.tbFor === 'role' ? 'roles' : 'tban'; }
+  else if (r.a === 'back' && ui.s === 'tbr'){ ui.s = ui.tbFor === 'ban' ? 'banlen' : ui.tbFor === 'unb' ? 'unb' : ui.tbFor === 'role' ? 'roles' : (ui.tbFor === 'ptime' || ui.tbFor === 'preason') ? 'pend' : 'tban'; }
   else if (r.a === 'back'){ repStopVid(); ui.s = 'home'; if (typeof BMX !== 'undefined') BMX.bind = ''; }
   else if (r.a === 'stk') stickMove = !stickMove;
   else if (r.a === 'trn'){ smoothTurn = !smoothTurn; try { localStorage.setItem('s09Turn', smoothTurn ? 'smooth' : 'snap'); } catch(e){} }
@@ -1177,7 +1219,8 @@ function press(r){
   else if (r.a === 'del') ui.txt = Array.from(ui.txt).slice(0, -1).join('');
   else if (r.a.indexOf('col') === 0){ myColor = COLORS[+r.a.slice(3)]; try { localStorage.setItem('s09Color', myColor); } catch(e){} pub(); }
   else if (r.a === 'ok'){
-    if (ui.s === 'tbr' && ui.tbFor === 'role'){ const nm = ui.txt.trim(); ui.s = 'roles'; if (nmKey(nm)){ const cur = roleOf(nm, '', false) || (isModName(nm) ? 'mod' : ''); setRole(nm, '', ROLE_CYC[(ROLE_CYC.indexOf(cur) + 1) % ROLE_CYC.length]); } else ui.msg = 'Type a name.'; }
+    if (ui.s === 'tbr' && (ui.tbFor === 'ptime' || ui.tbFor === 'preason')){ const b = BPEND[ui.bp || 0]; if (b){ if (ui.tbFor === 'ptime') b.time = ui.txt.trim().slice(0, 20); else b.why = ui.txt.trim().slice(0, 80); bpSave(); } ui.s = 'pend'; ui.msg = ''; }
+    else if (ui.s === 'tbr' && ui.tbFor === 'role'){ const nm = ui.txt.trim(); ui.s = 'roles'; if (nmKey(nm)){ const cur = roleOf(nm, '', false) || (isModName(nm) ? 'mod' : ''); setRole(nm, '', ROLE_CYC[(ROLE_CYC.indexOf(cur) + 1) % ROLE_CYC.length]); } else ui.msg = 'Type a name.'; }
     else if (ui.s === 'tbr' && ui.tbFor === 'unb'){ const nk = hbKey(ui.txt); ui.s = 'unb'; if (nk) ownerUnban({nk:nk, n:ui.txt.trim()}); else ui.msg = 'Type a name.'; }
     else if (ui.s === 'tbr'){ if (ui.tbFor === 'ban'){ ui.banWhy = ui.txt.trim(); ui.s = 'banlen'; } else { TB.why = ui.txt.trim(); ui.s = 'tban'; } }
     else if (ui.s === 'famadd'){ const n = ui.txt.toUpperCase().trim(); if (!n) ui.msg = 'Type a name.'; else if (fameList.indexOf(n) >= 0) ui.msg = 'Already on the wall.'; else { fameList.push(n); fameList = fameList.slice(0, 8); famSave(); famBuild(); pub(); ui.s = 'fame'; ui.msg = n + ' added to the hall of fame.'; } }
@@ -2240,14 +2283,14 @@ function myId(){ const m = R && R.peers().find(p => p.isMe); return m ? m.peer :
 const zonePeers = () => R ? R.peers().filter(p => !p.isMe && p.presence && p.presence.z === zone) : [];
 function pub(extra){
   if (!R) return; const h = headW(), f = a => [+a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2)], e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
-  R.presence(amPub(bmPub(Object.assign({vip:VIP.on() ? 1 : 0, og:isOG ? 1 : 0, ck:typeof crashStick !== 'undefined' && crashStick && state === 'lobby' && (isOwner || amMod()) ? 1 : 0, bd:bdStr(), mo:monPub(), n:myName, c:myColor, z:zone, v:myVote, o:isOwner ? 1 : 0, m:isOwner || amMod() ? modLog.slice() : null, md:isOwner ? ownerMods.slice() : null, hq:myHq, hf:myHf, hd:myHd(), fl:isOwner ? fameList.slice() : null, tr:isOwner ? {n:trust.n.slice(), p:trust.p.slice()} : null, pm:isOwner && ownerPickId ? ownerPickId : null, mp:isOwner ? ownerModPids.slice() : null, mr:isOwner ? ownerModsRm : null, mc:!isOwner && amMod() ? 1 : 0, cs:myCosArr(), id:myPid, fq:[...frWant], d:dead ? 1 : 0, t:talking, r:+(e.y + rig.rotation.y).toFixed(2), p:f(h), a:f(hands[HL()].has ? hands[HL()].vis : keys.KeyH ? h.clone().setY(h.y + .4) : h), b:f(hands[1 - HL()].has ? hands[1 - HL()].vis : keys.KeyH ? h.clone().setY(h.y + .4) : h), dp:dpIsHost() ? dpSnap() : null, di:state === 'arena' ? DI : null}, extra || {})))).catch(() => {});
+  R.presence(amPub(bmPub(Object.assign({vip:VIP.on() ? 1 : 0, og:isOG ? 1 : 0, jl:banPend ? 1 : 0, ck:typeof crashStick !== 'undefined' && crashStick && state === 'lobby' && (isOwner || amMod()) ? 1 : 0, bd:bdStr(), mo:monPub(), n:myName, c:myColor, z:zone, v:myVote, o:isOwner ? 1 : 0, m:isOwner || amMod() ? modLog.slice() : null, md:isOwner ? ownerMods.slice() : null, hq:myHq, hf:myHf, hd:myHd(), fl:isOwner ? fameList.slice() : null, tr:isOwner ? {n:trust.n.slice(), p:trust.p.slice()} : null, pm:isOwner && ownerPickId ? ownerPickId : null, mp:isOwner ? ownerModPids.slice() : null, mr:isOwner ? ownerModsRm : null, mc:!isOwner && amMod() ? 1 : 0, cs:myCosArr(), id:myPid, fq:[...frWant], d:dead ? 1 : 0, t:talking, r:+(e.y + rig.rotation.y).toFixed(2), p:f(h), a:f(hands[HL()].has ? hands[HL()].vis : keys.KeyH ? h.clone().setY(h.y + .4) : h), b:f(hands[1 - HL()].has ? hands[1 - HL()].vis : keys.KeyH ? h.clone().setY(h.y + .4) : h), dp:dpIsHost() ? dpSnap() : null, di:state === 'arena' ? DI : null}, extra || {})))).catch(() => {});
 }
 let unsub = null;
 const S09BC = (() => { try { return new BroadcastChannel('s09-one-game'); } catch(e){ return null; } })(), S09TAB = Math.random().toString(36).slice(2);
 if (S09BC) S09BC.onmessage = ev => { const d = ev.data || {}; if (d.t === 'joined' && d.tab !== S09TAB && R){ removeSelf('You opened Subject 09 somewhere else on this device, so this one left the server.'); } };
 async function joinRoom(name, label){
   if (!roomCap){ roomLabel = 'Offline'; return; }
-  if (banned){ roomLabel = 'Banned'; ui.msg = 'You are banned from online play' + (() => { try { const w = localStorage.getItem('s09BanWhy'); return w ? ': ' + w + '.' : '.'; } catch(e){ return '.'; } })(); drawTerm(); return; }
+  if (banned && !banPend){ roomLabel = 'Banned'; ui.msg = 'You are banned from online play' + (() => { try { const w = localStorage.getItem('s09BanWhy'); return w ? ': ' + w + '.' : '.'; } catch(e){ return '.'; } })(); drawTerm(); return; }
   if (Date.now() < kickedUntil){ ui.msg = 'Kicked. Try again in ' + Math.ceil((kickedUntil - Date.now())/1000) + 's.'; drawTerm(); return; }
   try { if (unsub){ unsub(); unsub = null; } voices.forEach((v, k) => dropVoice(k)); if (R){ await R.leave(); R = null; } R = await roomCap.join(name); } catch(e){ R = null; if (banned){ roomLabel = 'Banned'; drawTerm(); return; }
     /* a full or broken public server never leaves you stuck: try the next one */
@@ -2360,7 +2403,7 @@ function enterLobby(m){
   lobbyG.visible = true; if (lvGroup) lvGroup.visible = false; setBoxes(lobbyBoxes); terrain = null; moonL.intensity = 0; scene.fog.color.set(0x07090b); scene.fog.density = .022; hemi.color.set(0xb0c0d0); hemi.intensity = .3;
   deathUncut(); modeRoom = null; clMon = false; GL.on = false; if (GL.mon){ scene.remove(GL.mon.g); GL.mon = null; } pub({cm:null}); rig.position.set(0, 0, 10); rig.rotation.y = 0; vel.set(0,0,0); hist.length = 0; flash.material.opacity = 0; pub({g:null, k:null}); if (roomRet){ const rr = roomRet; roomRet = null; setTimeout(() => { if (state === 'lobby') toModeRoom(rr, true); }, 30); } say(m || [myName + '. You are back. Sign in at the terminal if you need to.', 'Hey ' + myName + '. Welcome back.', 'Welcome back, ' + myName + '. The coffee machine is still broken.', myName + ', your last session ended badly. Try again.'][(Math.random()*4)|0], 6);
 }
-function enterLevel(i, kind, g){
+function enterLevel(i, kind, g){ if (banPend) return;
   if (pendingLv) return; pendingLv = true; loadP = 0; loadA = 1; loadHold = .8; loadG.visible = true;
   const T = LV[i], hint = ['Most of the lights still work.', 'The hallways are dark. Keep your flashlight on.', 'The hallways are dark. Do not stop moving.', 'It goes on forever. Listen to the lights.'][i];
   drawLoad(T.n, kind === 'round' ? (g.m === 'h' ? 'Hide and Seek' : 'Be the Monster') : 'Danger ' + T.st.replace(/★/g, 'I').replace(/☆/g, '-'), hint);
@@ -2596,7 +2639,7 @@ addEventListener('resize', fitView); fitView();
 for (let i=0;i<2;i++){
   const c = renderer.xr.getController(i);
   c.addEventListener('connected', e => { gps[i] = e.data.gamepad; hnd[i] = e.data.handedness; conn[i] = true; hands[i].has = false; hands[i].touch = false; hist.length = 0; }); c.addEventListener('disconnected', () => { conn[i] = false; });
-  c.addEventListener('selectstart', () => { initAudio(); wakeVoices(); if (VB.on && vbClick(i)) return; if (typeof laserClick === 'function' && laserClick(i)) return; if (dead) leaveSpectate(); if (cut.on && performance.now() - cut.t0 > 2500) endCut(); });
+  c.addEventListener('selectstart', () => { initAudio(); wakeVoices(); if (VB.on && vbClick(i)) return; if (typeof laserClick === 'function' && laserClick(i)) return; if (PCAM.on && i === 1 - HL() && renderer.xr.isPresenting) pcamPhoto(); if (dead) leaveSpectate(); if (cut.on && performance.now() - cut.t0 > 2500) endCut(); });
   c.addEventListener('squeezestart', () => { if (state === 'level' && !dead && !(isBM() && amMon)){ lampOn = !lampOn; } });
   scene.add(c); scene.add(renderer.xr.getControllerGrip(i));
 }
@@ -6718,7 +6761,7 @@ const calebMat = (rx, ry) => { const t = CALEB_IMG.clone(); t.needsUpdate = true
   /* the title over the doorway */
   { const tc = cv(2048, 400), tg2 = tc.getContext('2d'); tg2.fillStyle = '#ffffff'; tg2.fillRect(0, 0, 2048, 400); tg2.strokeStyle = '#111'; tg2.lineWidth = 14; tg2.strokeRect(7, 7, 2034, 386); tg2.fillStyle = '#111'; tg2.textAlign = 'center'; tg2.textBaseline = 'middle';
     tg2.font = '700 92px ' + FS; tg2.fillText('calebs stupid little basketball court lololololol', 1024, 130);
-    tg2.font = '500 62px ' + FS; tg2.fillText("(i got forced to make it cause he wouldn't stop nagging me about it. :|", 1024, 285);
+    tg2.font = '500 62px ' + FS; tg2.fillText("(i got forced to make it cause he wouldn't stop nagging me about it. :|)", 1024, 285);
     const sign = add(new THREE.PlaneGeometry(6.4, 1.25), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(tc), fog:false}), C.door.x, C.door.h + .95, HZ1 - .01); sign.rotation.y = Math.PI; }
   /* thin black outlines so the white hoops, benches and ball stand out from the white room */
   const OUT = new THREE.MeshBasicMaterial({color:0x111111, side:THREE.BackSide, fog:false}); C.out = OUT;
@@ -7119,7 +7162,7 @@ function drawRoomTiles(Q, cnt, prevBlock){ Q.tiles.forEach((b, i) => { const k =
 function drawRoomRows(Q, m){ mrRows(m).forEach((r, k) => { const row = Q.rows[k], key = r.join('|'); if (row.last === key) return; row.last = key; const g = row.g; g.fillStyle = '#121416'; g.fillRect(0, 0, 1024, 160); g.strokeStyle = '#3a3e42'; g.lineWidth = 4; g.strokeRect(4, 4, 1016, 152);
   g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = '500 52px ' + FS; g.fillStyle = '#d9dcde'; spaced(g, r[1], 40, 82, 3); g.textAlign = 'right'; g.font = '600 56px ' + FM; g.fillStyle = MR[m].col; g.fillText(r[2], 984, 82); row.tex.needsUpdate = true; }); }
 let myRVote = -1;
-function toModeRoom(m, quiet){ const Q = MR[m]; modeRoom = m; zone = Q.z; myRVote = -1; rig.position.set(Q.c.x, 0, Q.c.z + 4); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = 0; camera.rotation.set(0, 0, 0); } vel.set(0, 0, 0); hist.length = 0;
+function toModeRoom(m, quiet){ if (banPend) return; const Q = MR[m]; modeRoom = m; zone = Q.z; myRVote = -1; rig.position.set(Q.c.x, 0, Q.c.z + 4); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = 0; camera.rotation.set(0, 0, 0); } vel.set(0, 0, 0); hist.length = 0;
   pub({z:zone, rv:null}); if (!quiet){ flash.material.color.setHex(0xffffff); flash.material.opacity = .7; playS('whoosh', {vol:1.2}); } say(Q.name + ': vote for a map. The round starts 20 seconds after two or more players are here.', 6); }
 function leaveModeRoom(){ modeRoom = null; zone = 'L'; rig.position.set(0, 0, -11); rig.rotation.y = renderer.xr.isPresenting ? Math.PI : 0; if (!renderer.xr.isPresenting){ yaw = Math.PI; camera.rotation.set(0, yaw, 0); } pub({z:zone, rv:null, rc:null}); }
 const _rt = V();
@@ -7536,9 +7579,9 @@ function modTick(dt, t, hw){
     heldBan.userData.tip.getWorldPosition(_st); const mr = myRank(), trig = stickTrig();
     zonePeers().forEach(p => { const q = p.presence; if (!Array.isArray(q.p) || p.isMe || p.peer === myId() || q.o === 1 || rankPr(q) >= mr || !trig) return; const pts = [q.p, q.a, q.b].filter(Boolean);
       if (pts.some(h => Math.hypot(h[0] - _st.x, h[1] - _st.y, h[2] - _st.z) < .45) || Math.hypot(q.p[0] - _st.x, q.p[2] - _st.z) < .35 && _st.y < q.p[1] + .3){ const last = MODR.banAt && MODR.banAt[p.peer]; if (last && performance.now() - last < 8000) return; (MODR.banAt || (MODR.banAt = {}))[p.peer] = performance.now();
-        const why = 'hit with the ban stick by ' + myName; modLog.push([p.peer, 'b', Date.now(), Date.now() + BANSTICK_MS, why]); while (modLog.length > 24) modLog.shift(); pub({m:modLog.slice()});
-        if (isOwner && typeof q.id === 'string') repApi('/r/admin', {key:repKey(), op:'ban', pid:q.id, name:String(q.n || ''), ms:BANSTICK_MS, why:why}).catch(() => {});
-        playS('crack', {vol:1.8}); beep(90, .5, 'sawtooth', .18); say('Banned ' + String(q.n || 'a player') + ' for a day.', 2.5); } }); }
+        const pid = typeof q.id === 'string' ? q.id : '', now = Date.now(); modLog.push([p.peer, 'bp', now, myName]); if (pid) modLog.push(['pid:' + pid, 'bp', now + 1, myName]); while (modLog.length > 24) modLog.shift(); pub({m:modLog.slice()});
+        BPEND = BPEND.filter(x => x.pid !== pid || !pid); BPEND.push({pid:pid, peer:p.peer, n:String(q.n || 'Player').slice(0, 14), at:now, time:'', why:''}); bpSave(); ui.bp = BPEND.length - 1; ui.s = 'pend'; ui.msg = ''; drawTerm();
+        playS('crack', {vol:1.8}); beep(90, .5, 'sawtooth', .18); say(String(q.n || 'They') + ' is banned (pending). Go to the settings screen: type how long and the reason to finish it.', 6); } }); }
   heldStick.visible = crashStick && state === 'lobby' && (isOwner || amMod()); if (!heldStick.visible) return;
   const Rh = hands[1 - HL()]; if (Rh.has){ heldStick.position.copy(Rh.vis); const grip = renderer.xr.getControllerGrip(1 - HL()); _sq.copy(rig.quaternion).multiply(grip.quaternion); heldStick.quaternion.copy(_sq); heldStick.rotateX(-Math.PI/2); }
   else { camera.getWorldQuaternion(_sq); heldStick.position.copy(hw).add(V(.3, -.3, -.5).applyQuaternion(_sq)); heldStick.quaternion.copy(_sq); heldStick.rotateX(-1.1); }
@@ -8289,7 +8332,75 @@ setInterval(() => { if (state === 'lobby' && (ui.s === 'name' || ui.s === 'code'
 let CAMM = 0; const camX = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, .05, 400), camXT = V(), camXL = V(); let camXInit = false;
 addEventListener('resize', () => { camX.aspect = innerWidth/innerHeight; camX.updateProjectionMatrix(); });
 const CAM_NAMES = ['First person', 'Third person', 'Facing you', 'Orbit'];
-function camCycle(){ CAMM = (CAMM + 1)%4; camXInit = false; say('Camera: ' + CAM_NAMES[CAMM].toLowerCase() + '.  V to change.', 1.6); }
+/* ======================= IN-GAME CAMERA: photos and videos, first or third person. Turn it on in settings (CAMERA > ACTIVATE CAMERA) ======================= */
+function pcamMime(){ const L = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']; try { for (const m of L) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; } catch(e){} return ''; }
+const pcamName = ext => 'subject09-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.' + ext;
+function pcamSave(blob, name){ if (!blob) return; try { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 8000); } catch(e){ say('Could not save the file.', 3); } }
+function pcamFlash(){ const f = $('pcamFl'); if (f){ f.style.transition = 'none'; f.style.opacity = '.85'; requestAnimationFrame(() => { f.style.transition = 'opacity .45s'; f.style.opacity = '0'; }); } try { beep(1800, .03, 'square', .05); setTimeout(() => beep(900, .05, 'square', .04), 40); } catch(e){} }
+function pcamUI(){ const el = $('pcam'); if (!el) return; const show = PCAM.on && state !== 'menu' && !renderer.xr.isPresenting && !(typeof VB !== 'undefined' && VB.on); if (el.hidden === show) el.hidden = !show; if (!show) return;
+  const rec = !!PCAM.rec, s = rec ? Math.floor((performance.now() - PCAM.t0)/1000) : 0, lab = rec ? 'STOP  ' + Math.floor(s/60) + ':' + String(s%60).padStart(2, '0') : 'VIDEO (I)';
+  const b = $('pcamV'); if (b && b.textContent !== lab){ b.textContent = lab; b.classList.toggle('rec', rec); } const w = $('pcamW'), wl = PCAM.view === 3 ? '3RD PERSON (V)' : '1ST PERSON (V)'; if (w && w.textContent !== wl) w.textContent = wl; }
+function pcamSetView(v){ PCAM.view = v; if (!renderer.xr.isPresenting){ CAMM = v === 3 ? 1 : 0; camXInit = false; } say(v === 3 ? 'Camera: third person.' : 'Camera: first person.', 1.6); pcamUI(); }
+function pcamOn(on){ PCAM.on = on; if (!on){ if (PCAM.rec) pcamVideo(); if (!renderer.xr.isPresenting && CAMM === 1 && PCAM.view === 3){ CAMM = 0; camXInit = false; } } else pcamSetView(PCAM.view);
+  if (PCAM.held) PCAM.held.visible = false; say(on ? (renderer.xr.isPresenting ? 'Camera on. Right trigger: photo. Right stick click: video.' : 'Camera on. O: photo, I: video, V: first / third person.') : 'Camera off.', 4); pcamUI(); }
+function pcamPhoto(delay){ if (!PCAM.on) return; if (delay){ PCAM.cd = performance.now() + delay*1000; say('Photo in ' + delay + '...', 1); return; } PCAM.shotQ = true; }
+/* pose the capture camera: your eyes, or behind your shoulder (kept on your side of the walls) */
+const _pcamF = V(), _pcamT = V(), _pcamL = V(), _pcamQ = new THREE.Quaternion();
+function pcamPose(){ const c = PCAM.cam, hw = headW(); if (PCAM.view !== 3){ camera.getWorldPosition(c.position); camera.getWorldQuaternion(c.quaternion); return; }
+  camera.getWorldQuaternion(_pcamQ); _pcamF.set(0, 0, -1).applyQuaternion(_pcamQ); _pcamF.y = 0; if (_pcamF.lengthSq() < 1e-4) _pcamF.set(0, 0, -1); _pcamF.normalize();
+  _pcamT.copy(hw).addScaledVector(_pcamF, -2.4); _pcamT.y += .6; _pcamL.copy(hw).addScaledVector(_pcamF, 2); _pcamL.y -= .2;
+  if (typeof pathBlocked === 'function' && pathBlocked(hw, _pcamT)){ let lo = 0, hi = 1; for (let k=0;k<8;k++){ const m = (lo + hi)/2; fxV2.lerpVectors(hw, _pcamT, m); if (pathBlocked(hw, fxV2)) hi = m; else lo = m; } _pcamT.lerpVectors(hw, _pcamT, Math.max(0, lo - .08)); }
+  c.position.copy(_pcamT); c.lookAt(_pcamL); }
+/* draw the capture camera's view into a render target (VR: the headset image never reaches the page) */
+function pcamRender(w, h, rt){ const c = PCAM.cam; c.aspect = w/h; c.updateProjectionMatrix(); pcamPose(); c.updateMatrixWorld(true);
+  const third = PCAM.view === 3, hw = headW(), kids = camera.children.map(o => [o, o.visible]), sv = {g:selfAv.g.visible, h:selfAv.head.visible, t:selfAv.tag.s.visible}, hv = PCAM.held ? PCAM.held.visible : false;
+  if (third){ const yy = Math.atan2(-_pcamF.x, -_pcamF.z), hp = i => hands[i].has ? [hands[i].vis.x, hands[i].vis.y, hands[i].vis.z] : fxV3.set(i ? .3 : -.3, -.72, -.12).applyAxisAngle(UPV, yy).add(hw).toArray();
+    setAv(selfAv, {c:myColor, n:myName, o:isOwner ? 1 : 0, p:[hw.x, hw.y, hw.z], a:hp(HL()), b:hp(1 - HL()), r:yy, cs:myCosArr(), hd:myHd()}, false); selfAv.g.visible = !dead; selfAv.head.visible = !dead; selfAv.tag.s.visible = false; kids.forEach(q => { q[0].visible = false; }); }
+  if (PCAM.held) PCAM.held.visible = false;
+  const xr = renderer.xr.enabled, prev = renderer.getRenderTarget(); renderer.xr.enabled = false; renderer.setRenderTarget(rt); renderer.render(scene, c); renderer.setRenderTarget(prev); renderer.xr.enabled = xr;
+  if (third){ selfAv.g.visible = sv.g; selfAv.head.visible = sv.h; selfAv.tag.s.visible = sv.t; kids.forEach(q => { q[0].visible = q[1]; }); } if (PCAM.held) PCAM.held.visible = hv; }
+function pcamRead(w, h){ if (!PCAM.rt || PCAM.rt.width !== w || PCAM.rt.height !== h){ if (PCAM.rt) PCAM.rt.dispose(); PCAM.rt = new THREE.WebGLRenderTarget(w, h); PCAM.buf = new Uint8Array(w*h*4); }
+  pcamRender(w, h, PCAM.rt); renderer.readRenderTargetPixels(PCAM.rt, 0, 0, w, h, PCAM.buf);
+  const cv2 = PCAM.cv; if (cv2.width !== w || cv2.height !== h){ cv2.width = w; cv2.height = h; } const g = cv2.getContext('2d'), img = g.createImageData(w, h), row = w*4;
+  for (let y = 0; y < h; y++) img.data.set(PCAM.buf.subarray((h - 1 - y)*row, (h - y)*row), y*row); g.putImageData(img, 0, 0); return cv2; }
+/* video: the page canvas on PC and phone, a smaller copy of the camera view in VR; game sound goes in too */
+function pcamVideo(){ if (!PCAM.on && !PCAM.rec) return;
+  if (PCAM.rec){ const r = PCAM.rec; PCAM.rec = null; try { r.stop(); } catch(e){} say('Video saved.', 2.5); pcamUI(); return; }
+  const mime = pcamMime(); if (!mime){ say('Video recording is not supported on this device.', 3); return; }
+  try { const vr = renderer.xr.isPresenting; if (vr) pcamRead(640, 360); const vs = (vr ? PCAM.cv : renderer.domElement).captureStream(vr ? 20 : 30), tr = vs.getVideoTracks();
+    try { if (ac){ if (!PCAM.aDest){ PCAM.aDest = ac.createMediaStreamDestination(); if (AU.filt) AU.filt.connect(PCAM.aDest); if (dpMus && dpMus.an) dpMus.an.connect(PCAM.aDest); } PCAM.aDest.stream.getAudioTracks().forEach(t => tr.push(t)); } } catch(e){}
+    const rec = new MediaRecorder(new MediaStream(tr), {mimeType:mime, videoBitsPerSecond:vr ? 2500000 : 6000000}), chunks = [], ext = /mp4/.test(mime) ? 'mp4' : 'webm';
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); }; rec.onstop = () => { try { vs.getVideoTracks().forEach(t => t.stop()); } catch(e){} pcamSave(new Blob(chunks, {type:mime.split(';')[0]}), pcamName(ext)); };
+    rec.onerror = () => { PCAM.rec = null; say('Recording stopped (error).', 3); pcamUI(); };
+    rec.start(1000); PCAM.rec = rec; PCAM.t0 = performance.now(); say('Recording...', 1.5); pcamUI(); } catch(e){ PCAM.rec = null; say('Could not start recording.', 3); } }
+/* the camera you hold in VR, with a live screen on the back */
+function pcamHeld(){ if (PCAM.held) return PCAM.held; const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(.12, .075, .045), new THREE.MeshStandardMaterial({color:0x1a1a1c, roughness:.6})); g.add(body);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(.022, .026, .035, 20), new THREE.MeshStandardMaterial({color:0x0c0c0c, roughness:.3, metalness:.5})); lens.rotation.x = Math.PI/2; lens.position.z = -.038; g.add(lens);
+  PCAM.pv = new THREE.WebGLRenderTarget(256, 144); const scr = new THREE.Mesh(new THREE.PlaneGeometry(.1, .056), new THREE.MeshBasicMaterial({map:PCAM.pv.texture, fog:false})); scr.position.z = .0235; g.add(scr);
+  PCAM.dotM = new THREE.Mesh(new THREE.SphereGeometry(.006, 8, 6), new THREE.MeshBasicMaterial({color:0xff2020, fog:false})); PCAM.dotM.position.set(.045, .03, .024); g.add(PCAM.dotM);
+  g.visible = false; scene.add(g); PCAM.held = g; return g; }
+let pcamStP = false;
+function pcamAfter(){ if (!PCAM.on){ if (PCAM.held) PCAM.held.visible = false; return; } const vr = renderer.xr.isPresenting, now = performance.now();
+  if (PCAM.cd && now >= PCAM.cd){ PCAM.cd = 0; PCAM.shotQ = true; }
+  if (vr){ const H = pcamHeld(), hi = 1 - HL(), h = hands[hi]; H.visible = h.has && state !== 'menu';
+    if (H.visible){ H.position.copy(h.vis); const grip = renderer.xr.getControllerGrip(hi); _pcamQ.copy(rig.quaternion).multiply(grip.quaternion); H.quaternion.copy(_pcamQ); H.rotateX(-.5); H.translateZ(-.05); }
+    PCAM.dotM.visible = !!PCAM.rec && (now % 1000) < 600;
+    const gp = gps[hi], st = !!(gp && gp.buttons && gp.buttons[3] && gp.buttons[3].pressed); if (st && !pcamStP) pcamVideo(); pcamStP = st;
+    if (PCAM.shotQ){ PCAM.shotQ = false; const c = pcamRead(1920, 1080); c.toBlob(b => pcamSave(b, pcamName('png')), 'image/png'); try { beep(1800, .03, 'square', .05); } catch(e){} say('Photo saved.', 1.5); pulse(hi, .4, 60); }
+    else if (PCAM.rec && now - PCAM.vrT > 50){ PCAM.vrT = now; pcamRead(640, 360); }
+    else if (H.visible && now - PCAM.pvT > 160){ PCAM.pvT = now; pcamRender(256, 144, PCAM.pv); }
+    return; }
+  if (PCAM.held) PCAM.held.visible = false;
+  /* PC / phone: the page canvas already shows the chosen view; grab it right after it was drawn */
+  if (PCAM.shotQ){ PCAM.shotQ = false; try { renderer.domElement.toBlob(b => pcamSave(b, pcamName('png')), 'image/png'); pcamFlash(); say('Photo saved.', 1.5); } catch(e){ say('Could not take the photo.', 3); } }
+  if (PCAM.rec && now - PCAM.t0 > 300000){ pcamVideo(); say('Videos stop after 5 minutes. Saved.', 3); }
+  if (now - (PCAM.uiT || 0) > 250){ PCAM.uiT = now; pcamUI(); } }
+renderer.xr.addEventListener('sessionstart', () => { if (PCAM.rec) pcamVideo(); pcamUI(); });
+[['pcamP', () => pcamPhoto()], ['pcamV', () => pcamVideo()], ['pcamW', () => pcamSetView(PCAM.view === 3 ? 1 : 3)]].forEach(q => { const b = $(q[0]); if (!b) return; ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => b.addEventListener(ev, e => e.stopPropagation(), {passive:true})); b.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); initAudio(); q[1](); }); });
+renderer.xr.addEventListener('sessionend', () => { if (PCAM.rec) pcamVideo(); if (PCAM.held) PCAM.held.visible = false; if (PCAM.on) pcamSetView(PCAM.view); pcamUI(); });
+addEventListener('keydown', e => { if (!PCAM.on || e.repeat || state === 'menu' || (state === 'lobby' && /^(name|code|famadd|tbr)$/.test(ui.s))) return; if (e.code === 'KeyO') pcamPhoto(); else if (e.code === 'KeyI') pcamVideo(); });
+
+function camCycle(){ if (PCAM.on){ pcamSetView(PCAM.view === 3 ? 1 : 3); return; } CAMM = (CAMM + 1)%4; camXInit = false; say('Camera: ' + CAM_NAMES[CAMM].toLowerCase() + '.  V to change.', 1.6); }
 addEventListener('keydown', e => { if (e.code !== 'KeyV' || e.repeat || state === 'menu' || (state === 'lobby' && /^(name|code|famadd)$/.test(ui.s))) return; camCycle(); });
 function camRender(){
   if (!CAMM || renderer.xr.isPresenting || state === 'menu'){ renderer.render(scene, camera); return; }
@@ -8311,7 +8422,7 @@ function camRender(){
 function s09Frame(){
   const dt = Math.min(clock.getDelta(), .033), t = clock.elapsedTime, rnow = performance.now(), rdt = Math.min(.25, (rnow - (window.__s09rt || rnow))/1000); window.__s09rt = rnow; _camW.copy(headW());
   if (state !== 'menu'){
-    eyeTick(dt); frameN++; if (!dead && !kill && !bmK && !mkLocked() && !opPara() && grArmsLost() < 2){ if (renderer.xr.isPresenting){ sticks(dt); const lost = grLostHands(); lost.forEach(i => { hands[i].has = false; }); ncA = !!AM.on.noclip && amAdmin(); locomote(dt); lost.forEach(i => { hands[i].has = true; }); } else { ncA = !!AM.on.noclip && amAdmin(); desktop(dt); } ncA = false; guardMove(); }
+    eyeTick(dt); frameN++; if (!dead && !kill && !bmK && !banPend && !mkLocked() && !opPara() && grArmsLost() < 2){ if (renderer.xr.isPresenting){ sticks(dt); const lost = grLostHands(); lost.forEach(i => { hands[i].has = false; }); ncA = !!AM.on.noclip && amAdmin(); locomote(dt); lost.forEach(i => { hands[i].has = true; }); } else { ncA = !!AM.on.noclip && amAdmin(); desktop(dt); } ncA = false; guardMove(); }
     flash.material.opacity = Math.max(0, flash.material.opacity - rdt*(dead ? .7 : 2));
     /* blood on your eyes always drains away (things that keep you bleeding top it back up each frame) */
     if (bScr.visible){ bScr.material.opacity = Math.max(0, bScr.material.opacity - rdt*.3); if (bScr.material.opacity <= .005){ bScr.visible = false; bScr.material.opacity = 0; } }
@@ -8335,7 +8446,7 @@ function s09Frame(){
     msgT -= dt; if (msgT <= 0 && msg){ msg = ''; drawHud(); } hudT += dt; if (hudT > .5){ hudT = 0; drawHud(); }
     pubT += dt; if (pubT > (state === 'arena' && R && R.peers().length > 16 ? .1 : .066)){ pubT = 0; pub(); }
     const seenIds = new Set();
-    zonePeers().forEach(p => { if (p.presence.d) return; seenIds.add(p.peer); let a = avs.get(p.peer); if (!a){ a = makeAvatar(); avs.set(p.peer, a); } a.vid = p.peer; a.g.visible = true; const base = state === 'arena' ? dpTag(p) : p.presence, ip = R && R.pose ? R.pose(p.peer) : null; a.ip = !!(ip && ip.p); setAv(a, a.ip ? Object.assign({}, base, ip) : base, reveal); propRender(p, a); });
+    zonePeers().forEach(p => { if (p.presence.d || p.presence.jl) return; seenIds.add(p.peer); let a = avs.get(p.peer); if (!a){ a = makeAvatar(); avs.set(p.peer, a); } a.vid = p.peer; a.g.visible = true; const base = state === 'arena' ? dpTag(p) : p.presence, ip = R && R.pose ? R.pose(p.peer) : null; a.ip = !!(ip && ip.p); setAv(a, a.ip ? Object.assign({}, base, ip) : base, reveal); propRender(p, a); });
     avs.forEach((a, k) => { if (!seenIds.has(k)){ scene.remove(a.g); avs.delete(k); } }); cmTick(dt, t); propTick(dt); propCleanup(seenIds); gibTick(dt); sinewTick(dt); grFrame(dt, t, hw); dzStaticTick(); kfxTick(dt); kindAbilityTick(dt); modTick(dt, t, hw); courtTick(dt, t, hw); glitchTick(dt, t, hw);
     const showSelf = renderer.xr.isPresenting && !dead && (hands[0].has || hands[1].has);
     selfAv.g.visible = showSelf && !(mkRole() && !(isBM() && bmEl() < bmT().tf1 + bmT().rd)) && !clMon;
@@ -8353,7 +8464,7 @@ function s09Frame(){
 }
 /* one bad frame must never stop the game: errors are caught, the frame is still drawn, and if something keeps failing you are put back in the lobby */
 let loopErrN = 0, loopErrAt = 0;
-renderer.setAnimationLoop(() => { try { s09Frame(); loopErrN = 0; } catch(e){ loopErrN++; if (loopErrN === 1 || loopErrN % 300 === 0) console.error('[S09] frame error', e);
+renderer.setAnimationLoop(() => { try { s09Frame(); try { pcamAfter(); } catch(e){ console.error('[S09] camera', e); } loopErrN = 0; } catch(e){ loopErrN++; if (loopErrN === 1 || loopErrN % 300 === 0) console.error('[S09] frame error', e);
   if (loopErrN === 90 && performance.now() - loopErrAt > 20000){ loopErrAt = performance.now(); try { if (state !== 'menu'){ dead = false; enterLobby('Something went wrong, so you were sent back to the lobby.'); } } catch(x){} }
   try { renderer.render(scene, camera); } catch(x){} } });
 addEventListener('unhandledrejection', e => { try { e.preventDefault(); } catch(x){} });
