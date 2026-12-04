@@ -787,6 +787,7 @@ function repPress(a){
 function banNow(pid, ms, why){ const p = modPeers().find(q => q.presence && q.presence.id === pid); if (!p) return; modLog.push([p.peer, 'b', Date.now(), ms === -1 ? -1 : Date.now() + ms, String(why || '').slice(0, 40)]); while (modLog.length > 24) modLog.shift(); pub({m:modLog.slice()}); }
 
 function rects(){
+  if (banned && !isOwner) return [];
   const r = [], B = (x, y, w, h, l, a, o) => r.push(Object.assign({x:x, y:y, w:w, h:h, l:l, a:a}, o || {}));
   if (ui.s === 'home'){ const rows = [['CHANGE NAME', 'name', ''], ['COLOR', 'color', ''], ['PRIVATE CODE', 'code', ''], ['PUBLIC SERVER', 'pub', roomLabel === 'Public Server' ? 'CONNECTED' : ''], ['STICK MOVE', 'stk', stickMove ? 'ON' : 'OFF'], ['TURNING', 'trn', smoothTurn ? 'SMOOTH' : 'SNAP'], ['VOICE CHAT', 'mic', micLabel()], ['SOUND & GRAPHICS', 'snd', 'MUSIC ' + Math.round(SV.m*10) + '  FX ' + Math.round(SV.e*10) + '  VOICE ' + Math.round(SV.v*10)], ['FRIENDS', 'fr', (() => { const ids = new Set(modPeers().map(p => frOf(p.presence))), on = Object.keys(friends).filter(id => ids.has(id)).length, inc = modPeers().filter(p => frState(p.presence) === 'incoming').length; return Object.keys(friends).length + ' FRIENDS  ' + on + ' HERE' + (inc ? '  ' + inc + ' REQUEST' + (inc > 1 ? 'S' : '') : ''); })()], ['MONSTER MODE', 'bm', 'HEAD START ' + BMS.esc + 'S  GORE ' + (BMS.gore ? 'ON' : 'OFF')], ['UPDATE LOG', 'upd', 'LATEST ' + UPD[0][1]], ['REPORT A PLAYER', 'rep', ''], ['WEAPONS', 'wpn', (WPN.find(w => w.id === W8.eq) || {n:''}).n.split(' ')[0]], ['HEIGHT', 'hgt', 'X' + HCAL.toFixed(2)]]; if (isOwner) rows.push(['REPORTS', 'reps', REP.n ? REP.n + ' NEW' : '']); if (isOwner) rows.push(['ORDERS', 'ords', OWO.n ? OWO.n + ' NEW' : '']); if (isOwner || amMod()) rows.push([isOwner ? 'OWNER CONTROLS' : 'MOD CONTROLS', 'mod', R ? (R.peers().length - 1) + ' PLAYERS' : 'OFFLINE']); const per = Math.ceil(rows.length/2), st = Math.floor(306/per), hh = st - 6; rows.forEach((q, i) => { const c = i >= per ? 1 : 0, v = String(q[2] || ''); B(36 + c*352, 196 + (i - c*per)*st, 344, hh, q[0], q[1], {n:String(i + 1).padStart(2, '0'), v:v.length <= 7 ? v : '', sw:q[1] === 'color', sm:1}); }); }
   else if (ui.s === 'fr') frRects(B);
@@ -812,6 +813,7 @@ function rects(){
   return r;
 }
 function drawTerm(){
+  if (banned && !isOwner){ banDraw(tg); tTex.needsUpdate = true; return; }
   const g = tg; g.fillStyle = '#0f1011'; g.fillRect(0, 0, 768, 512); for (let y=0;y<512;y+=3){ g.fillStyle = 'rgba(255,255,255,.016)'; g.fillRect(0, y, 768, 1); }
   g.textBaseline = 'middle'; g.font = '400 16px ' + FM; g.fillStyle = '#6c7174'; g.textAlign = 'left'; spaced(g, 'SUBJECT 09 / LOBBY', 36, 32, 3); g.textAlign = 'right'; spaced(g, typeof devMode !== 'function' ? 'TERMINAL 04' : devMode() === 'vr' ? 'POINT + PULL TRIGGER, OR TOUCH' : devMode() === 'touch' ? 'TAP TO USE' : 'CLICK TO USE', 732, 32, 2);
   g.fillStyle = '#2b2e30'; g.fillRect(36, 56, 696, 1); g.textAlign = 'left';
@@ -886,6 +888,26 @@ try { if (!localStorage.getItem('s09BanFix2')){ localStorage.setItem('s09BanFix2
 const BANS_OFF = true;
 try { if (BANS_OFF && !localStorage.getItem('s09UnbanAll1')){ localStorage.setItem('s09UnbanAll1', '1'); const had = localStorage.getItem('s09Ban') || localStorage.getItem('s09BanUntil'); ['s09Ban', 's09BanUntil', 's09BanWhy'].forEach(k => localStorage.removeItem(k)); if (had) localStorage.setItem('s09Unbanned', '1'); } } catch(e){}
 try { banned = localStorage.getItem('s09Ban') === '1' || +(localStorage.getItem('s09BanUntil') || 0) > Date.now(); } catch(e){}
+/* names banned forever: banned on this device as soon as the name is used (it stays after a rename), and on the server by player id the moment the owner is in the same room */
+const HARDBAN = {ostra:'you need to learn. this should teach you.'};
+const hbKey = n => String(n || '').toLowerCase().replace(/[^a-z]/g, '');
+const hbSent = new Set();
+function hardBanSelf(){ if (isOwner) return false; const w = HARDBAN[hbKey(myName)]; if (!w || banned) return false; banned = true; try { localStorage.setItem('s09Ban', '1'); localStorage.setItem('s09BanR', w); localStorage.setItem('s09BanWhy', w + ', forever'); } catch(e){} return true; }
+hardBanSelf();
+/* the banned terminal: black, no buttons, red BANNED, the reason and how long */
+function banDraw(g){
+  g.fillStyle = '#000'; g.fillRect(0, 0, 768, 512); g.textAlign = 'center'; g.textBaseline = 'middle';
+  let why = '', forever = true;
+  try { why = localStorage.getItem('s09BanR') || (localStorage.getItem('s09BanWhy') || '').replace(/,? ?(forever|until .*)$/i, ''); forever = localStorage.getItem('s09Ban') === '1' || !(+(localStorage.getItem('s09BanUntil') || 0) > Date.now()); } catch(e){}
+  g.shadowColor = '#ff0000'; g.shadowBlur = 24; g.font = '700 92px ' + FS; g.fillStyle = '#ff1a1a'; spaced(g, 'BANNED', 384, 150, 10); g.shadowBlur = 0;
+  g.font = '400 16px ' + FM; g.fillStyle = '#a01010'; spaced(g, 'REASON', 384, 236, 4);
+  g.font = '500 26px ' + FS; g.fillStyle = '#ff3030'; const words = (why || 'banned by the owner').toUpperCase().split(/\s+/); let line = '', y = 276, lines = [];
+  words.forEach(w => { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > 620 && line){ lines.push(line); line = w; } else line = t; }); if (line) lines.push(line);
+  lines.slice(0, 4).forEach((l, i) => g.fillText(l, 384, y + i*36));
+  let until = ''; try { until = new Date(+localStorage.getItem('s09BanUntil')).toLocaleString(); } catch(e){}
+  g.font = '700 34px ' + FS; g.fillStyle = '#ff1a1a'; spaced(g, forever ? 'THIS BAN IS FOREVER' : 'UNTIL ' + until.toUpperCase(), 384, 440, 5);
+  g.textAlign = 'left';
+}
 const modPeers = () => R ? R.peers().filter(p => !p.isMe && p.presence) : [];
 let ownerMods = [], modNames = new Set(); try { ownerMods = JSON.parse(localStorage.getItem('s09Mods') || '[]') || []; modNames = new Set(JSON.parse(localStorage.getItem('s09ModsSeen') || '[]') || []); } catch(e){}
 try { if (!localStorage.getItem('s09ModsSeed')){ ['MATT', 'PENGUINGT'].forEach(n => { if (ownerMods.indexOf(n) < 0) ownerMods.push(n); modNames.add(n); }); localStorage.setItem('s09Mods', JSON.stringify(ownerMods)); localStorage.setItem('s09ModsSeed', '1'); } } catch(e){}
@@ -1003,7 +1025,7 @@ function checkMod(peers){
       if (e[0] === me){
         if (e[1] === 'm' || e[1] === 'u'){ mutedMe = e[1] === 'm'; micApply(); say(mutedMe ? 'You have been silenced by ' + who + '.' : 'You have been unsilenced by ' + who + '.', 5); }
         else if (e[1] === 'x'){ crashGame('A moderator hit you with the crash stick.'); return; }
-        else { if (isOwner || ownerKeyHeld()) continue; if (e[1] === 'b'){ banned = true; const until = typeof e[3] === 'number' ? e[3] : -1; try { if (until === -1) localStorage.setItem('s09Ban', '1'); else localStorage.setItem('s09BanUntil', String(until)); localStorage.setItem('s09BanWhy', 'the owner banned you' + (until === -1 ? '' : ' until ' + new Date(until).toLocaleString()) + (e[4] ? ' (' + e[4] + ')' : '')); } catch(x){} } else kickedUntil = Date.now() + 120000; removeSelf(e[1] === 'b' ? 'You have been banned by the owner.' : 'You were kicked by ' + who + '.'); return; }
+        else { if (isOwner || ownerKeyHeld()) continue; if (e[1] === 'b'){ banned = true; const until = typeof e[3] === 'number' ? e[3] : -1; try { if (until === -1) localStorage.setItem('s09Ban', '1'); else localStorage.setItem('s09BanUntil', String(until)); localStorage.setItem('s09BanR', e[4] || 'banned by the owner'); localStorage.setItem('s09BanWhy', 'the owner banned you' + (until === -1 ? '' : ' until ' + new Date(until).toLocaleString()) + (e[4] ? ' (' + e[4] + ')' : '')); } catch(x){} } else kickedUntil = Date.now() + 120000; removeSelf(e[1] === 'b' ? 'You have been banned by the owner.' : 'You were kicked by ' + who + '.'); return; }
       } else if (e[1] === 'm') muted.add(e[0]); else if (e[1] === 'u') muted.delete(e[0]);
     }
   }
@@ -2135,12 +2157,16 @@ async function joinRoom(name, label){
   roomLabel = label; unsub = R.onPeers(onPeers); if (R.voice){ R.voice.onStream(addVoice); R.voice.onGone(dropVoice); if (mic) R.voice.send(mic); } pub(); ui.msg = 'Joined ' + label + '.'; drawTerm();
 }
 window.S09_PID = () => myPid;
-window.S09OnBanned = d => { banned = true; const until = +d.until; try { if (until === -1) localStorage.setItem('s09Ban', '1'); else localStorage.setItem('s09BanUntil', String(until)); localStorage.setItem('s09BanWhy', (d.why ? d.why + ', ' : '') + (until === -1 ? 'forever' : 'until ' + new Date(until).toLocaleString())); } catch(e){} roomLabel = 'Banned'; ui.msg = 'You are banned from online play: ' + (d.why ? d.why + ', ' : '') + (until === -1 ? 'forever.' : 'until ' + new Date(until).toLocaleString() + '.'); drawTerm(); };
+window.S09OnBanned = d => { banned = true; const until = +d.until; try { localStorage.setItem('s09BanR', d.why || 'banned by the owner'); if (until === -1) localStorage.setItem('s09Ban', '1'); else localStorage.setItem('s09BanUntil', String(until)); localStorage.setItem('s09BanWhy', (d.why ? d.why + ', ' : '') + (until === -1 ? 'forever' : 'until ' + new Date(until).toLocaleString())); } catch(e){} roomLabel = 'Banned'; ui.msg = 'You are banned from online play: ' + (d.why ? d.why + ', ' : '') + (until === -1 ? 'forever.' : 'until ' + new Date(until).toLocaleString() + '.'); drawTerm(); };
 async function initNet(){
   try { roomCap = window.S09Net || null; } catch(e){ roomCap = null; }
   try { localStorage.removeItem('s09Owner'); const k = localStorage.getItem('s09OwnerKey'); if (k && await ownerCheck(k)) isOwner = true; } catch(e){}
   try { if (localStorage.getItem('s09Unbanned')){ localStorage.removeItem('s09Unbanned'); setTimeout(() => say('Everyone has been unbanned. Have fun!', 8), 4000); } } catch(e){}
   ownerCheckDone = true; payClaim(); vipCheck(); grantsCheck(); setInterval(grantsCheck, 90000); modsFetch(); setInterval(modsFetch, 120000); if (isOwner){ repLoad(); owoLoad(); setInterval(() => { if (isOwner && state === 'lobby' && Date.now() - REP.at > 60000){ repLoad(); owoLoad(); } }, 15000); }
+  setInterval(() => { try {
+    if (hardBanSelf()){ roomLabel = 'Banned'; if (R) removeSelf('You are banned.'); else drawTerm(); }
+    if (isOwner && R) modPeers().forEach(p => { const w = HARDBAN[hbKey(p.presence.n)], pid = p.presence.id; if (!w || typeof pid !== 'string' || hbSent.has(pid)) return; hbSent.add(pid); repApi('/r/admin', {key:repKey(), op:'ban', pid:pid, name:String(p.presence.n || '').slice(0, 20), ms:-1, why:w}).catch(() => hbSent.delete(pid)); });
+  } catch(e){} }, 3000);
   setInterval(() => { if (ui.s === 'repv' && REP.vid && !REP.vid.paused) drawTerm(); }, 66); if (isOwner && banned){ banned = false; try { localStorage.removeItem('s09Ban'); localStorage.removeItem('s09BanUntil'); } catch(e){} }
   if (roomCap) joinRoom('pub-1', 'Public Server'); drawTerm();
 }
