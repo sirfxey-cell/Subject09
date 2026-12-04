@@ -911,7 +911,11 @@ function banDraw(g){
 const modPeers = () => R ? R.peers().filter(p => !p.isMe && p.presence) : [];
 let ownerMods = [], modNames = new Set(); try { ownerMods = JSON.parse(localStorage.getItem('s09Mods') || '[]') || []; modNames = new Set(JSON.parse(localStorage.getItem('s09ModsSeen') || '[]') || []); } catch(e){}
 try { if (!localStorage.getItem('s09ModsSeed')){ ['MATT', 'PENGUINGT'].forEach(n => { if (ownerMods.indexOf(n) < 0) ownerMods.push(n); modNames.add(n); }); localStorage.setItem('s09Mods', JSON.stringify(ownerMods)); localStorage.setItem('s09ModsSeed', '1'); } } catch(e){}
-const isModName = n => !!n && modNames.has(String(n));
+const nmKey = n => String(n || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const isModName = n => { const k = nmKey(n); if (!k || (typeof HARDBAN !== 'undefined' && HARDBAN[hbKey(n)])) return false; for (const m of modNames) if (nmKey(m) === k) return true; return false; };
+/* a moderator name belongs to the device that already had it when this rule came in, or to a moderator added by player id; nobody else can take it */
+let modClaim = ''; try { modClaim = localStorage.getItem('s09ModClaim') || ''; if (!localStorage.getItem('s09ModClaimInit')){ localStorage.setItem('s09ModClaimInit', '1'); const sn = localStorage.getItem('s09Name'); if (sn && isModName(sn)){ modClaim = nmKey(sn); localStorage.setItem('s09ModClaim', modClaim); } } } catch(e){}
+const modNameOK = n => isOwner || !isModName(n) || (modClaim && modClaim === nmKey(n)) || (typeof modPids !== 'undefined' && modPids.has(myPid) && nmKey(n) === nmKey(myName));
 let ownerPickId = '';
 function ownerPick(pool){ let id = isOwner ? ownerPickId : ''; if (!id && R) { const o = R.peers().find(p => !p.isMe && p.presence && p.presence.o === 1 && p.presence.z === zone && p.presence.pm); if (o) id = o.presence.pm; } return id && pool.indexOf(id) >= 0 ? id : ''; }
 function pickRows(){ return [{id:myId(), n:myName + '  (YOU)'}].concat(modPeers().filter(p => p.presence.z === 'L').map(p => ({id:p.peer, n:String(p.presence.n || 'Player')}))); }
@@ -982,7 +986,7 @@ function frBadge(a, pr){
   if (a.frB){ a.frB.visible = on && a.head.visible && a.tag.s.visible !== false; if (a.frB.visible){ const up = ((a.own && a.own.visible) || (a.modB && a.modB.visible) ? .68 : .55) + (a.ogB && a.ogB.visible ? .12 : 0); a.frB.position.set(a.head.position.x, a.head.position.y + up, a.head.position.z); } }
 }
 
-const amMod = () => !isOwner && (isModName(myName) || modPids.has(myPid));
+const amMod = () => !isOwner && ((isModName(myName) && modNameOK(myName)) || modPids.has(myPid));
 /* the owner and moderators can't be kicked or silenced by a moderator */
 const protectedPr = pr => !pr || pr.o === 1 || isModPr(pr);
 function setMods(list, pids){ const was = amMod(); modNames = new Set(list.map(String)); if (pids) modPids = new Set(pids.map(String)); try { localStorage.setItem('s09ModsSeen', JSON.stringify([...modNames])); localStorage.setItem('s09ModPidsSeen', JSON.stringify([...modPids])); } catch(e){} const now = amMod(); if (now !== was && !isOwner) say(now ? 'The owner made you a moderator.' : 'You are no longer a moderator.', 5); drawTerm(); }
@@ -1098,7 +1102,7 @@ function press(r){
     else {
       const flat = ui.txt.toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (!isOwner && /BADGORIL+A/.test(flat)) ui.msg = 'That name belongs to the owner.';
-      else if (!isOwner && !amMod() && myName !== ui.txt && (isModName(ui.txt) || ['MATT', 'PENGUINGT', 'PENGUIN'].indexOf(flat) >= 0)) ui.msg = 'That name is only for moderators.';
+      else if (!isOwner && (!modNameOK(ui.txt) || (['MATT', 'PENGUINGT', 'PENGUIN'].indexOf(flat) >= 0 && modClaim !== 'MATT' && modClaim !== 'PENGUINGT'))) ui.msg = 'That name belongs to a moderator.';
       else { myName = ui.txt; nameAuto = false; try { localStorage.setItem('s09Name', myName); } catch(e){} ui.s = 'home'; ui.msg = 'Name set.'; pub(); }
     }
   }
@@ -2164,6 +2168,9 @@ async function initNet(){
   try { if (localStorage.getItem('s09Unbanned')){ localStorage.removeItem('s09Unbanned'); setTimeout(() => say('Everyone has been unbanned. Have fun!', 8), 4000); } } catch(e){}
   ownerCheckDone = true; payClaim(); vipCheck(); grantsCheck(); setInterval(grantsCheck, 90000); modsFetch(); setInterval(modsFetch, 120000); if (isOwner){ repLoad(); owoLoad(); setInterval(() => { if (isOwner && state === 'lobby' && Date.now() - REP.at > 60000){ repLoad(); owoLoad(); } }, 15000); }
   setInterval(() => { try {
+    if (!isOwner && modPids.has(myPid) && isModName(myName) && !modClaim){ modClaim = nmKey(myName); try { localStorage.setItem('s09ModClaim', modClaim); } catch(e){} }
+    if (!isOwner && !nameAuto && !modNameOK(myName)){ myName = 'Subject ' + pad4(Math.random()*10000|0); nameAuto = true; try { localStorage.removeItem('s09Name'); } catch(e){} pub(); say('That name belongs to a moderator. You got a new name.', 6); drawTerm(); }
+    if (isOwner && ownerMods.some(n => HARDBAN[hbKey(n)])){ ownerMods = ownerMods.filter(n => !HARDBAN[hbKey(n)]); try { localStorage.setItem('s09Mods', JSON.stringify(ownerMods)); } catch(e){} setMods(ownerMods, ownerModPids); modsPush(); pub({md:ownerMods.slice(), mp:ownerModPids.slice()}); }
     if (hardBanSelf()){ roomLabel = 'Banned'; if (R) removeSelf('You are banned.'); else drawTerm(); }
     if (isOwner && R) modPeers().forEach(p => { const w = HARDBAN[hbKey(p.presence.n)], pid = p.presence.id; if (!w || typeof pid !== 'string' || hbSent.has(pid)) return; hbSent.add(pid); repApi('/r/admin', {key:repKey(), op:'ban', pid:pid, name:String(p.presence.n || '').slice(0, 20), ms:-1, why:w}).catch(() => hbSent.delete(pid)); });
   } catch(e){} }, 3000);
