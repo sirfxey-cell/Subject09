@@ -787,9 +787,9 @@ function repPress(a){
 function banNow(pid, ms, why){ const p = modPeers().find(q => q.presence && q.presence.id === pid); if (!p) return; modLog.push([p.peer, 'b', Date.now(), ms === -1 ? -1 : Date.now() + ms, String(why || '').slice(0, 40)]); while (modLog.length > 24) modLog.shift(); pub({m:modLog.slice()}); }
 
 function rects(){
-  if (banned && !isOwner) return [];
+  if (banView()) return [];
   const r = [], B = (x, y, w, h, l, a, o) => r.push(Object.assign({x:x, y:y, w:w, h:h, l:l, a:a}, o || {}));
-  if (ui.s === 'home'){ const rows = [['CHANGE NAME', 'name', ''], ['COLOR', 'color', ''], ['PRIVATE CODE', 'code', ''], ['PUBLIC SERVER', 'pub', roomLabel === 'Public Server' ? 'CONNECTED' : ''], ['STICK MOVE', 'stk', stickMove ? 'ON' : 'OFF'], ['TURNING', 'trn', smoothTurn ? 'SMOOTH' : 'SNAP'], ['VOICE CHAT', 'mic', micLabel()], ['SOUND & GRAPHICS', 'snd', 'MUSIC ' + Math.round(SV.m*10) + '  FX ' + Math.round(SV.e*10) + '  VOICE ' + Math.round(SV.v*10)], ['FRIENDS', 'fr', (() => { const ids = new Set(modPeers().map(p => frOf(p.presence))), on = Object.keys(friends).filter(id => ids.has(id)).length, inc = modPeers().filter(p => frState(p.presence) === 'incoming').length; return Object.keys(friends).length + ' FRIENDS  ' + on + ' HERE' + (inc ? '  ' + inc + ' REQUEST' + (inc > 1 ? 'S' : '') : ''); })()], ['MONSTER MODE', 'bm', 'HEAD START ' + BMS.esc + 'S  GORE ' + (BMS.gore ? 'ON' : 'OFF')], ['UPDATE LOG', 'upd', 'LATEST ' + UPD[0][1]], ['REPORT A PLAYER', 'rep', ''], ['WEAPONS', 'wpn', (WPN.find(w => w.id === W8.eq) || {n:''}).n.split(' ')[0]], ['HEIGHT', 'hgt', 'X' + HCAL.toFixed(2)]]; if (isOwner) rows.push(['REPORTS', 'reps', REP.n ? REP.n + ' NEW' : '']); if (isOwner) rows.push(['ORDERS', 'ords', OWO.n ? OWO.n + ' NEW' : '']); if (isOwner || amMod()) rows.push([isOwner ? 'OWNER CONTROLS' : 'MOD CONTROLS', 'mod', R ? (R.peers().length - 1) + ' PLAYERS' : 'OFFLINE']); const per = Math.ceil(rows.length/2), st = Math.floor(306/per), hh = st - 6; rows.forEach((q, i) => { const c = i >= per ? 1 : 0, v = String(q[2] || ''); B(36 + c*352, 196 + (i - c*per)*st, 344, hh, q[0], q[1], {n:String(i + 1).padStart(2, '0'), v:v.length <= 7 ? v : '', sw:q[1] === 'color', sm:1}); }); }
+  if (ui.s === 'home'){ const rows = [['CHANGE NAME', 'name', ''], ['COLOR', 'color', ''], ['PRIVATE CODE', 'code', ''], ['PUBLIC SERVER', 'pub', roomLabel === 'Public Server' ? 'CONNECTED' : ''], ['STICK MOVE', 'stk', stickMove ? 'ON' : 'OFF'], ['TURNING', 'trn', smoothTurn ? 'SMOOTH' : 'SNAP'], ['VOICE CHAT', 'mic', micLabel()], ['SOUND & GRAPHICS', 'snd', 'MUSIC ' + Math.round(SV.m*10) + '  FX ' + Math.round(SV.e*10) + '  VOICE ' + Math.round(SV.v*10)], ['FRIENDS', 'fr', (() => { const ids = new Set(modPeers().map(p => frOf(p.presence))), on = Object.keys(friends).filter(id => ids.has(id)).length, inc = modPeers().filter(p => frState(p.presence) === 'incoming').length; return Object.keys(friends).length + ' FRIENDS  ' + on + ' HERE' + (inc ? '  ' + inc + ' REQUEST' + (inc > 1 ? 'S' : '') : ''); })()], ['MONSTER MODE', 'bm', 'HEAD START ' + BMS.esc + 'S  GORE ' + (BMS.gore ? 'ON' : 'OFF')], ['UPDATE LOG', 'upd', 'LATEST ' + UPD[0][1]], ['REPORT A PLAYER', 'rep', ''], ['WEAPONS', 'wpn', (WPN.find(w => w.id === W8.eq) || {n:''}).n.split(' ')[0]], ['HEIGHT', 'hgt', 'X' + HCAL.toFixed(2)]]; if (isOwner) rows.push(['REPORTS', 'reps', REP.n ? REP.n + ' NEW' : '']); if (isOwner) rows.push(['ORDERS', 'ords', OWO.n ? OWO.n + ' NEW' : '']); if (isOwner) rows.push(['TEST BAN', 'tban', '']); if (isOwner || amMod()) rows.push([isOwner ? 'OWNER CONTROLS' : 'MOD CONTROLS', 'mod', R ? (R.peers().length - 1) + ' PLAYERS' : 'OFFLINE']); const per = Math.ceil(rows.length/2), st = Math.floor(306/per), hh = st - 6; rows.forEach((q, i) => { const c = i >= per ? 1 : 0, v = String(q[2] || ''); B(36 + c*352, 196 + (i - c*per)*st, 344, hh, q[0], q[1], {n:String(i + 1).padStart(2, '0'), v:v.length <= 7 ? v : '', sw:q[1] === 'color', sm:1}); }); }
   else if (ui.s === 'fr') frRects(B);
   else if (ui.s === 'mod' && !isOwner){ modPeers().slice(0, 5).forEach((p, i) => { const y = 120 + i*58, id = p.peer, mu = muted.has(id); if (protectedPr(p.presence)) return; B(412, y, 92, 46, 'KICK', 'kick:' + id); B(512, y, 220, 46, mu ? 'UNMUTE' : 'SILENCE', 'mute:' + id, {pri:mu}); }); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'mod'){ modPeers().slice(0, 5).forEach((p, i) => { const y = 120 + i*58, id = p.peer, mu = muted.has(id); const md = isModPr(p.presence); B(300, y, 104, 46, md ? 'UNMOD' : 'MOD', 'mod:' + id, {pri:md}); B(412, y, 92, 46, 'KICK', 'kick:' + id); if (isOwner) B(512, y, 92, 46, 'BAN', 'ban:' + id); B(612, y, 120, 46, mu ? 'UNMUTE' : 'SILENCE', 'mute:' + id, {pri:mu}); }); B(36, 420, 130, 52, 'BACK', 'back', {n:'<'}); B(176, 420, 180, 52, 'PICK MONSTER', 'pick', {pri:true}); B(366, 420, 190, 52, 'MONSTER ACCESS', 'acc', {pri:true}); B(566, 420, 166, 52, 'HALL OF FAME', 'fame', {pri:true}); }
@@ -799,6 +799,7 @@ function rects(){
   else if (ui.s === 'bm'){ B(36, 348, 330, 52, 'KILL MODE', 'bs:km', {n:'00', v:'BY HAND'}); [['g', 'GHOST'], ['i', 'INVISIBLE'], ['w', 'WALL SEE'], ['f', 'FINISHER']].filter(q => q[0] === 'f' || isOwner || amMod()).forEach((q, i) => B(36, 100 + i*62, 330, 52, q[1], 'bk:' + q[0], {n:'0' + (i + 1), v:BMX.bind === q[0] ? '...' : keyName(BMS.keys[q[0]])}));
     [['esc', 'HEAD START', BMS.esc + 'S'], ['cdk', 'COOLDOWNS', BM_CDN[BMS.cdk]], ['ad', 'ABILITY TIME', BMS.ad + 'S'], ['rv', 'ROAR VOLUME', Math.round(BMS.rv*100) + '%'], ['rd', 'ROAR LENGTH', BMS.rd + 'S'], ['gore', 'GORE', BMS.gore ? 'ON' : 'OFF']].concat(isOwner || amMod() || amTrusted() ? [['mm', 'MY MONSTER', BMS.mm !== 0 ? (powerUser() ? 'OWNER' : 'MOD') : 'DEFAULT']] : []).forEach((q, i) => B(392, 96 + i*46, 340, 40, q[1], 'bs:' + q[0], {n:'0' + (i + 5), v:q[2]})); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'rep' || ui.s === 'repr' || ui.s === 'repd' || ui.s === 'reps' || ui.s === 'repv' || ui.s === 'bans') repRects(B);
+  else if (ui.s === 'tban'){ B(36, 104, 696, 60, 'REASON', 'tbr', {n:'01', v:''}); BAN_LEN.forEach((b, i) => B(36 + (i%3)*236, 220 + (i/3|0)*66, 224, 54, b[0], 'tbl:' + i, {pri:TB.len === i})); B(36, 420, 200, 52, 'BACK', 'back', {n:'<'}); B(248, 420, 484, 52, 'BAN ME (TEST)', 'tbgo', {pri:true}); }
   else if (ui.s === 'banlen'){ BAN_LEN.forEach((b, i) => B(36 + (i%3)*236, 170 + (i/3|0)*80, 224, 64, b[0], 'bl:' + i, {pri:i === 0})); B(36, 420, 696, 52, 'CANCEL', 'blx', {n:'<'}); }
   else if (ui.s === 'hgt'){ B(36, 230, 696, 64, 'CALIBRATE NOW', 'hcal', {pri:true}); B(36, 310, 220, 56, 'SMALLER', 'hdn'); B(274, 310, 220, 56, 'RESET', 'hrs'); B(512, 310, 220, 56, 'BIGGER', 'hup'); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'ords'){ OWO.list.slice(OWO.pg*5, OWO.pg*5 + 5).forEach((o, i) => { if (o.st !== 'open') return; const y = 108 + i*58; B(500, y, 110, 46, 'GIVE', 'og:' + o.id, {pri:true}); B(620, y, 112, 46, 'REJECT', 'or:' + o.id); }); B(36, 420, 220, 52, 'BACK', 'back'); B(268, 420, 220, 52, 'MORE', 'opg', {pri:OWO.list.length > 5}); B(500, 420, 232, 52, 'REFRESH', 'orf'); }
@@ -808,12 +809,13 @@ function rects(){
   else if (ui.s === 'color'){ COLORS.forEach((c, i) => B(36 + (i%6)*116, 112 + (i/6|0)*72, 108, 62, '', 'col' + i, {f:c})); B(36, 412, 696, 50, 'BACK', 'back', {n:'<'}); }
   else {
     ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].forEach((row, ri) => { const x0 = (768 - (row.length*66 - 6))/2; row.split('').forEach((ch, i) => B(x0 + i*66, 196 + ri*54, 60, 48, ch, 'k')); });
+    if (ui.s === 'tbr') B(624, 196 + 3*54, 108, 48, 'SPACE', 'ksp', {sm:1});
     B(36, 420, 160, 52, 'DELETE', 'del'); B(208, 420, 160, 52, 'BACK', 'back'); B(380, 420, 352, 52, 'CONFIRM', 'ok', {pri:true});
   }
   return r;
 }
 function drawTerm(){
-  if (banned && !isOwner){ banDraw(tg); tTex.needsUpdate = true; return; }
+  if (banView()){ banDraw(tg); tTex.needsUpdate = true; return; }
   const g = tg; g.fillStyle = '#0f1011'; g.fillRect(0, 0, 768, 512); for (let y=0;y<512;y+=3){ g.fillStyle = 'rgba(255,255,255,.016)'; g.fillRect(0, y, 768, 1); }
   g.textBaseline = 'middle'; g.font = '400 16px ' + FM; g.fillStyle = '#6c7174'; g.textAlign = 'left'; spaced(g, 'SUBJECT 09 / LOBBY', 36, 32, 3); g.textAlign = 'right'; spaced(g, typeof devMode !== 'function' ? 'TERMINAL 04' : devMode() === 'vr' ? 'POINT + PULL TRIGGER, OR TOUCH' : devMode() === 'touch' ? 'TAP TO USE' : 'CLICK TO USE', 732, 32, 2);
   g.fillStyle = '#2b2e30'; g.fillRect(36, 56, 696, 1); g.textAlign = 'left';
@@ -835,6 +837,7 @@ function drawTerm(){
     OWO.list.slice(OWO.pg*5, OWO.pg*5 + 5).forEach((o, i) => { const y = 122 + i*58, it = {c500:'500 COINS', c1500:'1,500 COINS', c4000:'4,000 COINS', vip:'VIP 31 DAYS'}[o.item] || o.item, pr = {c500:'1.99', c1500:'4.99', c4000:'9.99', vip:'4.99'}[o.item] || ''; g.font = '600 20px ' + FM; g.fillStyle = o.st === 'open' ? '#ffffff' : '#6c7174'; g.fillText(o.ref + '  $' + pr, 36, y);
       g.font = '400 14px ' + FM; g.fillStyle = o.st === 'given' ? '#3cff6a' : o.st === 'rejected' ? '#ff6a4a' : '#9fb4c8'; g.fillText(String(o.name).toUpperCase().slice(0, 14) + '  /  ' + it + '  /  ' + (o.st === 'open' ? new Date(o.at).toLocaleString() : o.st.toUpperCase()), 36, y + 22); });
     if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#c4c7c9'; g.textAlign = 'right'; spaced(g, ui.msg.toUpperCase(), 732, 400, 1); g.textAlign = 'left'; } }
+  else if (ui.s === 'tban'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'OWNER  /  TEST BAN ON YOURSELF  /  LIFT IT WITH UNBAN ME IN YOUR MOD MENU', 36, 80, 1); g.font = '400 15px ' + FM; g.fillStyle = '#ff6a4a'; g.fillText(('"' + (TB.why || 'banned by the owner') + '"').slice(0, 70), 36, 186); g.fillStyle = '#6c7174'; spaced(g, 'HOW LONG', 36, 206, 3); }
   else if (ui.s === 'banlen'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'OWNER  /  BAN', 36, 84, 3); g.font = '600 28px ' + FS; g.fillStyle = '#ff6a4a'; spaced(g, 'BAN ' + String(ui.banT ? ui.banT.n : '').toUpperCase().slice(0, 16), 36, 124, 2); g.font = '400 17px ' + FS; g.fillStyle = '#c4c7c9'; g.fillText('How long? They can come back when it runs out.', 36, 150); }
   else if (ui.s === 'wpn'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, ui.msg ? 'STUN WEAPONS' : 'STUN WEAPONS  /  USE IN CLASSIC, MONSTER MODES, ENDLESS SHIFT', 36, 84, 1); WPN.forEach((w, i) => { const y = 128 + i*96; g.font = '600 24px ' + FS; g.fillStyle = W8.eq === w.id ? '#9ad8ff' : '#e4e6e7'; spaced(g, w.n, 36, y, 2); g.font = '400 15px ' + FS; g.fillStyle = '#8b9093'; g.fillText(w.d, 36, y + 26); g.font = '400 13px ' + FM; spaced(g, 'STUNS ' + (w.stun/1000) + 'S  /  RECHARGE ' + (w.cd/1000) + 'S  /  RANGE ' + w.range + 'M', 36, y + 48, 1); }); if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#c4c7c9'; g.textAlign = 'right'; spaced(g, ui.msg.toUpperCase(), 732, 84, 1); g.textAlign = 'left'; } }
   else if (ui.s === 'rep' || ui.s === 'repr' || ui.s === 'repd' || ui.s === 'reps' || ui.s === 'repv' || ui.s === 'bans') repDraw(g);
@@ -849,9 +852,9 @@ function drawTerm(){
     if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#c4c7c9'; g.textAlign = 'right'; spaced(g, ui.msg.toUpperCase(), 732, 88, 1); g.textAlign = 'left'; }
   }
   else {
-    g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, ui.s === 'name' ? 'TYPE A NAME  3 TO 12 LETTERS' : ui.s === 'famadd' ? 'NAME FOR THE HALL OF FAME' : 'PRIVATE CODE  3 TO 8 LETTERS', 36, 88, 3);
+    g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, ui.s === 'tbr' ? 'BAN REASON  /  UP TO 80 LETTERS' : ui.s === 'name' ? 'TYPE A NAME  3 TO 12 LETTERS' : ui.s === 'famadd' ? 'NAME FOR THE HALL OF FAME' : 'PRIVATE CODE  3 TO 8 LETTERS', 36, 88, 3);
     g.fillStyle = '#161819'; rrect(g, 36, 106, 696, 64, 4); g.fill(); g.strokeStyle = '#3a3d40'; g.lineWidth = 1.5; g.stroke();
-    g.font = '500 38px ' + FS; g.fillStyle = '#e4e6e7'; const tw = spaced(g, ui.txt, 56, 139, 4); if ((Date.now()/500|0)%2) g.fillRect(60 + tw, 122, 3, 34);
+    g.font = ui.s === 'tbr' ? '500 18px ' + FS : '500 38px ' + FS; g.fillStyle = '#e4e6e7'; const tw = ui.s === 'tbr' ? (g.fillText(ui.txt.slice(-62), 56, 139), g.measureText(ui.txt.slice(-62)).width) : spaced(g, ui.txt, 56, 139, 4); if ((Date.now()/500|0)%2) g.fillRect(60 + tw, 122, 3, 34);
     if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#c4c7c9'; spaced(g, ui.msg.toUpperCase(), 36, 184, 1); }
   }
   rects().forEach(r => {
@@ -889,10 +892,18 @@ const BANS_OFF = true;
 try { if (BANS_OFF && !localStorage.getItem('s09UnbanAll1')){ localStorage.setItem('s09UnbanAll1', '1'); const had = localStorage.getItem('s09Ban') || localStorage.getItem('s09BanUntil'); ['s09Ban', 's09BanUntil', 's09BanWhy'].forEach(k => localStorage.removeItem(k)); if (had) localStorage.setItem('s09Unbanned', '1'); } } catch(e){}
 try { banned = localStorage.getItem('s09Ban') === '1' || +(localStorage.getItem('s09BanUntil') || 0) > Date.now(); } catch(e){}
 /* names banned forever: banned on this device as soon as the name is used (it stays after a rename), and on the server by player id the moment the owner is in the same room */
-const HARDBAN = {ostra:'you need to learn. this should teach you.'};
+const HARDBAN = {ostra:'dont be an asshole anymore and this shit wont happen :|'};
 const hbKey = n => String(n || '').toLowerCase().replace(/[^a-z]/g, '');
 const hbSent = new Set();
-function hardBanSelf(){ if (isOwner) return false; const w = HARDBAN[hbKey(myName)]; if (!w || banned) return false; banned = true; try { localStorage.setItem('s09Ban', '1'); localStorage.setItem('s09BanR', w); localStorage.setItem('s09BanWhy', w + ', forever'); } catch(e){} return true; }
+/* the owner can try a ban on himself from settings (TEST BAN) and lift it again from the mod menu (UNBAN ME) */
+let banTest = false; try { banTest = localStorage.getItem('s09BanTest') === '1'; } catch(e){}
+const banView = () => banned && (!isOwner || banTest);
+const TB = {why:'', len:5};
+function testBanMe(){ const ms = BAN_LEN[TB.len][1], why = (TB.why || 'banned by the owner').trim(); banned = true; banTest = true;
+  try { localStorage.setItem('s09BanTest', '1'); localStorage.setItem('s09BanR', why); ['s09Ban', 's09BanUntil', 's09BanHB'].forEach(k => localStorage.removeItem(k)); if (ms === -1) localStorage.setItem('s09Ban', '1'); else localStorage.setItem('s09BanUntil', String(Date.now() + ms)); localStorage.setItem('s09BanWhy', why + ', ' + (ms === -1 ? 'forever' : 'until ' + new Date(Date.now() + ms).toLocaleString())); } catch(e){}
+  ui.s = 'home'; ui.msg = ''; roomLabel = 'Banned'; if (R) removeSelf('Test ban: this is what a banned player sees. Lift it with UNBAN ME in your mod menu.'); else drawTerm(); }
+function unbanMe(){ banned = false; banTest = false; try { ['s09Ban', 's09BanUntil', 's09BanWhy', 's09BanR', 's09BanTest', 's09BanHB'].forEach(k => localStorage.removeItem(k)); } catch(e){} roomLabel = 'Offline'; ui.s = 'home'; ui.msg = 'Unbanned.'; drawTerm(); say('You are unbanned.', 2); setTimeout(() => { if (!R && !banned) joinRoom('pub-1', 'Public Server'); }, 800); }
+function hardBanSelf(){ if (isOwner) return false; try { const hk = localStorage.getItem('s09BanHB'); if (banned && hk && HARDBAN[hk] && localStorage.getItem('s09BanR') !== HARDBAN[hk]){ localStorage.setItem('s09BanR', HARDBAN[hk]); localStorage.setItem('s09BanWhy', HARDBAN[hk] + ', forever'); if (typeof drawTerm === 'function' && typeof tg !== 'undefined') drawTerm(); } } catch(e){} const w = HARDBAN[hbKey(myName)]; if (!w || banned) return false; banned = true; try { localStorage.setItem('s09BanHB', hbKey(myName)); localStorage.setItem('s09Ban', '1'); localStorage.setItem('s09BanR', w); localStorage.setItem('s09BanWhy', w + ', forever'); } catch(e){} return true; }
 hardBanSelf();
 /* the banned terminal: black, no buttons, red BANNED, the reason and how long */
 function banDraw(g){
@@ -1043,6 +1054,12 @@ function press(r){
   uiClick(); ui.msg = '';
   if (r.a === 'name' || r.a === 'code'){ ui.s = r.a; ui.txt = ''; }
   else if (r.a === 'color') ui.s = 'color';
+  else if (r.a === 'tban'){ if (isOwner){ ui.s = 'tban'; ui.msg = ''; } }
+  else if (r.a === 'tbr'){ if (isOwner){ ui.s = 'tbr'; ui.txt = TB.why; ui.msg = ''; } }
+  else if (r.a.indexOf('tbl:') === 0){ TB.len = +r.a.slice(4); }
+  else if (r.a === 'tbgo'){ if (isOwner) testBanMe(); return; }
+  else if (r.a === 'ksp'){ if (ui.txt.length < 80) ui.txt += ' '; }
+  else if (r.a === 'back' && ui.s === 'tbr'){ ui.s = 'tban'; }
   else if (r.a === 'back'){ repStopVid(); ui.s = 'home'; if (typeof BMX !== 'undefined') BMX.bind = ''; }
   else if (r.a === 'stk') stickMove = !stickMove;
   else if (r.a === 'trn'){ smoothTurn = !smoothTurn; try { localStorage.setItem('s09Turn', smoothTurn ? 'smooth' : 'snap'); } catch(e){} }
@@ -1085,11 +1102,12 @@ function press(r){
   else if (r.a === 'blx'){ ui.banT = null; ui.s = 'mod'; }
   else if (/^(kick|ban|mute):/.test(r.a)){ const k = r.a.split(':')[0], id = r.a.slice(r.a.indexOf(':') + 1), tp = modPeers().find(q => q.peer === id); if (isOwner) modAction(k, id); else if (amMod() && k !== 'ban' && tp && !protectedPr(tp.presence)) modAction(k, id); }
   else if (r.a === 'pub'){ joinRoom('pub-1', 'Public Server'); ui.msg = 'Joining public server...'; }
-  else if (r.a === 'k'){ if (ui.txt.length < (ui.s === 'name' || ui.s === 'famadd' ? 12 : 8)) ui.txt += r.l; }
+  else if (r.a === 'k'){ if (ui.txt.length < (ui.s === 'tbr' ? 80 : ui.s === 'name' || ui.s === 'famadd' ? 12 : 8)) ui.txt += ui.s === 'tbr' && r.lc ? r.lc : ui.s === 'tbr' ? r.l.toLowerCase() : r.l; }
   else if (r.a === 'del') ui.txt = ui.txt.slice(0, -1);
   else if (r.a.indexOf('col') === 0){ myColor = COLORS[+r.a.slice(3)]; try { localStorage.setItem('s09Color', myColor); } catch(e){} pub(); }
   else if (r.a === 'ok'){
-    if (ui.s === 'famadd'){ const n = ui.txt.toUpperCase().trim(); if (!n) ui.msg = 'Type a name.'; else if (fameList.indexOf(n) >= 0) ui.msg = 'Already on the wall.'; else { fameList.push(n); fameList = fameList.slice(0, 8); famSave(); famBuild(); pub(); ui.s = 'fame'; ui.msg = n + ' added to the hall of fame.'; } }
+    if (ui.s === 'tbr'){ TB.why = ui.txt.trim(); ui.s = 'tban'; }
+    else if (ui.s === 'famadd'){ const n = ui.txt.toUpperCase().trim(); if (!n) ui.msg = 'Type a name.'; else if (fameList.indexOf(n) >= 0) ui.msg = 'Already on the wall.'; else { fameList.push(n); fameList = fameList.slice(0, 8); famSave(); famBuild(); pub(); ui.s = 'fame'; ui.msg = n + ' added to the hall of fame.'; } }
     else if (ui.txt.length < 3){ ui.msg = 'Too short.'; }
     else if (ui.s === 'code'){
       const code = ui.txt; ui.msg = 'Checking...';
@@ -1111,8 +1129,9 @@ function press(r){
 function termHit(px, py){ const r = rects().find(q => px >= q.x && px <= q.x + q.w && py >= q.y && py <= q.y + q.h); if (r) press(r); }
 addEventListener('keydown', e => {
   keys[e.code] = 1;
-  if (state === 'lobby' && (ui.s === 'name' || ui.s === 'code' || ui.s === 'famadd')){
-    if (/^[a-zA-Z0-9]$/.test(e.key)) press({a:'k', l:e.key.toUpperCase()}); else if (e.key === 'Backspace') press({a:'del'}); else if (e.key === 'Enter') press({a:'ok'});
+  if (state === 'lobby' && (ui.s === 'name' || ui.s === 'code' || ui.s === 'famadd' || ui.s === 'tbr')){
+    if (ui.s === 'tbr' && e.key.length === 1){ e.preventDefault(); if (e.key === ' ') press({a:'ksp'}); else press({a:'k', l:e.key.toUpperCase(), lc:e.key}); }
+    else if (/^[a-zA-Z0-9]$/.test(e.key)) press({a:'k', l:e.key.toUpperCase()}); else if (e.key === 'Backspace') press({a:'del'}); else if (e.key === 'Enter') press({a:'ok'});
   } else if (e.code === 'KeyL' && state === 'level' && !dead) lampOn = !lampOn;
   else if (e.code === 'KeyP' && !e.repeat && typeof propCycle === 'function') propCycle();
   else if (e.code === 'KeyR' && dead) leaveSpectate();
@@ -2171,10 +2190,11 @@ async function initNet(){
     if (!isOwner && modPids.has(myPid) && isModName(myName) && !modClaim){ modClaim = nmKey(myName); try { localStorage.setItem('s09ModClaim', modClaim); } catch(e){} }
     if (!isOwner && !nameAuto && !modNameOK(myName)){ myName = 'Subject ' + pad4(Math.random()*10000|0); nameAuto = true; try { localStorage.removeItem('s09Name'); } catch(e){} pub(); say('That name belongs to a moderator. You got a new name.', 6); drawTerm(); }
     if (isOwner && ownerMods.some(n => HARDBAN[hbKey(n)])){ ownerMods = ownerMods.filter(n => !HARDBAN[hbKey(n)]); try { localStorage.setItem('s09Mods', JSON.stringify(ownerMods)); } catch(e){} setMods(ownerMods, ownerModPids); modsPush(); pub({md:ownerMods.slice(), mp:ownerModPids.slice()}); }
+    try { if (banned && localStorage.getItem('s09Ban') !== '1' && +(localStorage.getItem('s09BanUntil') || 0) && +(localStorage.getItem('s09BanUntil')) < Date.now()){ banned = false; banTest = false; ['s09BanUntil', 's09BanWhy', 's09BanR', 's09BanTest'].forEach(k => localStorage.removeItem(k)); roomLabel = 'Offline'; drawTerm(); } } catch(e){}
     if (hardBanSelf()){ roomLabel = 'Banned'; if (R) removeSelf('You are banned.'); else drawTerm(); }
     if (isOwner && R) modPeers().forEach(p => { const w = HARDBAN[hbKey(p.presence.n)], pid = p.presence.id; if (!w || typeof pid !== 'string' || hbSent.has(pid)) return; hbSent.add(pid); repApi('/r/admin', {key:repKey(), op:'ban', pid:pid, name:String(p.presence.n || '').slice(0, 20), ms:-1, why:w}).catch(() => hbSent.delete(pid)); });
   } catch(e){} }, 3000);
-  setInterval(() => { if (ui.s === 'repv' && REP.vid && !REP.vid.paused) drawTerm(); }, 66); if (isOwner && banned){ banned = false; try { localStorage.removeItem('s09Ban'); localStorage.removeItem('s09BanUntil'); } catch(e){} }
+  setInterval(() => { if (ui.s === 'repv' && REP.vid && !REP.vid.paused) drawTerm(); }, 66); if (isOwner && banned && !banTest){ banned = false; try { localStorage.removeItem('s09Ban'); localStorage.removeItem('s09BanUntil'); } catch(e){} }
   if (roomCap) joinRoom('pub-1', 'Public Server'); drawTerm();
 }
 /* ---------- Voice: proximity chat between players in the same area ---------- */
@@ -2431,7 +2451,7 @@ let dvy = 0, wallPush = false;
 function desktop(dt){
   /* screen controls steer by the camera turn alone: fold any spin on the player rig into it so moving is never reversed */
   if (!renderer.xr.isPresenting && rig.rotation.y !== 0){ yaw += rig.rotation.y; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); rig.rotation.y = 0; camera.rotation.set(pitch, yaw, 0); }
-  const typing = state === 'lobby' && (ui.s === 'name' || ui.s === 'code' || ui.s === 'famadd');
+  const typing = state === 'lobby' && (ui.s === 'name' || ui.s === 'code' || ui.s === 'famadd' || ui.s === 'tbr');
   let f = typing ? 0 : ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0) + TM.y, r = typing ? 0 : (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + TM.x;
   const mm = Math.hypot(f, r); if (mm > 1){ f /= mm; r /= mm; }
   const turn = typing ? 0 : (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0); if (turn){ yaw += turn*2.4*dt; camera.rotation.set(pitch, yaw, 0); }
@@ -2490,7 +2510,7 @@ function startScreenPlay(){
   if (isTouch && !isHeadset){ $('touch').hidden = false; try { const d = document.documentElement; (d.requestFullscreen || d.webkitRequestFullscreen || (() => {})).call(d); } catch(e){} try { screen.orientation.lock('landscape').catch(() => {}); } catch(e){} }
   else { $('help').hidden = false; $('help').classList.remove('fade'); setTimeout(() => $('help').classList.add('fade'), 20000); }
 }
-addEventListener('keydown', e => { if (e.code === 'Space' && state !== 'menu') e.preventDefault(); if ((e.key === '?' || e.code === 'Slash') && state !== 'menu' && !(state === 'lobby' && (ui.s === 'famadd' || ui.s === 'name' || ui.s === 'code'))){ const h = $('help'); h.hidden = false; h.classList.toggle('fade'); } });
+addEventListener('keydown', e => { if (e.code === 'Space' && state !== 'menu') e.preventDefault(); if ((e.key === '?' || e.code === 'Slash') && state !== 'menu' && !(state === 'lobby' && (ui.s === 'famadd' || ui.s === 'name' || ui.s === 'code' || ui.s === 'tbr'))){ const h = $('help'); h.hidden = false; h.classList.toggle('fade'); } });
 function fitView(){ camera.fov = innerWidth < innerHeight ? 92 : 75; camera.updateProjectionMatrix(); }
 addEventListener('resize', fitView); fitView();
 
@@ -5637,7 +5657,7 @@ function selfTick(dt, t, hw){ const can = selfCan(), vr = renderer.xr.isPresenti
         else if (pk === 'H' && GR.my.indexOf('H') < 0) selfStart('H', i, -1); }
       if (!sq && was){ SELF.hH[i] = false; if (SELF.part && (SELF.hand === i || SELF.other === i && SELF.part === 'D')) selfStop(); if (GR.held && GR.held.self && GR.held.hand === i) grRelease(MK.hv[i] ? MK.hv[i].clone() : V()); } } }
   /* PC: hold a number key */
-  if (can && !vr && !(state === 'lobby' && (ui.s === 'name' || ui.s === 'code' || ui.s === 'famadd'))){ const K = {Digit7:'L', Digit8:'R', Digit9:'D', Digit0:'S', Digit6:'H'}; let want = null; for (const k in K) if (keys[k]) want = K[k];
+  if (can && !vr && !(state === 'lobby' && (ui.s === 'name' || ui.s === 'code' || ui.s === 'famadd' || ui.s === 'tbr'))){ const K = {Digit7:'L', Digit8:'R', Digit9:'D', Digit0:'S', Digit6:'H'}; let want = null; for (const k in K) if (keys[k]) want = K[k];
     if (want && GR.my.indexOf(want) >= 0 && want !== 'S') want = null;
     if (want && SELF.part !== want){ if (want === 'S'){ const a = selfAv; a.torso.updateWorldMatrix(true, false); const spots = [V(-.29, -.05, -.07), V(.29, -.05, -.07), V(-.1, .05, -.17), V(.1, -.15, -.17)], sp = spots[(Math.random()*spots.length)|0].applyMatrix4(a.torso.matrixWorld); SELF.part = 'S'; SELF.hand = -1; SELF.at.copy(sp); const v = restVertex(a, sp); SELF.flay = v >= 0 ? {v:v, r:0} : null; SELF.p = 0; if (!SELF.flay) SELF.part = null; else playS('cloth', {vol:1.2}); }
       else selfStart(want, -1, -1); }
@@ -6201,7 +6221,7 @@ function amTgtName(){ return opTgtName(); }
 function amTargets(){ const id = OP.tgt; return zonePeers().filter(p => !p.isMe && p.peer !== myId() && p.presence && (id === '*' || p.peer === id)); }
 function amCells(){
   const pg = AM.page, back = {k:'pg:', n:'< BACK', st:'', on:false};
-  if (!pg){ const L = Object.keys(AMC).map(k => ({k:'pg:' + k, n:AMC[k].n, st:'OPEN', on:false})); if (opIsMe()) L.unshift({k:'pg:pow', n:'MONSTER POWERS', st:'OPEN', on:true}); if (isOwner) L.push({k:'pg:pick', n:'NEXT MONSTER', st:ownerPickId ? 'PICKED' : 'RANDOM', on:false}); L.push({k:'am:close', n:'CLOSE MENU', st:'', on:false}); return L; }
+  if (!pg){ const L = Object.keys(AMC).map(k => ({k:'pg:' + k, n:AMC[k].n, st:'OPEN', on:false})); if (opIsMe()) L.unshift({k:'pg:pow', n:'MONSTER POWERS', st:'OPEN', on:true}); if (isOwner && banned) L.unshift({k:'am:unban', n:'UNBAN ME', st:'GO', on:true}); if (isOwner) L.push({k:'pg:pick', n:'NEXT MONSTER', st:ownerPickId ? 'PICKED' : 'RANDOM', on:false}); L.push({k:'am:close', n:'CLOSE MENU', st:'', on:false}); return L; }
   if (pg === 'pow') return [back].concat(POW.filter(P => !(isHS() && 'giw'.indexOf(P.k) >= 0)).slice(0, 14).map(P => { const st = opState(P), on = st === 'ON' || st === 'ACTIVE'; return {k:P.k, n:P.n, st:st, on:on, dim:false}; }));
   if (pg === 'pick') return [back, {k:'pk:', n:'RANDOM', st:ownerPickId ? 'PICK' : 'NEXT', on:!ownerPickId}].concat(pickRows().slice(0, 13).map(r => ({k:'pk:' + r.id, n:r.n.replace('  (YOU)', ' (YOU)'), st:ownerPickId === r.id ? 'NEXT MONSTER' : 'PICK', on:ownerPickId === r.id})));
   const C = AMC[pg]; if (!C) { AM.page = ''; return amCells(); }
@@ -6212,6 +6232,7 @@ function amSend(k, tgt, x){ AM.ev.push([++AM.seq, k, tgt, Date.now(), x || null]
 function amUse(k){
   if (!amAdmin()) return; OP.dirty = true; const nm = n => n.charAt(0) + n.slice(1).toLowerCase();
   if (k === 'close'){ OP.menu = false; AM.page = ''; return; }
+  if (k === 'unban'){ if (isOwner) unbanMe(); OP.dirty = true; return; }
   if (k === 'tg'){ const ids = ['*'].concat((R ? R.peers() : []).filter(p => !p.isMe && p.presence && p.peer !== myId()).map(p => p.peer)), i = ids.indexOf(OP.tgt); OP.tgt = ids[(i + 1) % ids.length]; if (!playS('ui_conf', {vol:.5})) uiClick(); say('Target: ' + amTgtName().toLowerCase() + '.', 1.5); return; }
   const C = Object.values(AMC).map(c => c.c).flat().find(q => q[0] === k), tog = C && C[2];
   if (tog){ AM.on[k] = !AM.on[k]; const on = AM.on[k];
@@ -6317,7 +6338,7 @@ function ownerHandTick(dt){
   OP.poke -= dt; const oh = hands[1 - li] && hands[1 - li].has ? hands[1 - li].vis : null;
   if (oh && OP.poke <= 0){ opPanel.updateWorldMatrix(true, false); const lp = opPanel.worldToLocal(fxV4.copy(oh)); if (Math.abs(lp.z) < .035 && Math.abs(lp.x) < .135 && Math.abs(lp.y) < .169){ const px = (lp.x/.27 + .5)*512, py = (.5 - lp.y/.3375)*640, col = Math.floor((px - 10)/166), row = Math.floor((py - 48)/118); if (col >= 0 && col < 3 && row >= 0){ const c = cells[row*3 + col]; if (c){ OP.poke = .7; pulse(1 - li, .6, 50); opCellUse(c); OP.dirty = true; } } } }
 }
-addEventListener('keydown', e => { if (e.code !== 'KeyX' || e.repeat || !(isOwner || amAdmin() || opIsMe()) || state === 'menu' || (state === 'lobby' && (ui.s === 'name' || ui.s === 'code' || ui.s === 'famadd'))) return; opToggle(); });
+addEventListener('keydown', e => { if (e.code !== 'KeyX' || e.repeat || !(isOwner || amAdmin() || opIsMe()) || state === 'menu' || (state === 'lobby' && (ui.s === 'name' || ui.s === 'code' || ui.s === 'famadd' || ui.s === 'tbr'))) return; opToggle(); });
 /* Hide and Seek: the seeker is a monster too (yours, a mod's, or the black figure), and your powers work */
 const HS = {m:new Map(), rid:''};
 function hsClear(){ HS.m.forEach((B, a) => { scene.remove(B.c.g); [a.head, a.torso].concat(...a.arms.map(m => [m.u, m.f, m.e, m.h])).forEach(o => { o.visible = true; }); }); HS.m.clear(); lvGlow = []; BMX.evT = 0; BMX.roared = false; }
@@ -8055,7 +8076,7 @@ const fxQ1 = new THREE.Quaternion();
 /* ---------- Main loop ---------- */
 drawTerm(); drawHud(); initNet(); askMic();
 if (document.fonts) Promise.all([document.fonts.load('500 30px "IBM Plex Sans Condensed"'), document.fonts.load('400 16px "IBM Plex Mono"'), document.fonts.load('40px "Caveat"'), document.fonts.load('40px "Permanent Marker"'), document.fonts.load('24px "Special Elite"')]).then(() => { LABELS.forEach(f => f()); drawTerm(); drawHud(); boards.forEach(b => { b.last = ''; }); avs.forEach(a => { a.name = ''; }); prev.name = ''; }).catch(() => {});
-setInterval(() => { if (state === 'lobby' && (ui.s === 'name' || ui.s === 'code' || ui.s === 'famadd')) drawTerm(); }, 500);
+setInterval(() => { if (state === 'lobby' && (ui.s === 'name' || ui.s === 'code' || ui.s === 'famadd' || ui.s === 'tbr')) drawTerm(); }, 500);
 /* ---------- camera mod (PC): V cycles first person, behind you, facing you, and a slow orbit; good for recording ---------- */
 let CAMM = 0; const camX = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, .05, 400), camXT = V(), camXL = V(); let camXInit = false;
 addEventListener('resize', () => { camX.aspect = innerWidth/innerHeight; camX.updateProjectionMatrix(); });
