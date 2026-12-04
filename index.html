@@ -2514,7 +2514,7 @@ function useAt(e){
   if (state === 'arena'){ pn.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); prc.setFromCamera(pn, camera); const hit = prc.intersectObjects(ibtns.map(b => b.m))[0]; if (hit && hit.distance < 6){ const b = ibtns.find(q => q.m === hit.object); if (b) dpPress(b.id); } if (cut.on && performance.now() - cut.t0 > 2500) endCut(); return; }
   if (dead){ pn.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); prc.setFromCamera(pn, camera); if (prc.intersectObjects([retBtn, retSign, retRing]).length) leaveSpectate(); return; }
   if (state === 'level'){ pn.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); prc.setFromCamera(pn, camera); epClick(prc); return; }
-  if (state !== 'lobby') return; pn.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); prc.setFromCamera(pn, camera); if (cosClick()) return;
+  if (state !== 'lobby') return; pn.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); prc.setFromCamera(pn, camera); lastTapAt = performance.now(); if (courtClick()) return; if (cosClick()) return;
   const h = prc.intersectObject(term)[0]; if (h) termHit(h.uv.x*768, (1-h.uv.y)*512);
   const bh = voteWall.visible ? prc.intersectObjects(boards.map(b => b.m))[0] : null; if (bh){ const i = boards.findIndex(b => b.m === bh.object); if (cyVote() && i !== cyMap(cyNow() - 1)){ myVote = i; beep(600, .1, 'sine', .1); pub({cv:[cyNow(), i]}); } else deny('You played that map last. Pick another.'); }
   if (modeRoom){ const Q = MR[modeRoom], th = prc.intersectObjects(Q.tiles.map(b => b.m))[0]; if (th){ myRVote = Q.tiles.findIndex(b => b.m === th.object); pub({rv:[Q.z, myRVote]}); beep(600, .1, 'sine', .1); } const rh = prc.intersectObjects(Q.rows.map(b => b.m))[0]; if (rh) mrCycle(modeRoom, mrRows(modeRoom)[Q.rows.findIndex(b => b.m === rh.object)][0]); }
@@ -6656,11 +6656,11 @@ const hallMat = {wall:new THREE.MeshStandardMaterial({color:0x2a2b2d, roughness:
   add(new THREE.PlaneGeometry(HW, L), hallMat.floor, HX, .004, cz).rotation.x = -Math.PI/2;
   add(new THREE.PlaneGeometry(HW, L), hallMat.ceil, HX, H, cz).rotation.x = Math.PI/2;
   [-1, 1].forEach(s => { add(new THREE.BoxGeometry(.4, H, L), hallMat.wall, HX + s*(HW/2 + .2), H/2, cz); add(new THREE.BoxGeometry(.06, .1, L), CM.gold, HX + s*(HW/2 - .02), .05, cz); add(new THREE.BoxGeometry(.06, .06, L), CM.gold, HX + s*(HW/2 - .02), 3.2, cz); });
-  add(new THREE.BoxGeometry(HW + .8, H, .4), hallMat.wall, HX, H/2, HZ1 + .2);
+  { const bx0 = HX - HW/2 - .4, bx1 = HX + HW/2 + .4, dl = 12 - 1.3, dr = 12 + 1.3; add(new THREE.BoxGeometry(dl - bx0, H, .4), hallMat.wall, (bx0 + dl)/2, H/2, HZ1 + .2); add(new THREE.BoxGeometry(bx1 - dr, H, .4), hallMat.wall, (dr + bx1)/2, H/2, HZ1 + .2); add(new THREE.BoxGeometry(dr - dl, H - 3.4, .4), hallMat.wall, 12, (H + 3.4)/2, HZ1 + .2); }
   /* soft gold light strips down the ceiling */
   for (let z = HZ0 + 2; z < HZ1; z += 4){ const l = add(new THREE.BoxGeometry(1.6, .04, .3), CM.halo, HX, H - .03, z); l.material = CM.halo; }
   const lb = lobbyBoxes; [-1, 1].forEach(s => lb.push({min:V(HX + s*(HW/2 + .2) - .2, 0, HZ0 - .2), max:V(HX + s*(HW/2 + .2) + .2, H, HZ1)}));
-  lb.push({min:V(HX - HW/2 - .4, 0, HZ1), max:V(HX + HW/2 + .4, H, HZ1 + .4)}); lb.push({min:V(HX - HW/2, H, HZ0), max:V(HX + HW/2, H + 2, HZ1)});
+  lb.push({min:V(HX - HW/2, H, HZ0), max:V(HX + HW/2, H + 2, HZ1)});
   [[HZ1 - 3, 1.5, 0xffe2a8], [HZ0 + 9, 1.1, 0xfff0d8], [(HZ0 + HZ1)/2 + 2, 1.2, 0xfff0d8]].forEach(q => { const p = new THREE.PointLight(q[2], q[1], 26, 1.6); p.position.set(HX, 5.2, q[0]); cosG.add(p); });
   /* the lobby's front wall only reaches x 12.2; close the rest of the shop's front */
   const fx0 = 12.2, fx1 = HX + HW/2 + .4; add(new THREE.BoxGeometry(fx1 - fx0, H, .4), hallMat.wall, (fx0 + fx1)/2, H/2, HZ0); lb.push({min:V(fx0, 0, HZ0 - .2), max:V(fx1, H, HZ0 + .2)});
@@ -6670,6 +6670,114 @@ const hallMat = {wall:new THREE.MeshStandardMaterial({color:0x2a2b2d, roughness:
   for (let z = HZ0 + 4; z < HZ1 - 4; z += 6.8) [-1, 1].forEach(s => { const x = HX + s*(HW/2 - .5); add(new THREE.CylinderGeometry(.28, .32, H, 16), hallMat.wall, x, H/2, z); add(new THREE.CylinderGeometry(.34, .34, .12, 16), CM.gold, x, .06, z); add(new THREE.CylinderGeometry(.34, .34, .12, 16), CM.gold, x, H - .06, z); lb.push({min:V(x - .32, 0, z - .32), max:V(x + .32, H, z + .32)}); });
   for (let z = HZ0 + 2; z < HZ1; z += 4) [-4.6, 4.6].forEach(o => { const l = add(new THREE.BoxGeometry(1.6, .04, .3), CM.halo, HX + o, H - .03, z); });
 })();
+/* ======================= CALEB'S COURT: through the doorway left of the statue. Every surface is white with "caleb." on it ======================= */
+const CRT = {x0:-6, x1:30, z0:HZ1 + .4, z1:HZ1 + 20.4, H:7, door:{x:12, w:2.6, h:3.4}, g:new THREE.Group(), score:0, ball:null};
+CRT.cz = (CRT.z0 + CRT.z1)/2; CRT.hoops = [{x:CRT.x0 + .9, s:1}, {x:CRT.x1 - .9, s:-1}];
+lobbyG.add(CRT.g);
+function calebTex(w, h, rx, ry, big){ const c = cv(w, h), g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#111111'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (big){ g.font = '700 ' + Math.round(h*.62) + 'px ' + FS; g.fillText('caleb.', w/2, h/2); }
+  else { const fs = Math.round(h/9); g.font = '600 ' + fs + 'px ' + FS; for (let row = 0; row < 4; row++) for (let col = -1; col < 3; col++) g.fillText('caleb.', (col + (row%2)*.5)*w/2 + w/4, (row + .5)*h/4); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); t.anisotropy = 4; return t; }
+const CALEB_IMG = calebTex(512, 512, 1, 1);
+const calebMat = (rx, ry) => { const t = CALEB_IMG.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return new THREE.MeshBasicMaterial({map:t, fog:false}); };
+(function(){
+  const C = CRT, g = C.g, W = C.x1 - C.x0, D = C.z1 - C.z0, cx = (C.x0 + C.x1)/2, add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+  /* floor, ceiling, walls */
+  add(new THREE.PlaneGeometry(W, D), calebMat(W/4, D/4), cx, .006, C.cz).rotation.x = -Math.PI/2;
+  add(new THREE.PlaneGeometry(W, D), calebMat(W/5, D/5), cx, C.H, C.cz).rotation.x = Math.PI/2;
+  add(new THREE.PlaneGeometry(W, C.H), calebMat(W/4, C.H/4), cx, C.H/2, C.z1).rotation.y = Math.PI;
+  [-1, 1].forEach(s => { add(new THREE.PlaneGeometry(D, C.H), calebMat(D/4, C.H/4), s < 0 ? C.x0 : C.x1, C.H/2, C.cz).rotation.y = s < 0 ? Math.PI/2 : -Math.PI/2; });
+  /* front wall (the side you come in from), with the doorway */
+  const dl = C.door.x - C.door.w/2, dr = C.door.x + C.door.w/2;
+  [[C.x0, dl], [dr, C.x1]].forEach(q => { const w = q[1] - q[0]; add(new THREE.PlaneGeometry(w, C.H), calebMat(w/4, C.H/4), (q[0] + q[1])/2, C.H/2, C.z0 + .02); });
+  add(new THREE.PlaneGeometry(C.door.w, C.H - C.door.h), calebMat(C.door.w/4, (C.H - C.door.h)/4), C.door.x, (C.H + C.door.h)/2, C.z0 + .02);
+  /* walls you bump into */
+  const lb = lobbyBoxes; lb.push({min:V(C.x0 - .4, 0, C.z0), max:V(C.x0, C.H, C.z1)}, {min:V(C.x1, 0, C.z0), max:V(C.x1 + .4, C.H, C.z1)}, {min:V(C.x0, 0, C.z1), max:V(C.x1, C.H, C.z1 + .4)});
+  lb.push({min:V(C.x0 - .4, 0, C.z0 - .4), max:V(dl, C.H, C.z0 + .02)}, {min:V(dr, 0, C.z0 - .4), max:V(C.x1 + .4, C.H, C.z0 + .02)}, {min:V(dl, C.door.h, C.z0 - .4), max:V(dr, C.H, C.z0 + .02)});
+  /* court lines: strips of caleb. */
+  const line = (w, d, x, z, rot) => { const t = calebTex(512, 64, Math.max(1, Math.round(w/1.2)), 1, true), m = add(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({map:t, fog:false}), x, .012, z); m.rotation.x = -Math.PI/2; if (rot) m.rotation.z = rot; return m; };
+  line(W - 1, .18, cx, C.z0 + .6); line(W - 1, .18, cx, C.z1 - .6); line(D - 1.2, .18, C.x0 + .5, C.cz, Math.PI/2); line(D - 1.2, .18, C.x1 - .5, C.cz, Math.PI/2); line(D - 1.2, .18, cx, C.cz, Math.PI/2);
+  const ring = add(new THREE.RingGeometry(1.7, 1.88, 48), new THREE.MeshBasicMaterial({map:calebTex(512, 64, 8, 1, true), fog:false, side:THREE.DoubleSide}), cx, .013, C.cz); ring.rotation.x = -Math.PI/2;
+  const cc = add(new THREE.CircleGeometry(1.2, 40), new THREE.MeshBasicMaterial({map:calebTex(512, 256, 1, 1, true), fog:false}), cx, .014, C.cz); cc.rotation.x = -Math.PI/2;
+  /* hoops: pole, backboard, rim, net, all caleb. */
+  C.hoops.forEach(h => { const bx = h.x, pz = C.cz;
+    add(new THREE.CylinderGeometry(.09, .11, 3.95, 12), calebMat(1, 3), bx - h.s*.55, 1.975, pz);
+    const arm = add(new THREE.BoxGeometry(.6, .12, .12), calebMat(1, .3), bx - h.s*.27, 3.6, pz);
+    const bb = add(new THREE.BoxGeometry(.06, 1.05, 1.8), calebMat(1, 1), bx, 3.42, pz); h.board = {x:bx + h.s*.03, y0:2.9, y1:3.95, z0:pz - .9, z1:pz + .9};
+    const big = add(new THREE.PlaneGeometry(1.6, .5), new THREE.MeshBasicMaterial({map:calebTex(512, 160, 1, 1, true), fog:false}), bx + h.s*.035, 3.55, pz); big.rotation.y = h.s > 0 ? Math.PI/2 : -Math.PI/2;
+    h.rim = V(bx + h.s*(.15 + .23), 3.05, pz);
+    const rim = add(new THREE.TorusGeometry(.23, .012, 8, 32), calebMat(4, 1), h.rim.x, h.rim.y, h.rim.z); rim.rotation.x = Math.PI/2;
+    const net = add(new THREE.CylinderGeometry(.23, .15, .4, 16, 1, true), new THREE.MeshBasicMaterial({map:calebTex(512, 128, 3, 1, true), fog:false, side:THREE.DoubleSide, transparent:true, opacity:.92}), h.rim.x, 2.85, h.rim.z);
+    lobbyBoxes.push({min:V(bx - h.s*.55 - .14, 0, pz - .14), max:V(bx - h.s*.55 + .14, 3.9, pz + .14)}); });
+  /* benches along the back wall and a scoreboard above them */
+  [-8, 8].forEach(o => { add(new THREE.BoxGeometry(5, .45, .5), calebMat(2, .3), cx + o, .225, C.z1 - .6); lobbyBoxes.push({min:V(cx + o - 2.5, 0, C.z1 - .85), max:V(cx + o + 2.5, .45, C.z1 - .35)}); });
+  C.sbC = cv(1024, 320); C.sbT = new THREE.CanvasTexture(C.sbC); const sb = add(new THREE.PlaneGeometry(4.2, 1.3), new THREE.MeshBasicMaterial({map:C.sbT, fog:false}), cx, 4.9, C.z1 - .03); sb.rotation.y = Math.PI;
+  /* the doorway from the statue hall: a white caleb. frame */
+  const fm = calebMat(.6, 2); [-1, 1].forEach(s => add(new THREE.BoxGeometry(.3, C.door.h + .3, .7), fm, C.door.x + s*(C.door.w/2 + .15), (C.door.h + .3)/2, HZ1 + .2));
+  add(new THREE.BoxGeometry(C.door.w + .6, .3, .7), calebMat(2, .3), C.door.x, C.door.h + .15, HZ1 + .2);
+  /* the title over the doorway */
+  { const tc = cv(2048, 400), tg2 = tc.getContext('2d'); tg2.fillStyle = '#ffffff'; tg2.fillRect(0, 0, 2048, 400); tg2.strokeStyle = '#111'; tg2.lineWidth = 14; tg2.strokeRect(7, 7, 2034, 386); tg2.fillStyle = '#111'; tg2.textAlign = 'center'; tg2.textBaseline = 'middle';
+    tg2.font = '700 92px ' + FS; tg2.fillText('calebs stupid little basketball court lololololol', 1024, 130);
+    tg2.font = '500 62px ' + FS; tg2.fillText("(i got forced to make it cause he wouldn't stop nagging me about it. :|", 1024, 285);
+    const sign = add(new THREE.PlaneGeometry(6.4, 1.25), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(tc), fog:false}), C.door.x, C.door.h + .95, HZ1 - .01); sign.rotation.y = Math.PI; }
+  /* thin black outlines so the white hoops, benches and ball stand out from the white room */
+  const OUT = new THREE.MeshBasicMaterial({color:0x111111, side:THREE.BackSide, fog:false}); C.out = OUT;
+  g.children.slice().forEach(o => { if (!o.isMesh || o.geometry.type === 'PlaneGeometry' || o.geometry.type === 'RingGeometry' || o.geometry.type === 'CircleGeometry') return; const e = new THREE.Mesh(o.geometry, OUT); e.position.copy(o.position); e.rotation.copy(o.rotation); e.scale.copy(o.scale).multiplyScalar(o.geometry.type === 'TorusGeometry' ? 1.25 : 1.06); g.add(e); });
+  /* the ball */
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(.12, 24, 16), new THREE.MeshBasicMaterial({map:calebTex(256, 128, 1, 1, true), fog:false})); g.add(ball); const bo = new THREE.Mesh(ball.geometry, OUT); bo.scale.setScalar(1.1); ball.add(bo);
+  C.ball = {m:ball, p:V(cx, .5, C.cz), v:V(), held:-1, stamp:0, last:0, by:'', pubT:0, py:.5, rest:false};
+  courtScore(0);
+})();
+function courtScore(n){ const C = CRT, g = C.sbC.getContext('2d'); C.score = n; g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1024, 320); g.strokeStyle = '#111'; g.lineWidth = 12; g.strokeRect(10, 10, 1004, 300); g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 120px ' + FS; g.fillText('caleb.', 512, 110); g.font = '700 110px ' + FM; g.fillText('caleb. ' + n, 512, 235); C.sbT.needsUpdate = true; }
+const inCourt = (x, z) => x > CRT.x0 - .2 && x < CRT.x1 + .2 && z > CRT.z0 - .1 && z < CRT.z1 + .2;
+/* ball physics: gravity, bounces off the floor, walls, ceiling, backboards and rims; it never leaves the court */
+const _cbh = V(), _cbq = new THREE.Quaternion();
+function ballStep(B, dt){ const C = CRT, r = .12, p = B.p, v = B.v; v.y -= 9.8*dt; p.addScaledVector(v, dt);
+  if (p.y < r){ p.y = r; if (v.y < -.6) { v.y = -v.y*.78; if (performance.now() - (B.bT || 0) > 90){ B.bT = performance.now(); try { beep(140, .05, 'sine', Math.min(.12, Math.abs(v.y)*.02)); } catch(e){} } } else v.y = 0; v.x *= Math.pow(.55, dt); v.z *= Math.pow(.55, dt); }
+  if (p.y > C.H - r){ p.y = C.H - r; v.y = -Math.abs(v.y)*.6; }
+  if (p.x < C.x0 + r){ p.x = C.x0 + r; v.x = Math.abs(v.x)*.7; } if (p.x > C.x1 - r){ p.x = C.x1 - r; v.x = -Math.abs(v.x)*.7; }
+  if (p.z < C.z0 + r){ p.z = C.z0 + r; v.z = Math.abs(v.z)*.7; } if (p.z > C.z1 - r){ p.z = C.z1 - r; v.z = -Math.abs(v.z)*.7; }
+  for (const h of C.hoops){ const b = h.board;
+    if (p.y > b.y0 - r && p.y < b.y1 + r && p.z > b.z0 - r && p.z < b.z1 + r){ const d = (p.x - b.x)*h.s; if (d < r && d > -.2){ p.x = b.x + h.s*r; v.x = h.s*Math.abs(v.x)*.65; } }
+    const dx = p.x - h.rim.x, dz = p.z - h.rim.z, hl = Math.hypot(dx, dz) || 1e-4, nx = h.rim.x + dx/hl*.23, nz = h.rim.z + dz/hl*.23, ex = p.x - nx, ey = p.y - h.rim.y, ez = p.z - nz, el = Math.hypot(ex, ey, ez);
+    if (hl > .02 && el < r + .012 && el > 1e-4){ const nX = ex/el, nY = ey/el, nZ = ez/el, push = r + .012 - el; p.x += nX*push; p.y += nY*push; p.z += nZ*push; const vn = v.x*nX + v.y*nY + v.z*nZ; if (vn < 0){ v.x -= 1.6*vn*nX; v.y -= 1.6*vn*nY; v.z -= 1.6*vn*nZ; } }
+    if (B.py > h.rim.y && p.y <= h.rim.y && hl < .2 && v.y < 0 && performance.now() - (B.scT || 0) > 1200){ B.scT = performance.now(); courtScore(C.score + 1); if (!playS('coin', {vol:1.4})) beep(1320, .1, 'sine', .1); beep(880, .12, 'sine', .14); setTimeout(() => beep(1180, .16, 'sine', .14), 120); } }
+  B.py = p.y; }
+function ballPub(B, held){ B.stamp = Date.now(); B.by = myId(); pub({bb:[+B.p.x.toFixed(3), +B.p.y.toFixed(3), +B.p.z.toFixed(3), +B.v.x.toFixed(2), +B.v.y.toFixed(2), +B.v.z.toFixed(2), B.stamp, held ? 1 : 0]}); }
+function ballGrab(i){ const B = CRT.ball; B.held = i; B.rest = false; beep(300, .05, 'sine', .08); ballPub(B, true); }
+function ballThrow(vx, vy, vz){ const B = CRT.ball; B.held = -1; B.v.set(vx, vy, vz); B.rest = false; ballPub(B, false); }
+const CBHIST = [[], []];
+function courtTick(dt, t, hw){ const C = CRT, B = C.ball, lx = hw.x - lobbyG.position.x, lz = hw.z - lobbyG.position.z, near = lz > HZ1 - 25;
+  C.g.visible = state === 'lobby' && near; if (!C.g.visible) { if (B.held >= 0) B.held = -1; return; }
+  const me = inCourt(lx, lz), vr = renderer.xr.isPresenting;
+  /* someone else moved the ball: take their newest state */
+  let rem = null; for (const p of zonePeers()){ if (p.isMe) continue; const q = p.presence.bb; if (Array.isArray(q) && q.length === 8 && q[6] > B.stamp && (!rem || q[6] > rem[6])) rem = q; }
+  if (rem){ B.stamp = rem[6]; B.p.set(rem[0], rem[1], rem[2]); B.v.set(rem[3], rem[4], rem[5]); B.remoteHeld = rem[7] === 1; B.rest = false; if (B.held >= 0 && rem[7] === 1) B.held = -1; }
+  /* holding it */
+  if (B.held >= 0 && !me){ B.held = -1; B.p.set((C.x0 + C.x1)/2, .5, C.cz); B.v.set(0, 0, 0); ballPub(B, false); say('The ball stays in the court.', 2); }
+  if (B.held === 2){ camera.getWorldQuaternion(_cbq); _cbh.set(0, -.15, -.55).applyQuaternion(_cbq).add(hw); B.p.set(_cbh.x - lobbyG.position.x, _cbh.y, _cbh.z - lobbyG.position.z); B.v.set(0, 0, 0); }
+  else if (B.held >= 0){ const h = hands[B.held]; if (!h.has){ B.held = -1; } else { B.p.set(h.vis.x - lobbyG.position.x, h.vis.y, h.vis.z - lobbyG.position.z); const H = CBHIST[B.held]; H.push([performance.now(), h.vis.x, h.vis.y, h.vis.z]); while (H.length > 6) H.shift();
+      const gp = gps[B.held], down = !!(gp && gp.buttons && ((gp.buttons[1] && gp.buttons[1].pressed) || (gp.buttons[0] && gp.buttons[0].pressed)));
+      if (!down){ const a = H[0], b = H[H.length - 1], s = Math.max(.016, (b[0] - a[0])/1000); ballThrow((b[1] - a[1])/s*1.25, (b[2] - a[2])/s*1.25, (b[3] - a[3])/s*1.25); } } }
+  else if (B.remoteHeld){ /* shown where the holder last said */ }
+  else if (!B.rest){ const n = 3; for (let k = 0; k < n; k++) ballStep(B, Math.min(dt, .05)/n); if (B.p.y <= .121 && B.v.lengthSq() < .004){ B.v.set(0, 0, 0); B.rest = true; } }
+  /* grabbing: VR grip or trigger with a hand on the ball */
+  if (vr && B.held < 0 && me){ for (let i = 0; i < 2; i++){ const h = hands[i]; if (!h.has) continue; const gp = gps[i], down = !!(gp && gp.buttons && ((gp.buttons[1] && gp.buttons[1].pressed) || (gp.buttons[0] && gp.buttons[0].pressed)));
+      const d = Math.hypot(h.vis.x - lobbyG.position.x - B.p.x, h.vis.y - B.p.y, h.vis.z - lobbyG.position.z - B.p.z);
+      const was = B.dn[i], lp = B.lh[i], hv = lp ? V((h.vis.x - lp.x)/Math.max(dt, .008), (h.vis.y - lp.y)/Math.max(dt, .008), (h.vis.z - lp.z)/Math.max(dt, .008)) : V(); B.dn[i] = down; B.lh[i] = h.vis.clone();
+      if (down && !was && d < .3){ CBHIST[i].length = 0; ballGrab(i); break; }
+      /* a hand that hits the ball without grabbing slaps it (dribbling) */
+      if (!down && d < .17 && hv.length() > .8 && performance.now() - (B.slap || 0) > 150){ B.slap = performance.now(); B.v.copy(hv).multiplyScalar(1.1); B.rest = false; ballPub(B, false); } } }
+  /* walking into the ball kicks it a little */
+  if (B.held < 0 && !B.remoteHeld && me && B.p.y < .6){ const dx = B.p.x - lx, dz = B.p.z - lz, d = Math.hypot(dx, dz); if (d < .38 && d > 1e-3){ B.v.x += dx/d*2.2; B.v.z += dz/d*2.2; B.v.y += .6; B.rest = false; if (performance.now() - (B.kT || 0) > 300){ B.kT = performance.now(); ballPub(B, false); } } }
+  if ((B.held >= 0) && performance.now() - B.pubT > 100){ B.pubT = performance.now(); ballPub(B, true); }
+  B.m.position.copy(B.p); B.m.rotation.x += B.v.z*dt*8; B.m.rotation.z -= B.v.x*dt*8; }
+CRT.ball.dn = [false, false]; CRT.ball.lh = [null, null];
+/* PC and phone: click the ball to pick it up, click again to shoot */
+function courtClick(){ const B = CRT.ball; if (!CRT.g.visible || renderer.xr.isPresenting) return false; const hw = headW(); if (!inCourt(hw.x - lobbyG.position.x, hw.z - lobbyG.position.z)) return false;
+  if (B.held === 2){ camera.getWorldQuaternion(_cbq); const f = V(0, 0, -1).applyQuaternion(_cbq); ballThrow(f.x*8.2, f.y*8.2 + 3.2, f.z*8.2); beep(420, .06, 'sine', .08); return true; }
+  const wp = V(B.p.x + lobbyG.position.x, B.p.y, B.p.z + lobbyG.position.z); if (wp.distanceTo(hw) > 3.2) return false; const s = new THREE.Sphere(wp, .4); if (!prc.ray.intersectsSphere(s)) return false; ballGrab(2); return true; }
+
 /* displays: a small bust wearing the item, a sign and a button */
 const disp = [], BUST = new THREE.MeshStandardMaterial({color:0x8c8f93, roughness:.55}); BUST.userData.keep = true;
 COS.filter(c => !c.only).forEach((c, k) => {
@@ -7394,6 +7502,9 @@ function bdSave(){ try { localStorage.setItem('s09Bd', JSON.stringify(myBd)); } 
 function redStick(g){ g.traverse(o => { if (o.material){ o.material = o.material.clone(); o.material.color = new THREE.Color(0xc01818); o.material.emissive = new THREE.Color(0x500000); } }); return g; }
 const heldStick = makeStick(); heldStick.visible = false; scene.add(heldStick);
 const heldBan = redStick(makeStick()); heldBan.visible = false; scene.add(heldBan); const BANSTICK_MS = 864e5; const _st = V(), _sq = new THREE.Quaternion();
+/* the sticks only hit while you pull the trigger (VR) or click / tap (PC and phone) */
+let msDown = false, lastTapAt = 0; addEventListener('mousedown', e => { if (e.button === 0) msDown = true; }); addEventListener('mouseup', e => { if (e.button === 0) msDown = false; });
+const stickTrig = () => { if (renderer.xr.isPresenting){ const gp = gps[1 - HL()]; return !!(gp && gp.buttons && gp.buttons[0] && gp.buttons[0].pressed); } return msDown || performance.now() - lastTapAt < 400; };
 function modTick(dt, t, hw){
   if (state !== 'lobby') { heldStick.visible = false; heldBan.visible = false; }
   if (state === 'lobby' && !modeRoom && near3(modDoorPos, .9) && performance.now() > portalLock){ portalLock = performance.now() + 2500;
@@ -7414,16 +7525,16 @@ function modTick(dt, t, hw){
     modTvTick();
     MODR.items.forEach(it => { const on = it.isOn(), key = it.label + on; if (it.k !== key){ it.k = key; const g = it.g2; g.clearRect(0, 0, 512, 160); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f0c040'; g.font = '600 40px ' + FS; g.fillText(it.label, 256, 50); g.fillStyle = on ? '#3cff6a' : '#9aa1a5'; g.font = '700 46px ' + FM; g.fillText(on ? 'ON  (TOUCH TO TAKE OFF)' : 'OFF  (TOUCH TO WEAR)', 256, 118); it.t.needsUpdate = true; }
       if (it.model) it.model.rotation.y = t*.6; it.btn.getWorldPosition(it.wp); const hit = near3(it.wp, .45); if (hit && !it.pr){ it.on(); it.k = ''; } it.pr = hit; });
-    MODR.stick.visible = !crashStick; MODR.stick.getWorldPosition(_st); const sh = near3(_st, .5); if (sh && !MODR.spr){ crashStick = !crashStick; if (crashStick) banStick = false; setTimeout(() => pub(), 0); beep(crashStick ? 300 : 600, .2, 'sawtooth', .1); say(crashStick ? 'You have the crash stick. Touch a player with it to crash their game.' : 'Crash stick returned.', 4); } MODR.spr = sh;
-    if (MODR.bstick){ MODR.bstick.visible = !banStick; MODR.bstick.getWorldPosition(_st); const bh = near3(_st, .5); if (bh && !MODR.bpr){ if (myRank() >= 2){ banStick = !banStick; if (banStick) crashStick = false; beep(banStick ? 200 : 600, .25, 'sawtooth', .12); say(banStick ? 'You have the ban stick. Touch a player with it to ban them for a day.' : 'Ban stick returned.', 4); setTimeout(() => pub(), 0); } else { playS('ui_deny', {vol:1.4}); say('The ban stick is for head mods and head devs.', 3); } } MODR.bpr = bh; }
+    MODR.stick.visible = !crashStick; MODR.stick.getWorldPosition(_st); const sh = near3(_st, .5); if (sh && !MODR.spr){ crashStick = !crashStick; if (crashStick) banStick = false; setTimeout(() => pub(), 0); beep(crashStick ? 300 : 600, .2, 'sawtooth', .1); say(crashStick ? 'You have the crash stick. Touch a player with it and pull the trigger (or click) to crash their game.' : 'Crash stick returned.', 4); } MODR.spr = sh;
+    if (MODR.bstick){ MODR.bstick.visible = !banStick; MODR.bstick.getWorldPosition(_st); const bh = near3(_st, .5); if (bh && !MODR.bpr){ if (myRank() >= 2){ banStick = !banStick; if (banStick) crashStick = false; beep(banStick ? 200 : 600, .25, 'sawtooth', .12); say(banStick ? 'You have the ban stick. Touch a player with it and pull the trigger (or click) to ban them for a day.' : 'Ban stick returned.', 4); setTimeout(() => pub(), 0); } else { playS('ui_deny', {vol:1.4}); say('The ban stick is for head mods and head devs.', 3); } } MODR.bpr = bh; }
     if (near3(MODR.back.pos, 1.1) && performance.now() > portalLock){ portalLock = performance.now() + 2000; leaveModeRoom(); } }
   /* holding the stick: in VR it is in your right hand; on PC it sticks out in front of you */
   if (banStick && myRank() < 2) banStick = false;
   heldBan.visible = banStick && state === 'lobby';
   if (heldBan.visible){ const Rb = hands[1 - HL()]; if (Rb.has){ heldBan.position.copy(Rb.vis); const grip = renderer.xr.getControllerGrip(1 - HL()); _sq.copy(rig.quaternion).multiply(grip.quaternion); heldBan.quaternion.copy(_sq); heldBan.rotateX(-Math.PI/2); }
     else { camera.getWorldQuaternion(_sq); heldBan.position.copy(hw).add(V(.3, -.3, -.5).applyQuaternion(_sq)); heldBan.quaternion.copy(_sq); heldBan.rotateX(-1.1); }
-    heldBan.userData.tip.getWorldPosition(_st); const mr = myRank();
-    zonePeers().forEach(p => { const q = p.presence; if (!Array.isArray(q.p) || p.isMe || p.peer === myId() || q.o === 1 || rankPr(q) >= mr) return; const pts = [q.p, q.a, q.b].filter(Boolean);
+    heldBan.userData.tip.getWorldPosition(_st); const mr = myRank(), trig = stickTrig();
+    zonePeers().forEach(p => { const q = p.presence; if (!Array.isArray(q.p) || p.isMe || p.peer === myId() || q.o === 1 || rankPr(q) >= mr || !trig) return; const pts = [q.p, q.a, q.b].filter(Boolean);
       if (pts.some(h => Math.hypot(h[0] - _st.x, h[1] - _st.y, h[2] - _st.z) < .45) || Math.hypot(q.p[0] - _st.x, q.p[2] - _st.z) < .35 && _st.y < q.p[1] + .3){ const last = MODR.banAt && MODR.banAt[p.peer]; if (last && performance.now() - last < 8000) return; (MODR.banAt || (MODR.banAt = {}))[p.peer] = performance.now();
         const why = 'hit with the ban stick by ' + myName; modLog.push([p.peer, 'b', Date.now(), Date.now() + BANSTICK_MS, why]); while (modLog.length > 24) modLog.shift(); pub({m:modLog.slice()});
         if (isOwner && typeof q.id === 'string') repApi('/r/admin', {key:repKey(), op:'ban', pid:q.id, name:String(q.n || ''), ms:BANSTICK_MS, why:why}).catch(() => {});
@@ -7431,7 +7542,7 @@ function modTick(dt, t, hw){
   heldStick.visible = crashStick && state === 'lobby' && (isOwner || amMod()); if (!heldStick.visible) return;
   const Rh = hands[1 - HL()]; if (Rh.has){ heldStick.position.copy(Rh.vis); const grip = renderer.xr.getControllerGrip(1 - HL()); _sq.copy(rig.quaternion).multiply(grip.quaternion); heldStick.quaternion.copy(_sq); heldStick.rotateX(-Math.PI/2); }
   else { camera.getWorldQuaternion(_sq); heldStick.position.copy(hw).add(V(.3, -.3, -.5).applyQuaternion(_sq)); heldStick.quaternion.copy(_sq); heldStick.rotateX(-1.1); }
-  heldStick.userData.tip.getWorldPosition(_st);
+  heldStick.userData.tip.getWorldPosition(_st); if (!stickTrig()) return;
   zonePeers().forEach(p => { const q = p.presence; if (!Array.isArray(q.p) || p.isMe || p.peer === myId() || q.o === 1 || isModPr(q) || isTrustedPr(q)) return; const pts = [q.p, q.a, q.b].filter(Boolean); if (pts.some(h => Math.hypot(h[0] - _st.x, h[1] - _st.y, h[2] - _st.z) < .45) || Math.hypot(q.p[0] - _st.x, q.p[2] - _st.z) < .35 && _st.y < q.p[1] + .3){ const last = MODR.hitAt && MODR.hitAt[p.peer]; if (last && performance.now() - last < 5000) return; (MODR.hitAt || (MODR.hitAt = {}))[p.peer] = performance.now(); modLog.push([p.peer, 'x', Date.now()]); while (modLog.length > 24) modLog.shift(); pub({m:modLog.slice()}); playS('crack', {vol:1.6}); beep(120, .4, 'sawtooth', .15); say('Crashed ' + String(q.n || 'a player') + '.', 2); } });
 }
 /* the crash: the game stops, the headset leaves VR, a crash screen covers everything, and the tab tries to close */
@@ -7448,7 +7559,7 @@ const GL = {t:0, on:false, mon:null};
 function outOfMap(hw){ if (hw.y < -2.5) return true;
   if (state === 'level' && !GL.on) return hw.x < X0 - 1.5 || hw.x > X0 + NX*C + 1.5 || hw.z < Z0 - 1.5 || hw.z > Z0 + NZ*C + 1.5 || hw.y > CH + 2.5;
   if (state === 'arena'){ const inHall = Math.abs(hw.x) < 27 && Math.abs(hw.z) < 27, inWR = Math.abs(hw.x - WR.x) < 10 && Math.abs(hw.z - WR.z) < 10, inTV = Math.abs(hw.x - TVR.x) < 11 && Math.abs(hw.z - TVR.z) < 9; return !(inHall || inWR || inTV) || hw.y > AH + 2; }
-  if (state === 'lobby') return hw.y > LH + 3 || hw.x < -96 || hw.x > 96 || hw.z < -92 || hw.z > 60;
+  if (state === 'lobby') return hw.y > LH + 3 || hw.x < -96 || hw.x > 96 || hw.z < -92 || (hw.z > 60 && !inCourt(hw.x - lobbyG.position.x, hw.z - lobbyG.position.z));
   return false; }
 function glitchTick(dt, t, hw){
   if (GL.on) return glitchChase(dt, t, hw);
@@ -8225,7 +8336,7 @@ function s09Frame(){
     pubT += dt; if (pubT > (state === 'arena' && R && R.peers().length > 16 ? .1 : .066)){ pubT = 0; pub(); }
     const seenIds = new Set();
     zonePeers().forEach(p => { if (p.presence.d) return; seenIds.add(p.peer); let a = avs.get(p.peer); if (!a){ a = makeAvatar(); avs.set(p.peer, a); } a.vid = p.peer; a.g.visible = true; const base = state === 'arena' ? dpTag(p) : p.presence, ip = R && R.pose ? R.pose(p.peer) : null; a.ip = !!(ip && ip.p); setAv(a, a.ip ? Object.assign({}, base, ip) : base, reveal); propRender(p, a); });
-    avs.forEach((a, k) => { if (!seenIds.has(k)){ scene.remove(a.g); avs.delete(k); } }); cmTick(dt, t); propTick(dt); propCleanup(seenIds); gibTick(dt); sinewTick(dt); grFrame(dt, t, hw); dzStaticTick(); kfxTick(dt); kindAbilityTick(dt); modTick(dt, t, hw); glitchTick(dt, t, hw);
+    avs.forEach((a, k) => { if (!seenIds.has(k)){ scene.remove(a.g); avs.delete(k); } }); cmTick(dt, t); propTick(dt); propCleanup(seenIds); gibTick(dt); sinewTick(dt); grFrame(dt, t, hw); dzStaticTick(); kfxTick(dt); kindAbilityTick(dt); modTick(dt, t, hw); courtTick(dt, t, hw); glitchTick(dt, t, hw);
     const showSelf = renderer.xr.isPresenting && !dead && (hands[0].has || hands[1].has);
     selfAv.g.visible = showSelf && !(mkRole() && !(isBM() && bmEl() < bmT().tf1 + bmT().rd)) && !clMon;
     if (showSelf){ const hh = headW(), yy = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ').y + rig.rotation.y; vrHandPose(); setAv(selfAv, {c:myColor, n:'', o:0, cs:myCosArr(), hq:myHq, hf:myHf, hd:myHd(), p:[hh.x, hh.y, hh.z], a:(hands[HL()].has ? hands[HL()].vis : hh).toArray(), b:(hands[1 - HL()].has ? hands[1 - HL()].vis : hh).toArray(), r:yy}, false); selfAv.head.visible = false; selfAv.tag.s.visible = false; selfAv.own.visible = false; hands.forEach(h => { h.mesh.visible = false; }); }
