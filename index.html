@@ -3954,14 +3954,49 @@ const readables = [];
   const pad = new THREE.Mesh(new THREE.BoxGeometry(.22, .5, .04), dark); pad.position.set(.4, 1.25, .43); vg.add(pad);
   const vn = new THREE.Mesh(new THREE.PlaneGeometry(.3, .24), paperMat(paperTex('OUT OF ORDER\nAGAIN\nit ate my dollar', {size:52, w:512, h:420, ink:'rgba(10,10,10,.92)'}))); vn.position.set(-.12, 1.2, .44); vn.rotation.z = .07; vg.add(vn);
   const tape = new THREE.Mesh(new THREE.PlaneGeometry(.12, .03), new THREE.MeshStandardMaterial({color:0xcfc8a8, transparent:true, opacity:.75})); tape.position.set(-.12, 1.32, .445); tape.rotation.z = -.15; vg.add(tape);
-  /* wet floor sign and a mop bucket somebody left behind */
-  const yl = new THREE.MeshStandardMaterial({color:0xc9a227, roughness:.55}), signT = mkTex(256, 384, (g, w, h) => { g.fillStyle = '#c9a227'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = '700 42px ' + FS; g.textAlign = 'center'; g.fillText('CAUTION', w/2, 70); g.font = '600 30px ' + FS; g.fillText('WET FLOOR', w/2, 330); g.beginPath(); g.arc(w/2, 190, 70, 0, 7); g.lineWidth = 8; g.strokeStyle = '#111'; g.stroke(); g.fillRect(w/2 - 6, 150, 12, 60); g.fillRect(w/2 - 6, 222, 12, 12); });
+  /* wet floor sign and a mop bucket somebody left behind: moulded plastic A-frame, a wheeled mop bucket with a wringer, a string mop and a puddle */
+  const ylP = new THREE.MeshStandardMaterial({color:0xf0b800, roughness:.38, metalness:0}), blkP = new THREE.MeshStandardMaterial({color:0x151515, roughness:.7}), gryP = new THREE.MeshStandardMaterial({color:0x8d9196, roughness:.45, metalness:.35});
+  const signT = mkTex(300, 620, (g, w, h) => { g.fillStyle = '#f0b800'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(0,0,0,.05)'; for (let k=0;k<1400;k++) g.fillRect(Math.random()*w, Math.random()*h, 1.5, 1.5);
+    g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 46px Arial Narrow, Arial, sans-serif'; g.fillText('CAUTION', w/2, 175); g.font = '600 22px Arial, sans-serif'; g.fillText('CUIDADO', w/2, 210);
+    /* warning triangle with the slipping person */
+    g.beginPath(); g.moveTo(w/2, 248); g.lineTo(w/2 + 92, 410); g.lineTo(w/2 - 92, 410); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#111'; g.stroke();
+    g.save(); g.translate(w/2 + 4, 350); g.rotate(-.35); g.lineCap = 'round'; g.lineWidth = 9; g.beginPath(); g.arc(-4, -44, 10, 0, 7); g.fill(); g.beginPath(); g.moveTo(-2, -30); g.lineTo(6, 4); g.moveTo(6, 4); g.lineTo(28, 16); g.moveTo(6, 4); g.lineTo(-14, 26); g.moveTo(0, -20); g.lineTo(-26, -10); g.moveTo(0, -20); g.lineTo(24, -30); g.stroke(); g.restore();
+    g.lineWidth = 5; g.beginPath(); g.moveTo(w/2 - 60, 398); g.quadraticCurveTo(w/2, 388, w/2 + 60, 398); g.stroke();
+    g.font = '800 34px Arial Narrow, Arial, sans-serif'; g.fillText('WET FLOOR', w/2, 458); g.font = '600 20px Arial, sans-serif'; g.fillText('PISO MOJADO', w/2, 490); });
+  /* one A-frame panel: tapered, rounded top with a hand slot, 1 cm thick */
+  const panelGeo = (() => { const s = new THREE.Shape(), wb = .15, wt = .115, H = .62, r = .05; s.moveTo(-wb, 0); s.lineTo(wb, 0); s.lineTo(wt, H - r); s.quadraticCurveTo(wt, H, wt - r, H); s.lineTo(-wt + r, H); s.quadraticCurveTo(-wt, H, -wt, H - r); s.lineTo(-wb, 0);
+    const hole = new THREE.Path(); hole.absarc(-.04, H - .06, .018, Math.PI/2, Math.PI*1.5, false); hole.lineTo(.04, H - .078); hole.absarc(.04, H - .06, .018, -Math.PI/2, Math.PI/2, false); hole.lineTo(-.04, H - .042); s.holes.push(hole);
+    const geo = new THREE.ExtrudeGeometry(s, {depth:.01, bevelEnabled:true, bevelThickness:.002, bevelSize:.003, bevelSegments:2, curveSegments:8}); geo.translate(0, 0, -.005); return geo; })();
+  signT.repeat.set(1/.3, 1/.62); signT.offset.set(.5, 0); const faceM = new THREE.MeshStandardMaterial({map:signT, roughness:.35});
   const sg = new THREE.Group(); sg.position.set(2.6, 0, 3.4); sg.rotation.y = .5; G.add(sg);
-  [-1, 1].forEach(s => { const p = new THREE.Mesh(new THREE.PlaneGeometry(.32, .62), new THREE.MeshStandardMaterial({map:signT, roughness:.6})); p.position.set(0, .3, s*.08); p.rotation.set(-s*.26, s < 0 ? Math.PI : 0, 0); sg.add(p); const bkp = new THREE.Mesh(new THREE.PlaneGeometry(.32, .62), yl); bkp.position.set(0, .3, s*.078); bkp.rotation.set(-s*.26, s < 0 ? 0 : Math.PI, 0); sg.add(bkp); });
-  /* the sign, bucket and mop are solid now */
-  CB.push({min:V(2.6 - .26, 0, 3.4 - .26), max:V(2.6 + .26, .64, 3.4 + .26)}, {min:V(3.25 - .23, 0, 3.9 - .23), max:V(3.25 + .23, 1.1, 3.9 + .23)});
-  const bk = new THREE.Group(); bk.position.set(3.25, 0, 3.9); G.add(bk); bk.add(add(new THREE.Mesh(new THREE.CylinderGeometry(.2, .17, .32, 16, 1, true), yl), 0, .2, 0)); bk.add(add(new THREE.Mesh(new THREE.CircleGeometry(.19, 16), new THREE.MeshStandardMaterial({color:0x3a3a30, roughness:.2})), 0, .3, 0, 0, -Math.PI/2));
-  const mop = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, 1.4, 6), new THREE.MeshStandardMaterial({color:0x7a6a4a})); mop.position.set(.05, .78, -.1); mop.rotation.set(.35, 0, .2); bk.add(mop);
+  [-1, 1].forEach(s => { const p = new THREE.Mesh(panelGeo, [faceM, ylP]); p.position.set(0, 0, s*.145); p.rotation.set(-s*.235, s < 0 ? Math.PI : 0, 0); p.castShadow = true; sg.add(p);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(.3, .014, .024), blkP); foot.position.set(0, .007, s*.15); sg.add(foot); });
+  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, .2, 8), gryP); hinge.rotation.z = Math.PI/2; hinge.position.y = .6; sg.add(hinge);
+  /* the puddle: a dark glossy film that catches the lights */
+  const pg = new THREE.CircleGeometry(.55, 28), pp = pg.attributes.position; for (let k=1;k<pp.count;k++){ const a = Math.atan2(pp.getY(k), pp.getX(k)), f = .72 + .18*Math.sin(a*3 + 1.3) + .1*Math.sin(a*7); pp.setXY(k, pp.getX(k)*f, pp.getY(k)*f*.75); }
+  const pud = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({color:0x0a0c0e, roughness:.04, metalness:.6, transparent:true, opacity:.55, depthWrite:false})); pud.rotation.x = -Math.PI/2; pud.position.set(2.95, .004, 3.55); pud.renderOrder = 2; G.add(pud);
+  /* the sign, bucket and mop are solid */
+  CB.push({min:V(2.6 - .26, 0, 3.4 - .26), max:V(2.6 + .26, .64, 3.4 + .26)}, {min:V(3.25 - .3, 0, 3.9 - .24), max:V(3.25 + .3, 1.1, 3.9 + .24)});
+  /* mop bucket: rounded yellow tub on casters, dirty water, grey wringer on the back half */
+  const bk = new THREE.Group(); bk.position.set(3.25, 0, 3.9); bk.rotation.y = -.35; G.add(bk);
+  const tubGeo = (() => { const s = new THREE.Shape(), w = .23, d = .16, r = .06; s.moveTo(-w + r, -d); s.lineTo(w - r, -d); s.quadraticCurveTo(w, -d, w, -d + r); s.lineTo(w, d - r); s.quadraticCurveTo(w, d, w - r, d); s.lineTo(-w + r, d); s.quadraticCurveTo(-w, d, -w, d - r); s.lineTo(-w, -d + r); s.quadraticCurveTo(-w, -d, -w + r, -d);
+    const g = new THREE.ExtrudeGeometry(s, {depth:.26, bevelEnabled:true, bevelThickness:.012, bevelSize:.01, bevelSegments:2, curveSegments:6}); g.rotateX(-Math.PI/2); g.translate(0, .07, 0); return g; })();
+  const waterM = new THREE.MeshStandardMaterial({color:0x3b3424, roughness:.05, metalness:.3}), tub = new THREE.Mesh(tubGeo, [waterM, ylP]); tub.castShadow = true; bk.add(tub);
+  [[0, .17, .5, .03], [0, -.17, .5, .03]].forEach(q => { const l = new THREE.Mesh(new THREE.BoxGeometry(q[2], .07, q[3]), ylP); l.position.set(q[0], .37, q[1]); bk.add(l); }); [-.24, .24].forEach(x => { const l = new THREE.Mesh(new THREE.BoxGeometry(.03, .07, .36), ylP); l.position.set(x, .37, 0); bk.add(l); });
+  
+  [[-.19, -.12], [.19, -.12], [-.19, .12], [.19, .12]].forEach(q => { const w = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .022, 14), blkP); w.rotation.x = Math.PI/2; w.position.set(q[0], .03, q[1]); bk.add(w); const f = new THREE.Mesh(new THREE.BoxGeometry(.03, .04, .03), gryP); f.position.set(q[0], .065, q[1]); bk.add(f); });
+  const wr = new THREE.Group(); wr.position.set(.14, .39, 0); bk.add(wr);
+  const wb = new THREE.Mesh(new THREE.BoxGeometry(.17, .16, .3), gryP); wb.position.y = .08; wr.add(wb); const wbIn = new THREE.Mesh(new THREE.BoxGeometry(.14, .02, .26), blkP); wbIn.position.y = .161; wr.add(wbIn);
+  const lv = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .36, 8), gryP); lv.position.set(.15, .26, 0); lv.rotation.z = -.95; wr.add(lv); const grip = new THREE.Mesh(new THREE.CylinderGeometry(.017, .017, .1, 10), blkP); grip.position.set(.29, .36, 0); grip.rotation.z = -.95; wr.add(grip);
+  /* the mop: aluminium handle, clamp, and a hank of grey strands hanging into the water */
+  const mopG = new THREE.Group(); mopG.position.set(-.12, .34, -.02); mopG.rotation.set(.12, 0, .22); bk.add(mopG);
+  const hd = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, 1.3, 10), new THREE.MeshStandardMaterial({color:0xb8bcc0, roughness:.3, metalness:.8})); hd.position.y = .72; mopG.add(hd);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .07, 10), new THREE.MeshStandardMaterial({color:0x1d4fa8, roughness:.5})); cap.position.y = 1.36; mopG.add(cap);
+  const clamp = new THREE.Mesh(new THREE.BoxGeometry(.11, .035, .045), gryP); clamp.position.y = .07; mopG.add(clamp);
+  { const sg2 = [], sm = new THREE.MeshStandardMaterial({color:0xb5ae9c, roughness:.95}), base = new THREE.CylinderGeometry(.006, .005, .26, 5);
+    for (let k=0;k<36;k++){ const a = k*2.4, rr = .012 + (k%6)*.007, m = new THREE.Matrix4().compose(V(Math.cos(a)*rr, -.07, Math.sin(a)*rr*.6), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(a)*.25, 0, Math.cos(a)*.25)), V(1, .8 + (k%5)*.08, 1)); sg2.push({g:base, m:m}); }
+    const strands = new THREE.Mesh(mergeGeos(sg2), sm); strands.position.y = .0; mopG.add(strands); }
   /* paperwork on the floor, a coffee cup on the terminal, sticky notes on its bezel */
   ['Incident report 0412\nSubject reported hearing its own name over the intercom. Intercom has been disconnected since 2019.', 'TRANSFER ORDER\nSubjects 01 through 08: reassigned.\nReason: (left blank)', 'Shift swap?\nI will take your Thursday if you take floor 2. Please. - Kay'].forEach((txt, i) => {
     const m = add(new THREE.Mesh(new THREE.PlaneGeometry(.21, .28), paperMat(paperTex(txt, {typed:i !== 2, title:i < 2 ? 'HALVARD ANNEX' : null, size:i === 2 ? 40 : 22, lined:i === 2}))), -2.5 + i*1.4 + Math.random()*.4, .012 + i*.002, -6 - Math.random()*2, 0, -Math.PI/2); m.rotation.z = Math.random()*6; readables.push({p:m.position.clone(), text:txt.replace(/\n/g, ' '), seen:false, zone:'lobby'}); });
