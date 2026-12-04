@@ -6676,7 +6676,7 @@ let mirror = null; const MIR = {x:-11.96, y:1.6, z:5.4, w:2.0, h:2.6};
   /* the reflection is redrawn at most once per frame (not once per eye), every other frame, and without the far-away Classic map, the shop or monsters in it */
   const ob = mirror.onBeforeRender; let mirF = -1; const mirCam = new THREE.PerspectiveCamera(100, 1, .05, 80);
   mirror.onBeforeRender = function(r, s, c){ if (frameN === mirF) return; camera.getWorldPosition(mirCam.position); if (mirCam.position.distanceTo(V(MIR.x, MIR.y, MIR.z)) > 9) return; mirF = frameN; camera.getWorldQuaternion(mirCam.quaternion); mirCam.updateMatrixWorld(true); const args = Array.prototype.slice.call(arguments); args[2] = mirCam; const hid = []; [typeof lvGroup !== 'undefined' ? lvGroup : null, typeof cosG !== 'undefined' ? cosG : null, typeof ES !== 'undefined' ? ES.g : null].forEach(g => { if (g && g.visible){ g.visible = false; hid.push(g); } }); const sa = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
-    const on = mirrorSelf(true); try { ob.apply(this, args); } finally { if (on) mirrorSelf(false); hid.forEach(g => { g.visible = true; }); renderer.shadowMap.autoUpdate = sa; } };
+    const on = mirrorSelf(true); try { ob.apply(this, args); } finally { if (c && c.viewport) r.state.viewport(c.viewport); if (on) mirrorSelf(false); hid.forEach(g => { g.visible = true; }); renderer.shadowMap.autoUpdate = sa; } };
 })();
 let mirState = null, mirNear = false;
 function mirrorSelf(on){
