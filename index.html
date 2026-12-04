@@ -794,7 +794,7 @@ function banNow(pid, ms, why){ const p = modPeers().find(q => q.presence && q.pr
 function rects(){
   if (banView()) return [];
   const r = [], B = (x, y, w, h, l, a, o) => r.push(Object.assign({x:x, y:y, w:w, h:h, l:l, a:a}, o || {}));
-  if (ui.s === 'home'){ const rows = [['CHANGE NAME', 'name', ''], ['COLOR', 'color', ''], ['PRIVATE CODE', 'code', ''], ['PUBLIC SERVER', 'pub', roomLabel === 'Public Server' ? 'CONNECTED' : ''], ['STICK MOVE', 'stk', stickMove ? 'ON' : 'OFF'], ['TURNING', 'trn', smoothTurn ? 'SMOOTH' : 'SNAP'], ['VOICE CHAT', 'mic', micLabel()], ['SOUND & GRAPHICS', 'snd', 'MUSIC ' + Math.round(SV.m*10) + '  FX ' + Math.round(SV.e*10) + '  VOICE ' + Math.round(SV.v*10)], ['FRIENDS', 'fr', (() => { const ids = new Set(modPeers().map(p => frOf(p.presence))), on = Object.keys(friends).filter(id => ids.has(id)).length, inc = modPeers().filter(p => frState(p.presence) === 'incoming').length; return Object.keys(friends).length + ' FRIENDS  ' + on + ' HERE' + (inc ? '  ' + inc + ' REQUEST' + (inc > 1 ? 'S' : '') : ''); })()], ['MONSTER MODE', 'bm', 'HEAD START ' + BMS.esc + 'S  GORE ' + (BMS.gore ? 'ON' : 'OFF')], ['UPDATE LOG', 'upd', 'LATEST ' + UPD[0][1]], ['REPORT A PLAYER', 'rep', ''], ['WEAPONS', 'wpn', (WPN.find(w => w.id === W8.eq) || {n:''}).n.split(' ')[0]], ['HEIGHT', 'hgt', 'X' + HCAL.toFixed(2)]]; if (isOwner) rows.push(['REPORTS', 'reps', REP.n ? REP.n + ' NEW' : '']); if (isOwner) rows.push(['ORDERS', 'ords', OWO.n ? OWO.n + ' NEW' : '']); if (isOwner) rows.push(['TEST BAN', 'tban', '']); if (isOwner) rows.push(['UNBAN', 'unb', REP.bans && REP.bans.length ? REP.bans.length + ' BANNED' : '']); if (isOwner || amMod()) rows.push([isOwner ? 'OWNER CONTROLS' : 'MOD CONTROLS', 'mod', R ? (R.peers().length - 1) + ' PLAYERS' : 'OFFLINE']); const per = Math.ceil(rows.length/2), st = Math.floor(306/per), hh = st - 6; rows.forEach((q, i) => { const c = i >= per ? 1 : 0, v = String(q[2] || ''); B(36 + c*352, 196 + (i - c*per)*st, 344, hh, q[0], q[1], {n:String(i + 1).padStart(2, '0'), v:v.length <= 7 ? v : '', sw:q[1] === 'color', sm:1}); }); }
+  if (ui.s === 'home'){ const rows = [['CHANGE NAME', 'name', ''], ['COLOR', 'color', ''], ['PRIVATE CODE', 'code', ''], ['PUBLIC SERVER', 'pub', roomLabel === 'Public Server' ? 'CONNECTED' : ''], ['STICK MOVE', 'stk', stickMove ? 'ON' : 'OFF'], ['TURNING', 'trn', smoothTurn ? 'SMOOTH' : 'SNAP'], ['VOICE CHAT', 'mic', micLabel()], ['SOUND & GRAPHICS', 'snd', 'MUSIC ' + Math.round(SV.m*10) + '  FX ' + Math.round(SV.e*10) + '  VOICE ' + Math.round(SV.v*10)], ['FRIENDS', 'fr', (() => { const ids = new Set(modPeers().map(p => frOf(p.presence))), on = Object.keys(friends).filter(id => ids.has(id)).length, inc = modPeers().filter(p => frState(p.presence) === 'incoming').length; return Object.keys(friends).length + ' FRIENDS  ' + on + ' HERE' + (inc ? '  ' + inc + ' REQUEST' + (inc > 1 ? 'S' : '') : ''); })()], ['MONSTER MODE', 'bm', 'HEAD START ' + BMS.esc + 'S  GORE ' + (BMS.gore ? 'ON' : 'OFF')], ['UPDATE LOG', 'upd', 'LATEST ' + UPD[0][1]], ['REPORT A PLAYER', 'rep', ''], ['WEAPONS', 'wpn', (WPN.find(w => w.id === W8.eq) || {n:''}).n.split(' ')[0]], ['HEIGHT', 'hgt', 'X' + HCAL.toFixed(2)]]; if (isOwner) rows.push(['REPORTS', 'reps', REP.n ? REP.n + ' NEW' : '']); if (isOwner) rows.push(['ORDERS', 'ords', OWO.n ? OWO.n + ' NEW' : '']); if (isOwner) rows.push(['TEST BAN', 'tban', '']); if (isOwner) rows.push(['STAFF ROLES', 'roles', staffList().length + ' STAFF']); if (isOwner) rows.push(['UNBAN', 'unb', REP.bans && REP.bans.length ? REP.bans.length + ' BANNED' : '']); if (isOwner || amMod()) rows.push([isOwner ? 'OWNER CONTROLS' : 'MOD CONTROLS', 'mod', R ? (R.peers().length - 1) + ' PLAYERS' : 'OFFLINE']); const per = Math.ceil(rows.length/2), st = Math.floor(306/per), hh = st - 6; rows.forEach((q, i) => { const c = i >= per ? 1 : 0, v = String(q[2] || ''); B(36 + c*352, 196 + (i - c*per)*st, 344, hh, q[0], q[1], {n:String(i + 1).padStart(2, '0'), v:v.length <= 7 ? v : '', sw:q[1] === 'color', sm:1}); }); }
   else if (ui.s === 'fr') frRects(B);
   else if (ui.s === 'mod' && !isOwner){ modPeers().slice(0, 5).forEach((p, i) => { const y = 120 + i*58, id = p.peer, mu = muted.has(id); if (protectedPr(p.presence)) return; B(412, y, 92, 46, 'KICK', 'kick:' + id); B(512, y, 220, 46, mu ? 'UNMUTE' : 'SILENCE', 'mute:' + id, {pri:mu}); }); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'mod'){ modPeers().slice(0, 5).forEach((p, i) => { const y = 120 + i*58, id = p.peer, mu = muted.has(id); const md = isModPr(p.presence); B(300, y, 104, 46, md ? 'UNMOD' : 'MOD', 'mod:' + id, {pri:md}); B(412, y, 92, 46, 'KICK', 'kick:' + id); if (isOwner) B(512, y, 92, 46, 'BAN', 'ban:' + id); B(612, y, 120, 46, mu ? 'UNMUTE' : 'SILENCE', 'mute:' + id, {pri:mu}); }); B(36, 420, 130, 52, 'BACK', 'back', {n:'<'}); B(176, 420, 180, 52, 'PICK MONSTER', 'pick', {pri:true}); B(366, 420, 190, 52, 'MONSTER ACCESS', 'acc', {pri:true}); B(566, 420, 166, 52, 'HALL OF FAME', 'fame', {pri:true}); }
@@ -804,6 +804,8 @@ function rects(){
   else if (ui.s === 'bm'){ B(36, 348, 330, 52, 'KILL MODE', 'bs:km', {n:'00', v:'BY HAND'}); [['g', 'GHOST'], ['i', 'INVISIBLE'], ['w', 'WALL SEE'], ['f', 'FINISHER']].filter(q => q[0] === 'f' || isOwner || amMod()).forEach((q, i) => B(36, 100 + i*62, 330, 52, q[1], 'bk:' + q[0], {n:'0' + (i + 1), v:BMX.bind === q[0] ? '...' : keyName(BMS.keys[q[0]])}));
     [['esc', 'HEAD START', BMS.esc + 'S'], ['cdk', 'COOLDOWNS', BM_CDN[BMS.cdk]], ['ad', 'ABILITY TIME', BMS.ad + 'S'], ['rv', 'ROAR VOLUME', Math.round(BMS.rv*100) + '%'], ['rd', 'ROAR LENGTH', BMS.rd + 'S'], ['gore', 'GORE', BMS.gore ? 'ON' : 'OFF']].concat(isOwner || amMod() || amTrusted() ? [['mm', 'MY MONSTER', BMS.mm !== 0 ? (powerUser() ? 'OWNER' : 'MOD') : 'DEFAULT']] : []).forEach((q, i) => B(392, 96 + i*46, 340, 40, q[1], 'bs:' + q[0], {n:'0' + (i + 5), v:q[2]})); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'rep' || ui.s === 'repr' || ui.s === 'repd' || ui.s === 'reps' || ui.s === 'repv' || ui.s === 'bans') repRects(B);
+  else if (ui.s === 'roles'){ modPeers().slice(0, 5).forEach((p, i) => { const r = rolePr(p.presence); B(512, 104 + i*52, 220, 42, ROLE_NAME[r] || 'PLAYER', 'rl:' + p.peer, {pri:!!r, sm:1}); }); B(36, 372, 340, 40, 'STAFF LIST', 'rlist', {sm:1}); B(392, 372, 340, 40, 'ROLE BY NAME', 'rname', {sm:1}); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
+  else if (ui.s === 'rlist'){ const L = staffList(); L.slice((ui.rp || 0)*5, (ui.rp || 0)*5 + 5).forEach((q, i) => { B(400, 104 + i*52, 160, 42, ROLE_NAME[q.r], 'rlc:' + ((ui.rp || 0)*5 + i), {sm:1, pri:true}); B(572, 104 + i*52, 160, 42, 'REMOVE', 'rlx:' + ((ui.rp || 0)*5 + i), {sm:1}); }); B(36, 420, 330, 52, 'BACK', 'roles', {n:'<'}); B(378, 420, 354, 52, 'MORE', 'rlp', {pri:L.length > 5}); }
   else if (ui.s === 'unb'){ (REP.bans || []).slice(0, 4).forEach((b, i) => B(600, 104 + i*52, 132, 42, 'UNBAN', 'unp:' + b.pid, {pri:true})); B(36, 322, 340, 54, 'UNBAN BY NAME', 'unn', {sm:1}); B(392, 322, 340, 54, 'UNBAN EVERYONE', 'una', {sm:1, pri:true}); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'tban'){ B(36, 104, 696, 60, 'REASON', 'tbr', {n:'01', v:''}); BAN_LEN.forEach((b, i) => B(36 + (i%3)*236, 220 + (i/3|0)*66, 224, 54, b[0], 'tbl:' + i, {pri:TB.len === i})); B(36, 420, 200, 52, 'BACK', 'back', {n:'<'}); B(248, 420, 484, 52, 'BAN ME (TEST)', 'tbgo', {pri:true}); }
   else if (ui.s === 'banlen'){ BAN_LEN.forEach((b, i) => B(36 + (i%3)*236, 170 + (i/3|0)*80, 224, 64, b[0], 'bl:' + i, {pri:i === 0})); B(36, 340, 696, 56, 'CHANGE REASON', 'bnr', {n:'01'}); B(36, 420, 696, 52, 'CANCEL', 'blx', {n:'<'}); }
@@ -843,6 +845,13 @@ function drawTerm(){
     OWO.list.slice(OWO.pg*5, OWO.pg*5 + 5).forEach((o, i) => { const y = 122 + i*58, it = {c500:'500 COINS', c1500:'1,500 COINS', c4000:'4,000 COINS', vip:'VIP 31 DAYS'}[o.item] || o.item, pr = {c500:'1.99', c1500:'4.99', c4000:'9.99', vip:'4.99'}[o.item] || ''; g.font = '600 20px ' + FM; g.fillStyle = o.st === 'open' ? '#ffffff' : '#6c7174'; g.fillText(o.ref + '  $' + pr, 36, y);
       g.font = '400 14px ' + FM; g.fillStyle = o.st === 'given' ? '#3cff6a' : o.st === 'rejected' ? '#ff6a4a' : '#9fb4c8'; g.fillText(String(o.name).toUpperCase().slice(0, 14) + '  /  ' + it + '  /  ' + (o.st === 'open' ? new Date(o.at).toLocaleString() : o.st.toUpperCase()), 36, y + 22); });
     if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#c4c7c9'; g.textAlign = 'right'; spaced(g, ui.msg.toUpperCase(), 732, 400, 1); g.textAlign = 'left'; } }
+  else if (ui.s === 'roles'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'OWNER  /  STAFF ROLES', 36, 80, 3); const L = modPeers().slice(0, 5); if (!L.length){ g.font = '500 20px ' + FS; g.fillStyle = '#8b9093'; g.fillText('Nobody else is here. Use ROLE BY NAME or the STAFF LIST.', 36, 160); }
+    L.forEach((p, i) => { g.font = '500 22px ' + FS; g.fillStyle = '#e4e6e7'; spaced(g, String(p.presence.n || 'Player').toUpperCase().slice(0, 14), 36, 125 + i*52, 2); });
+    g.font = '400 13px ' + FM; g.fillStyle = '#8b9093'; g.fillText('TAP A ROLE TO CHANGE IT:  PLAYER > MOD > HEAD MOD > HEAD DEV.  HEADS GET THE BAN STICK.', 36, 352);
+    if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#3cff6a'; g.textAlign = 'right'; spaced(g, ui.msg.toUpperCase().slice(0, 40), 732, 80, 1); g.textAlign = 'left'; } }
+  else if (ui.s === 'rlist'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'OWNER  /  STAFF LIST', 36, 80, 3); const L = staffList(); if (!L.length){ g.font = '500 20px ' + FS; g.fillStyle = '#8b9093'; g.fillText('No staff yet.', 36, 160); }
+    L.slice((ui.rp || 0)*5, (ui.rp || 0)*5 + 5).forEach((q, i) => { g.font = '500 22px ' + FS; g.fillStyle = '#e4e6e7'; spaced(g, String(q.n).toUpperCase().slice(0, 16), 36, 125 + i*52, 2); });
+    if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#3cff6a'; g.textAlign = 'right'; spaced(g, ui.msg.toUpperCase().slice(0, 40), 732, 80, 1); g.textAlign = 'left'; } }
   else if (ui.s === 'unb'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'OWNER  /  UNBAN  /  WORKS EVEN IF THEY CANNOT JOIN', 36, 80, 2); const L = (REP.bans || []).slice(0, 4); if (!L.length){ g.font = '500 20px ' + FS; g.fillStyle = '#8b9093'; g.fillText(REP.busy ? 'Loading...' : 'No bans saved on the server. Use UNBAN BY NAME or EVERYONE.', 36, 160); }
     L.forEach((b, i) => { const y = 125 + i*52; g.font = '500 21px ' + FS; g.fillStyle = '#e4e6e7'; g.fillText(String(b.name || b.pid).toUpperCase().slice(0, 16), 36, y - 6); g.font = '400 13px ' + FM; g.fillStyle = '#ff6a4a'; g.fillText((b.until === -1 ? 'FOREVER' : 'UNTIL ' + new Date(b.until).toLocaleDateString()) + '  /  ' + String(b.why || '').toUpperCase().slice(0, 34), 36, y + 14); });
     if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#3cff6a'; spaced(g, ui.msg.toUpperCase(), 36, 400, 1); } }
@@ -861,7 +870,7 @@ function drawTerm(){
     if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#c4c7c9'; g.textAlign = 'right'; spaced(g, ui.msg.toUpperCase(), 732, 88, 1); g.textAlign = 'left'; }
   }
   else {
-    g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, ui.s === 'tbr' ? (ui.tbFor === 'unb' ? 'NAME TO UNBAN' : 'BAN REASON  /  UP TO 80 LETTERS') : ui.s === 'name' ? 'TYPE A NAME  3 TO 12 LETTERS' : ui.s === 'famadd' ? 'NAME FOR THE HALL OF FAME' : 'PRIVATE CODE  3 TO 8 LETTERS', 36, 88, 3);
+    g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, ui.s === 'tbr' ? (ui.tbFor === 'role' ? 'NAME TO GIVE A ROLE (TAP AGAIN IN STAFF LIST TO RAISE IT)' : ui.tbFor === 'unb' ? 'NAME TO UNBAN' : 'BAN REASON  /  UP TO 80 LETTERS') : ui.s === 'name' ? 'TYPE A NAME  3 TO 12 LETTERS' : ui.s === 'famadd' ? 'NAME FOR THE HALL OF FAME' : 'PRIVATE CODE  3 TO 8 LETTERS', 36, 88, 3);
     g.fillStyle = '#161819'; rrect(g, 36, 106, 696, 64, 4); g.fill(); g.strokeStyle = '#3a3d40'; g.lineWidth = 1.5; g.stroke();
     g.font = ui.s === 'tbr' ? '500 18px ' + FS : '500 38px ' + FS; g.fillStyle = '#e4e6e7'; const tw = ui.s === 'tbr' ? (g.fillText(ui.txt.slice(-62), 56, 139), g.measureText(ui.txt.slice(-62)).width) : spaced(g, ui.txt, 56, 139, 4); if ((Date.now()/500|0)%2) g.fillRect(60 + tw, 122, 3, 34);
     if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#c4c7c9'; spaced(g, ui.msg.toUpperCase(), 36, 184, 1); }
@@ -945,10 +954,15 @@ const modPeers = () => R ? R.peers().filter(p => !p.isMe && p.presence) : [];
 let ownerMods = [], modNames = new Set(); try { ownerMods = JSON.parse(localStorage.getItem('s09Mods') || '[]') || []; modNames = new Set(JSON.parse(localStorage.getItem('s09ModsSeen') || '[]') || []); } catch(e){}
 try { if (!localStorage.getItem('s09ModsSeed')){ ['MATT', 'PENGUINGT'].forEach(n => { if (ownerMods.indexOf(n) < 0) ownerMods.push(n); modNames.add(n); }); localStorage.setItem('s09Mods', JSON.stringify(ownerMods)); localStorage.setItem('s09ModsSeed', '1'); } } catch(e){}
 const nmKey = n => String(n || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-const isModName = n => { const k = nmKey(n); if (!k || (typeof HARDBAN !== 'undefined' && HARDBAN[hbKey(n)])) return false; for (const m of modNames) if (nmKey(m) === k) return true; return false; };
+/* staff roles ride on the mod list: plain names / player ids are moderators, 'r:hm:' entries are head mods, 'r:hd:' entries are head devs */
+const roleKey = m => { m = String(m); return /^r:(hm|hd):/.test(m) ? m.slice(5) : m; };
+const isModName = n => { const k = nmKey(n); if (!k || (typeof HARDBAN !== 'undefined' && HARDBAN[hbKey(n)])) return false; for (const m of modNames) if (nmKey(roleKey(m)) === k) return true; return false; };
+const ROLE_RANK = {owner:4, hd:3, hm:2, mod:1, '':0}, ROLE_NAME = {owner:'OWNER', hd:'HEAD DEV', hm:'HEAD MOD', mod:'MOD', '':'PLAYER'};
+function roleOf(name, pid, own){ if (own) return 'owner'; const k = nmKey(name); for (const r of ['hd', 'hm']){ if (pid && modPids.has('r:' + r + ':' + pid)) return r; if (k && modNames.has('r:' + r + ':' + k)) return r; } return ''; }
 /* a moderator name belongs to the device that already had it when this rule came in, or to a moderator added by player id; nobody else can take it */
 let modClaim = ''; try { modClaim = localStorage.getItem('s09ModClaim') || ''; if (!localStorage.getItem('s09ModClaimInit')){ localStorage.setItem('s09ModClaimInit', '1'); const sn = localStorage.getItem('s09Name'); if (sn && isModName(sn)){ modClaim = nmKey(sn); localStorage.setItem('s09ModClaim', modClaim); } } } catch(e){}
-const modNameOK = n => isOwner || !isModName(n) || (modClaim && modClaim === nmKey(n)) || (typeof modPids !== 'undefined' && modPids.has(myPid) && nmKey(n) === nmKey(myName));
+const modNameOK = n => isOwner || !isModName(n) || (modClaim && modClaim === nmKey(n)) || (typeof modPids !== 'undefined' && staffPid() && nmKey(n) === nmKey(myName));
+const staffPid = () => typeof modPids !== 'undefined' && !!myPid && (modPids.has(myPid) || modPids.has('r:hm:' + myPid) || modPids.has('r:hd:' + myPid));
 let ownerPickId = '';
 function ownerPick(pool){ let id = isOwner ? ownerPickId : ''; if (!id && R) { const o = R.peers().find(p => !p.isMe && p.presence && p.presence.o === 1 && p.presence.z === zone && p.presence.pm); if (o) id = o.presence.pm; } return id && pool.indexOf(id) >= 0 ? id : ''; }
 function pickRows(){ return [{id:myId(), n:myName + '  (YOU)'}].concat(modPeers().filter(p => p.presence.z === 'L').map(p => ({id:p.peer, n:String(p.presence.n || 'Player')}))); }
@@ -963,7 +977,10 @@ function setTrustSeen(t){ const was = amTrusted(); trustSeen = {n:(t.n || []).ma
 function toggleTrust(id){ const p = modPeers().find(q => q.peer === id); if (!p) return; const nm = String(p.presence.n || ''), pid = p.presence.id || '', has = isTrustedPr(p.presence);
   if (has){ trust.n = trust.n.filter(x => x !== nm); trust.p = trust.p.filter(x => x !== pid); } else { if (nm && trust.n.indexOf(nm) < 0) trust.n.push(nm); if (pid && trust.p.indexOf(pid) < 0) trust.p.push(pid); }
   try { localStorage.setItem('s09Trust', JSON.stringify(trust)); } catch(e){} trustSeen = {n:trust.n.slice(), p:trust.p.slice()}; ui.msg = (has ? 'Took back access from ' : 'Gave your monster to ') + nm; pub({tr:{n:trust.n.slice(), p:trust.p.slice()}}); drawTerm(); }
-const isModPr = pr => !!pr && (isModName(pr.mdn || pr.n) || (typeof pr.id === 'string' && modPids.has(pr.id)));
+const isModPr = pr => !!pr && (isModName(pr.mdn || pr.n) || (typeof pr.id === 'string' && (modPids.has(pr.id) || modPids.has('r:hm:' + pr.id) || modPids.has('r:hd:' + pr.id))));
+const rolePr = pr => { if (!pr) return ''; const r = roleOf(pr.mdn || pr.n, typeof pr.id === 'string' ? pr.id : '', pr.o === 1); return r || (isModPr(pr) ? 'mod' : ''); };
+const myRole = () => { if (isOwner) return 'owner'; const r = roleOf(myName, myPid, false); if (r && (modPids.has('r:' + r + ':' + myPid) || modNameOK(myName))) return r; return amMod() ? 'mod' : ''; };
+const rankPr = pr => ROLE_RANK[rolePr(pr)] || 0, myRank = () => ROLE_RANK[myRole()] || 0;
 /* ======================= FRIENDS: a lasting player id, requests both ways, a friends list on the lobby computer ======================= */
 let myPid = '', frWant = new Set(), friends = {}, frAsked = new Set(), frPage = 0;
 try { myPid = localStorage.getItem('s09Pid') || ''; if (!myPid){ myPid = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); localStorage.setItem('s09Pid', myPid); } frWant = new Set(JSON.parse(localStorage.getItem('s09FrW') || '[]') || []); friends = JSON.parse(localStorage.getItem('s09Fr') || '{}') || {}; } catch(e){ myPid = myPid || Math.random().toString(36).slice(2, 12); }
@@ -1019,7 +1036,7 @@ function frBadge(a, pr){
   if (a.frB){ a.frB.visible = on && a.head.visible && a.tag.s.visible !== false; if (a.frB.visible){ const up = ((a.own && a.own.visible) || (a.modB && a.modB.visible) ? .68 : .55) + (a.ogB && a.ogB.visible ? .12 : 0); a.frB.position.set(a.head.position.x, a.head.position.y + up, a.head.position.z); } }
 }
 
-const amMod = () => !isOwner && ((isModName(myName) && modNameOK(myName)) || modPids.has(myPid));
+const amMod = () => !isOwner && ((isModName(myName) && modNameOK(myName)) || staffPid());
 /* the owner and moderators can't be kicked or silenced by a moderator */
 const protectedPr = pr => !pr || pr.o === 1 || isModPr(pr);
 function setMods(list, pids){ const was = amMod(); modNames = new Set(list.map(String)); if (pids) modPids = new Set(pids.map(String)); try { localStorage.setItem('s09ModsSeen', JSON.stringify([...modNames])); localStorage.setItem('s09ModPidsSeen', JSON.stringify([...modPids])); } catch(e){} const now = amMod(); if (now !== was && !isOwner) say(now ? 'The owner made you a moderator.' : 'You are no longer a moderator.', 5); drawTerm(); }
@@ -1033,6 +1050,25 @@ function toggleMod(id){ const p = modPeers().find(q => q.peer === id), nm = p &&
   if (was){ ownerMods = ownerMods.filter(x => x !== nm); if (pid) ownerModPids = ownerModPids.filter(x => x !== pid); if (ownerModsRm.n.indexOf(nm) < 0) ownerModsRm.n.push(nm); if (pid && ownerModsRm.p.indexOf(pid) < 0) ownerModsRm.p.push(pid); }
   else { if (ownerMods.indexOf(nm) < 0) ownerMods.push(nm); if (pid && ownerModPids.indexOf(pid) < 0) ownerModPids.push(pid); ownerModsRm.n = ownerModsRm.n.filter(x => x !== nm); ownerModsRm.p = ownerModsRm.p.filter(x => x !== pid); }
   try { localStorage.setItem('s09Mods', JSON.stringify(ownerMods)); localStorage.setItem('s09ModPids', JSON.stringify(ownerModPids)); localStorage.setItem('s09ModsRm', JSON.stringify(ownerModsRm)); } catch(e){} ui.msg = (was ? 'Removed moderator ' : 'Made moderator ') + nm; setMods(ownerMods, ownerModPids); modsPush(); pub({md:ownerMods.slice(), mp:ownerModPids.slice(), mr:ownerModsRm}); }
+/* owner: give someone a staff role (player, mod, head mod, head dev); it is saved on the relay so it sticks */
+let roleNames = {}; try { roleNames = JSON.parse(localStorage.getItem('s09RoleNames') || '{}') || {}; } catch(e){}
+const ROLE_CYC = ['', 'mod', 'hm', 'hd'];
+function setRole(nm, pid, role){ if (!isOwner) return; nm = String(nm || ''); const k = nmKey(nm); if (!k && !pid) return;
+  const rmN = k ? ownerMods.filter(x => nmKey(roleKey(x)) === k) : [], rmP = pid ? [pid, 'r:hm:' + pid, 'r:hd:' + pid] : [];
+  const addN = !k ? [] : role === 'mod' ? [nm] : role ? ['r:' + role + ':' + k] : [], addP = !pid ? [] : role === 'mod' ? [pid] : role ? ['r:' + role + ':' + pid] : [];
+  ownerMods = ownerMods.filter(x => rmN.indexOf(x) < 0); ownerModPids = ownerModPids.filter(x => rmP.indexOf(x) < 0);
+  rmN.concat(k ? [nm, 'r:hm:' + k, 'r:hd:' + k] : []).forEach(x => { if (addN.indexOf(x) < 0 && ownerModsRm.n.indexOf(x) < 0) ownerModsRm.n.push(x); });
+  rmP.forEach(x => { if (addP.indexOf(x) < 0 && ownerModsRm.p.indexOf(x) < 0) ownerModsRm.p.push(x); });
+  ownerModsRm.n = ownerModsRm.n.filter(x => addN.indexOf(x) < 0); ownerModsRm.p = ownerModsRm.p.filter(x => addP.indexOf(x) < 0);
+  addN.forEach(x => ownerMods.push(x)); addP.forEach(x => ownerModPids.push(x));
+  if (role) roleNames[pid || k] = nm; else delete roleNames[pid || k];
+  try { localStorage.setItem('s09Mods', JSON.stringify(ownerMods)); localStorage.setItem('s09ModPids', JSON.stringify(ownerModPids)); localStorage.setItem('s09ModsRm', JSON.stringify(ownerModsRm)); localStorage.setItem('s09RoleNames', JSON.stringify(roleNames)); } catch(e){}
+  setMods(ownerMods, ownerModPids); modsPush(); pub({md:ownerMods.slice(), mp:ownerModPids.slice(), mr:ownerModsRm}); ui.msg = nm + ' is now ' + (ROLE_NAME[role] || 'PLAYER').toLowerCase() + '.'; }
+/* everyone the owner has given a role, for the staff list */
+function staffList(){ const out = [], seen = new Set();
+  ownerModPids.forEach(x => { if (/^ubn?:/.test(x)) return; const m = /^(?:r:(hm|hd):)?([a-z0-9]{6,})$/.exec(x); if (!m) return; const pid = m[2], nm = roleNames[pid] || ''; const k = nmKey(nm); if (seen.has(pid) || (k && seen.has(k))) return; seen.add(pid); if (k) seen.add(k); out.push({n:nm || pid, pid:pid, r:m[1] || 'mod'}); });
+  ownerMods.forEach(x => { const m = /^r:(hm|hd):(.+)$/.exec(x), k = m ? m[2] : nmKey(x); if (!k || seen.has(k)) return; seen.add(k); out.push({n:m ? (roleNames[k] || k) : x, pid:'', r:m ? m[1] : 'mod'}); });
+  return out; }
 function modAction(kind, id, ms){ if (kind === 'ban' && (!isOwner || !ms)) return;
   const p = modPeers().find(q => q.peer === id), nm = p && p.presence.n || 'player';
   if (kind === 'ban' && isOwner && p && typeof p.presence.id === 'string') repApi('/r/admin', {key:repKey(), op:'ban', pid:p.presence.id, name:nm, ms:ms, why:(ui.banWhy || 'banned by the owner').slice(0, 80)}).catch(() => {});
@@ -1055,14 +1091,14 @@ function checkMod(peers){
     if (isOwner && !p.isMe && pr && pr.mc === 1 && typeof pr.n === 'string' && ownerMods.indexOf(pr.n) < 0 && ownerModsRm.n.indexOf(pr.n) < 0 && !(pr.id && ownerModsRm.p.indexOf(pr.id) >= 0)){ ownerMods.push(pr.n); if (typeof pr.id === 'string' && ownerModPids.indexOf(pr.id) < 0) ownerModPids.push(pr.id); try { localStorage.setItem('s09Mods', JSON.stringify(ownerMods)); localStorage.setItem('s09ModPids', JSON.stringify(ownerModPids)); } catch(e){} setMods(ownerMods, ownerModPids); pub({md:ownerMods.slice(), mp:ownerModPids.slice()}); }
     if (isOwner && !p.isMe && pr && typeof pr.id === 'string' && ownerMods.indexOf(pr.n) >= 0 && ownerModPids.indexOf(pr.id) < 0){ ownerModPids.push(pr.id); try { localStorage.setItem('s09ModPids', JSON.stringify(ownerModPids)); } catch(e){} setMods(ownerMods, ownerModPids); pub({mp:ownerModPids.slice()}); }
     if (p.isMe || !pr || !Array.isArray(pr.m)) continue;
-    const own = pr.o === 1, byMod = !own && isModPr(pr), who = own ? 'the owner' : 'a moderator'; if (!own && !byMod) continue;
+    const own = pr.o === 1, byMod = !own && isModPr(pr), sRank = rankPr(pr), who = own ? 'the owner' : ROLE_NAME[rolePr(pr)] ? 'a ' + ROLE_NAME[rolePr(pr)].toLowerCase() : 'a moderator'; if (!own && !byMod) continue;
     for (const e of pr.m){
       const key = p.peer + ':' + e[2]; if (modSeen.has(key)) continue; modSeen.add(key);
-      if (byMod){ if (e[1] === 'b') continue; if (e[0] === me ? (isOwner || amMod()) : protectedPr((peers.find(q => q.peer === e[0]) || {}).presence)) continue; }
+      if (byMod){ if (e[1] === 'b' && sRank < 2) continue; if (e[0] === me ? (isOwner || myRank() >= sRank) : rankPr((peers.find(q => q.peer === e[0]) || {}).presence) >= sRank) continue; }
       if (e[0] === me){
         if (e[1] === 'm' || e[1] === 'u'){ mutedMe = e[1] === 'm'; micApply(); say(mutedMe ? 'You have been silenced by ' + who + '.' : 'You have been unsilenced by ' + who + '.', 5); }
         else if (e[1] === 'x'){ crashGame('A moderator hit you with the crash stick.'); return; }
-        else { if (isOwner) continue; if (e[1] === 'b'){ banned = true; const until = typeof e[3] === 'number' ? e[3] : -1; try { if (until === -1) localStorage.setItem('s09Ban', '1'); else localStorage.setItem('s09BanUntil', String(until)); localStorage.setItem('s09BanR', e[4] || 'banned by the owner'); localStorage.setItem('s09BanWhy', 'the owner banned you' + (until === -1 ? '' : ' until ' + new Date(until).toLocaleString()) + (e[4] ? ' (' + e[4] + ')' : '')); } catch(x){} } else { kickedUntil = Date.now() + 120000; try { localStorage.setItem('s09KickUntil', String(kickedUntil)); } catch(x){} } removeSelf(e[1] === 'b' ? 'You have been banned by the owner.' : 'You were kicked by ' + who + '.'); return; }
+        else { if (isOwner) continue; if (e[1] === 'b'){ banned = true; const until = typeof e[3] === 'number' ? e[3] : -1; try { if (until === -1) localStorage.setItem('s09Ban', '1'); else localStorage.setItem('s09BanUntil', String(until)); localStorage.setItem('s09BanR', e[4] || 'banned by the owner'); localStorage.setItem('s09BanAt', String(Date.now())); localStorage.setItem('s09BanWhy', (own ? 'the owner' : who) + ' banned you' + (until === -1 ? '' : ' until ' + new Date(until).toLocaleString()) + (e[4] ? ' (' + e[4] + ')' : '')); } catch(x){} } else { kickedUntil = Date.now() + 120000; try { localStorage.setItem('s09KickUntil', String(kickedUntil)); } catch(x){} } removeSelf(e[1] === 'b' ? 'You have been banned by ' + who + '.' : 'You were kicked by ' + who + '.'); return; }
       } else if (e[1] === 'm') muted.add(e[0]); else if (e[1] === 'u') muted.delete(e[0]);
     }
   }
@@ -1078,6 +1114,13 @@ function press(r){
   else if (r.a === 'color') ui.s = 'color';
   else if (r.a === 'tban'){ if (isOwner){ ui.s = 'tban'; ui.msg = ''; } }
   else if (r.a === 'unb'){ if (isOwner){ ui.s = 'unb'; ui.msg = ''; repLoad(); } }
+  else if (r.a === 'roles'){ if (isOwner){ ui.s = 'roles'; ui.msg = ''; } }
+  else if (r.a === 'rlist'){ ui.s = 'rlist'; ui.rp = 0; ui.msg = ''; }
+  else if (r.a === 'rlp'){ const n = Math.ceil(staffList().length/5) || 1; ui.rp = ((ui.rp || 0) + 1) % n; }
+  else if (r.a.indexOf('rl:') === 0){ const p = modPeers().find(q => q.peer === r.a.slice(3)); if (p && isOwner){ const cur = rolePr(p.presence), nx = ROLE_CYC[(ROLE_CYC.indexOf(cur === 'owner' ? '' : cur) + 1) % ROLE_CYC.length]; setRole(p.presence.n, typeof p.presence.id === 'string' ? p.presence.id : '', nx); } }
+  else if (r.a.indexOf('rlc:') === 0){ const q = staffList()[+r.a.slice(4)]; if (q && isOwner) setRole(q.n, q.pid, ROLE_CYC[(ROLE_CYC.indexOf(q.r) + 1) % ROLE_CYC.length] || 'mod'); }
+  else if (r.a.indexOf('rlx:') === 0){ const q = staffList()[+r.a.slice(4)]; if (q && isOwner) setRole(q.n, q.pid, ''); }
+  else if (r.a === 'rname'){ if (isOwner){ ui.tbFor = 'role'; ui.s = 'tbr'; ui.txt = ''; } }
   else if (r.a.indexOf('unp:') === 0){ const pid = r.a.slice(4), b = (REP.bans || []).find(q => q.pid === pid); ownerUnban({pid:pid, n:b && b.name}); return; }
   else if (r.a === 'una'){ ownerUnban({all:1}); return; }
   else if (r.a === 'unn'){ if (isOwner){ ui.tbFor = 'unb'; ui.s = 'tbr'; ui.txt = ''; } }
@@ -1085,7 +1128,7 @@ function press(r){
   else if (r.a.indexOf('tbl:') === 0){ TB.len = +r.a.slice(4); }
   else if (r.a === 'tbgo'){ if (isOwner) testBanMe(); return; }
   else if (r.a === 'ksp'){ if (txtLen(ui.txt) < (ui.s === 'tbr' ? 80 : ui.s === 'name' || ui.s === 'famadd' ? 12 : 8) && ui.txt && !/ $/.test(ui.txt)) ui.txt += ' '; }
-  else if (r.a === 'back' && ui.s === 'tbr'){ ui.s = ui.tbFor === 'ban' ? 'banlen' : ui.tbFor === 'unb' ? 'unb' : 'tban'; }
+  else if (r.a === 'back' && ui.s === 'tbr'){ ui.s = ui.tbFor === 'ban' ? 'banlen' : ui.tbFor === 'unb' ? 'unb' : ui.tbFor === 'role' ? 'roles' : 'tban'; }
   else if (r.a === 'back'){ repStopVid(); ui.s = 'home'; if (typeof BMX !== 'undefined') BMX.bind = ''; }
   else if (r.a === 'stk') stickMove = !stickMove;
   else if (r.a === 'trn'){ smoothTurn = !smoothTurn; try { localStorage.setItem('s09Turn', smoothTurn ? 'smooth' : 'snap'); } catch(e){} }
@@ -1134,7 +1177,8 @@ function press(r){
   else if (r.a === 'del') ui.txt = Array.from(ui.txt).slice(0, -1).join('');
   else if (r.a.indexOf('col') === 0){ myColor = COLORS[+r.a.slice(3)]; try { localStorage.setItem('s09Color', myColor); } catch(e){} pub(); }
   else if (r.a === 'ok'){
-    if (ui.s === 'tbr' && ui.tbFor === 'unb'){ const nk = hbKey(ui.txt); ui.s = 'unb'; if (nk) ownerUnban({nk:nk, n:ui.txt.trim()}); else ui.msg = 'Type a name.'; }
+    if (ui.s === 'tbr' && ui.tbFor === 'role'){ const nm = ui.txt.trim(); ui.s = 'roles'; if (nmKey(nm)){ const cur = roleOf(nm, '', false) || (isModName(nm) ? 'mod' : ''); setRole(nm, '', ROLE_CYC[(ROLE_CYC.indexOf(cur) + 1) % ROLE_CYC.length]); } else ui.msg = 'Type a name.'; }
+    else if (ui.s === 'tbr' && ui.tbFor === 'unb'){ const nk = hbKey(ui.txt); ui.s = 'unb'; if (nk) ownerUnban({nk:nk, n:ui.txt.trim()}); else ui.msg = 'Type a name.'; }
     else if (ui.s === 'tbr'){ if (ui.tbFor === 'ban'){ ui.banWhy = ui.txt.trim(); ui.s = 'banlen'; } else { TB.why = ui.txt.trim(); ui.s = 'tban'; } }
     else if (ui.s === 'famadd'){ const n = ui.txt.toUpperCase().trim(); if (!n) ui.msg = 'Type a name.'; else if (fameList.indexOf(n) >= 0) ui.msg = 'Already on the wall.'; else { fameList.push(n); fameList = fameList.slice(0, 8); famSave(); famBuild(); pub(); ui.s = 'fame'; ui.msg = n + ' added to the hall of fame.'; } }
     else if (ui.txt.length < 3){ ui.msg = 'Too short.'; }
@@ -2220,7 +2264,7 @@ async function initNet(){
   try { if (localStorage.getItem('s09Unbanned')){ localStorage.removeItem('s09Unbanned'); setTimeout(() => say('Everyone has been unbanned. Have fun!', 8), 4000); } } catch(e){}
   ownerCheckDone = true; payClaim(); vipCheck(); grantsCheck(); setInterval(grantsCheck, 90000); modsFetch(); setInterval(modsFetch, 120000); setInterval(() => { if (banned && !isOwner) modsFetch(); }, 30000); if (isOwner){ repLoad(); owoLoad(); setInterval(() => { if (isOwner && state === 'lobby' && Date.now() - REP.at > 60000){ repLoad(); owoLoad(); } }, 15000); }
   setInterval(() => { try {
-    if (!isOwner && modPids.has(myPid) && isModName(myName) && !modClaim){ modClaim = nmKey(myName); try { localStorage.setItem('s09ModClaim', modClaim); } catch(e){} }
+    if (!isOwner && staffPid() && isModName(myName) && !modClaim){ modClaim = nmKey(myName); try { localStorage.setItem('s09ModClaim', modClaim); } catch(e){} }
     if (!isOwner && !nameAuto && !modNameOK(myName)){ myName = 'Subject ' + pad4(Math.random()*10000|0); nameAuto = true; try { localStorage.removeItem('s09Name'); } catch(e){} pub(); say('That name belongs to a moderator. You got a new name.', 6); drawTerm(); }
     if (isOwner && ownerMods.some(n => HARDBAN[hbKey(n)])){ ownerMods = ownerMods.filter(n => !HARDBAN[hbKey(n)]); try { localStorage.setItem('s09Mods', JSON.stringify(ownerMods)); } catch(e){} setMods(ownerMods, ownerModPids); modsPush(); pub({md:ownerMods.slice(), mp:ownerModPids.slice()}); }
     try { if (banned && localStorage.getItem('s09Ban') !== '1' && +(localStorage.getItem('s09BanUntil') || 0) && +(localStorage.getItem('s09BanUntil')) < Date.now()){ banned = false; banTest = false; ['s09BanUntil', 's09BanWhy', 's09BanR', 's09BanTest'].forEach(k => localStorage.removeItem(k)); roomLabel = 'Offline'; drawTerm(); } } catch(e){}
@@ -7231,7 +7275,7 @@ function hsClutter(){ const want = state === 'level' && round && round.m === 'h'
   setBoxes(lvBoxes.concat(HSC.boxes)); }
 function propCleanup(seen){ propBody.forEach((b, id) => { if (!seen.has(id) || !(state === 'level' && round && round.m === 'h')){ scene.remove(b.g); propBody.delete(id); } }); }
 /* ======================= MODERATOR ROOM: a door in the lobby; mods and the owner get in, anyone else is banned for a day ======================= */
-let MODG = null; const MODR = V(0, 0, -80), modDoorPos = V(-11.7, 1.3, -13.3); let crashStick = false, crashed = false; const myBd = {b:0, c:0, f:0};
+let MODG = null; const MODR = V(0, 0, -80), modDoorPos = V(-11.7, 1.3, -13.3); let crashStick = false, crashed = false, banStick = false; const myBd = {b:0, c:0, f:0};
 try { Object.assign(myBd, JSON.parse(localStorage.getItem('s09Bd') || '{}') || {}); } catch(e){}
 const bdStr = () => (myBd.b ? 'b' : '') + (myBd.c ? 'c' : '') + (myBd.f ? 'f' : '');
 const MDM = {gold:GOLD, velvet:new THREE.MeshStandardMaterial({color:0x3a0a12, roughness:.95, emissive:0x120205}), dark:new THREE.MeshStandardMaterial({color:0x121214, roughness:.5, metalness:.4, emissive:0x050505}), floor:new THREE.MeshStandardMaterial({color:0x1a1416, roughness:.6, emissive:0x070405, map:TX.metal})};
@@ -7323,6 +7367,10 @@ const MDM = {gold:GOLD, velvet:new THREE.MeshStandardMaterial({color:0x3a0a12, r
   /* the crash stick on its rack */
   const rk = new THREE.Group(); rk.position.set(cx + 9.2, 0, cz + 5.6); g.add(rk); const rb = new THREE.Mesh(new THREE.BoxGeometry(.5, 1.2, 1.2), MDM.dark); rb.position.y = .6; rk.add(rb);
   MODR.stick = makeStick(); MODR.stick.position.set(0, 1.55, 0); MODR.stick.rotation.z = .3; rk.add(MODR.stick); MODR.rack = rk;
+  /* the ban stick: head mods, head devs and the owner only */
+  const bk = new THREE.Group(); bk.position.set(cx + 9.2, 0, cz + 3.4); g.add(bk); const bb = new THREE.Mesh(new THREE.BoxGeometry(.5, 1.2, 1.2), MDM.dark); bb.position.y = .6; bk.add(bb);
+  MODR.bstick = redStick(makeStick()); MODR.bstick.position.set(0, 1.55, 0); MODR.bstick.rotation.z = .3; bk.add(MODR.bstick);
+  const bl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .4), new THREE.MeshBasicMaterial({map:labelTex('BAN STICK: HEAD MODS + HEAD DEVS', '#ff3030', 1600, 120, 60), transparent:true, fog:false})); bl.position.set(-.3, 2.4, 0); bl.rotation.y = -Math.PI/2; bk.add(bl);
   const rl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .4), new THREE.MeshBasicMaterial({map:labelTex('CRASH STICK: TOUCH TO TAKE / RETURN', '#ff4aff', 1600, 120, 60), transparent:true, fog:false})); rl.position.set(-.3, 2.4, 0); rl.rotation.y = -Math.PI/2; rk.add(rl);
 })();
 /* the lounge TV: a slow bouncing logo, redrawn only while you're in there */
@@ -7343,9 +7391,11 @@ function makeStick(){ const g = new THREE.Group(), m = new THREE.MeshStandardMat
   for (let i=0;i<3;i++){ const kn = new THREE.Mesh(new THREE.SphereGeometry(.011, 6, 5), m); kn.position.set(Math.cos(i*2.1)*.017, -.3 + i*.25, Math.sin(i*2.1)*.017); kn.scale.set(1, .6, 1); g.add(kn); }
   const tip = new THREE.Object3D(); tip.position.copy(pts[pts.length - 1]); g.add(tip); g.userData.tip = tip; return g; }
 function bdSave(){ try { localStorage.setItem('s09Bd', JSON.stringify(myBd)); } catch(e){} pub({bd:bdStr()}); beep(700, .08, 'sine', .1); }
-const heldStick = makeStick(); heldStick.visible = false; scene.add(heldStick); const _st = V(), _sq = new THREE.Quaternion();
+function redStick(g){ g.traverse(o => { if (o.material){ o.material = o.material.clone(); o.material.color = new THREE.Color(0xc01818); o.material.emissive = new THREE.Color(0x500000); } }); return g; }
+const heldStick = makeStick(); heldStick.visible = false; scene.add(heldStick);
+const heldBan = redStick(makeStick()); heldBan.visible = false; scene.add(heldBan); const BANSTICK_MS = 864e5; const _st = V(), _sq = new THREE.Quaternion();
 function modTick(dt, t, hw){
-  if (state !== 'lobby') { heldStick.visible = false; if (crashStick && state !== 'lobby') { } }
+  if (state !== 'lobby') { heldStick.visible = false; heldBan.visible = false; }
   if (state === 'lobby' && !modeRoom && near3(modDoorPos, .9) && performance.now() > portalLock){ portalLock = performance.now() + 2500;
     if (isOwner || amMod()){ flash.material.color.setHex(0xf0c040); flash.material.opacity = .6; setTimeout(() => flash.material.color.setHex(0xdadddf), 400); zone = 'Wm'; rig.position.set(MODR.x - 3, 0, MODR.z + 5.5); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = 0; camera.rotation.set(0, 0, 0); } vel.set(0, 0, 0); pub({z:zone}); modeRoom = 'm'; say('Moderator lounge. Wear your stuff, or grab the crash stick.', 5); }
     else { playS('ui_deny', {vol:1.6}); flash.material.color.setHex(0x8a0000); flash.material.opacity = .5; setTimeout(() => flash.material.color.setHex(0xdadddf), 500); { const hw0 = headW(), dx = hw0.x - modDoorPos.x, dz = hw0.z - modDoorPos.z, dl = Math.hypot(dx, dz) || 1; rig.position.x += dx/dl*.8; rig.position.z += dz/dl*.8; vel.set(0, 0, 0); } say('That room is for moderators only.', 3); } }
@@ -7364,9 +7414,20 @@ function modTick(dt, t, hw){
     modTvTick();
     MODR.items.forEach(it => { const on = it.isOn(), key = it.label + on; if (it.k !== key){ it.k = key; const g = it.g2; g.clearRect(0, 0, 512, 160); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f0c040'; g.font = '600 40px ' + FS; g.fillText(it.label, 256, 50); g.fillStyle = on ? '#3cff6a' : '#9aa1a5'; g.font = '700 46px ' + FM; g.fillText(on ? 'ON  (TOUCH TO TAKE OFF)' : 'OFF  (TOUCH TO WEAR)', 256, 118); it.t.needsUpdate = true; }
       if (it.model) it.model.rotation.y = t*.6; it.btn.getWorldPosition(it.wp); const hit = near3(it.wp, .45); if (hit && !it.pr){ it.on(); it.k = ''; } it.pr = hit; });
-    MODR.stick.visible = !crashStick; MODR.stick.getWorldPosition(_st); const sh = near3(_st, .5); if (sh && !MODR.spr){ crashStick = !crashStick; setTimeout(() => pub(), 0); beep(crashStick ? 300 : 600, .2, 'sawtooth', .1); say(crashStick ? 'You have the crash stick. Touch a player with it to crash their game.' : 'Crash stick returned.', 4); } MODR.spr = sh;
+    MODR.stick.visible = !crashStick; MODR.stick.getWorldPosition(_st); const sh = near3(_st, .5); if (sh && !MODR.spr){ crashStick = !crashStick; if (crashStick) banStick = false; setTimeout(() => pub(), 0); beep(crashStick ? 300 : 600, .2, 'sawtooth', .1); say(crashStick ? 'You have the crash stick. Touch a player with it to crash their game.' : 'Crash stick returned.', 4); } MODR.spr = sh;
+    if (MODR.bstick){ MODR.bstick.visible = !banStick; MODR.bstick.getWorldPosition(_st); const bh = near3(_st, .5); if (bh && !MODR.bpr){ if (myRank() >= 2){ banStick = !banStick; if (banStick) crashStick = false; beep(banStick ? 200 : 600, .25, 'sawtooth', .12); say(banStick ? 'You have the ban stick. Touch a player with it to ban them for a day.' : 'Ban stick returned.', 4); setTimeout(() => pub(), 0); } else { playS('ui_deny', {vol:1.4}); say('The ban stick is for head mods and head devs.', 3); } } MODR.bpr = bh; }
     if (near3(MODR.back.pos, 1.1) && performance.now() > portalLock){ portalLock = performance.now() + 2000; leaveModeRoom(); } }
   /* holding the stick: in VR it is in your right hand; on PC it sticks out in front of you */
+  if (banStick && myRank() < 2) banStick = false;
+  heldBan.visible = banStick && state === 'lobby';
+  if (heldBan.visible){ const Rb = hands[1 - HL()]; if (Rb.has){ heldBan.position.copy(Rb.vis); const grip = renderer.xr.getControllerGrip(1 - HL()); _sq.copy(rig.quaternion).multiply(grip.quaternion); heldBan.quaternion.copy(_sq); heldBan.rotateX(-Math.PI/2); }
+    else { camera.getWorldQuaternion(_sq); heldBan.position.copy(hw).add(V(.3, -.3, -.5).applyQuaternion(_sq)); heldBan.quaternion.copy(_sq); heldBan.rotateX(-1.1); }
+    heldBan.userData.tip.getWorldPosition(_st); const mr = myRank();
+    zonePeers().forEach(p => { const q = p.presence; if (!Array.isArray(q.p) || p.isMe || p.peer === myId() || q.o === 1 || rankPr(q) >= mr) return; const pts = [q.p, q.a, q.b].filter(Boolean);
+      if (pts.some(h => Math.hypot(h[0] - _st.x, h[1] - _st.y, h[2] - _st.z) < .45) || Math.hypot(q.p[0] - _st.x, q.p[2] - _st.z) < .35 && _st.y < q.p[1] + .3){ const last = MODR.banAt && MODR.banAt[p.peer]; if (last && performance.now() - last < 8000) return; (MODR.banAt || (MODR.banAt = {}))[p.peer] = performance.now();
+        const why = 'hit with the ban stick by ' + myName; modLog.push([p.peer, 'b', Date.now(), Date.now() + BANSTICK_MS, why]); while (modLog.length > 24) modLog.shift(); pub({m:modLog.slice()});
+        if (isOwner && typeof q.id === 'string') repApi('/r/admin', {key:repKey(), op:'ban', pid:q.id, name:String(q.n || ''), ms:BANSTICK_MS, why:why}).catch(() => {});
+        playS('crack', {vol:1.8}); beep(90, .5, 'sawtooth', .18); say('Banned ' + String(q.n || 'a player') + ' for a day.', 2.5); } }); }
   heldStick.visible = crashStick && state === 'lobby' && (isOwner || amMod()); if (!heldStick.visible) return;
   const Rh = hands[1 - HL()]; if (Rh.has){ heldStick.position.copy(Rh.vis); const grip = renderer.xr.getControllerGrip(1 - HL()); _sq.copy(rig.quaternion).multiply(grip.quaternion); heldStick.quaternion.copy(_sq); heldStick.rotateX(-Math.PI/2); }
   else { camera.getWorldQuaternion(_sq); heldStick.position.copy(hw).add(V(.3, -.3, -.5).applyQuaternion(_sq)); heldStick.quaternion.copy(_sq); heldStick.rotateX(-1.1); }
