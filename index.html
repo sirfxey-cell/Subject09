@@ -6635,7 +6635,8 @@ const AMC = {
   mov:{n:'MOVEMENT', c:[['plat', 'PLATFORMS', 1], ['fly', 'FLY', 1], ['speed', 'SPEED BOOST', 1], ['long', 'LONG ARMS', 1], ['lowg', 'LOW GRAVITY', 1], ['zerog', 'ZERO GRAVITY', 1]]},
   rig:{n:'RIG', c:[['ghost', 'GHOST MONKE', 1], ['invis', 'INVIS MONKE', 1], ['spaz', 'SPAZ RIG', 1], ['heli', 'HELICOPTER', 1], ['head', 'SPIN HEAD', 1], ['rgb', 'RAINBOW', 1]]},
   vis:{n:'VISUAL', c:[['esp', 'ESP', 1], ['tracers', 'TRACERS', 1], ['bright', 'FULLBRIGHT', 1]]},
-  troll:{n:'TROLL', c:[['tg', 'TARGET'], ['js', 'JUMP SCARE'], ['gm', 'GHOST MONKEY'], ['ns', 'NOISES'], ['bh', 'BEHIND YOU'], ['fl', 'FLING'], ['sp', 'SPIN THEM'], ['bl', 'BLIND'], ['fb', 'FAKE BAN'], ['pz', 'FREEZE'], ['bo', 'BLACKOUT'], ['st', 'STROBE'], ['rareall', 'RARE: EVERYONE'], ['rare', 'RARE: TARGET'], ['rareme', 'RARE: ME']]},
+  troll:{n:'TROLL', c:[['tg', 'TARGET'], ['js', 'JUMP SCARE'], ['gm', 'GHOST MONKEY'], ['ns', 'NOISES'], ['bh', 'BEHIND YOU'], ['fl', 'FLING'], ['sp', 'SPIN THEM'], ['bl', 'BLIND'], ['fb', 'FAKE BAN'], ['pz', 'FREEZE'], ['bo', 'BLACKOUT'], ['st', 'STROBE']]},
+  rare:{n:'RARE MONSTER', c:[['tg', 'TARGET'], ['rareall', 'EVERYONE'], ['rare', 'ONE PLAYER'], ['rareme', 'ME ONLY']]},
   op:{n:'OVERPOWERED', c:[['noclip', 'NOCLIP', 1], ['sspeed', 'SUPER SPEED', 1], ['tpgun', 'TELEPORT GUN', 1]]}};
 const amSpd = () => AM.on.sspeed ? 2.2 : AM.on.speed ? 1.4 : 1;
 const amGrav = () => AM.on.zerog || AM.on.fly ? 0 : AM.on.lowg ? .35 : 1;
@@ -6674,7 +6675,7 @@ function amUse(k){
   if (k === 'rareall'){ amSend('rare', '*'); playS('magic', {vol:.4, rate:.6}); say('The rare monster is coming for everyone.', 2); return; }
   if (k === 'rare' && tg === '*') return deny('Pick one player with TARGET first.');
   if (!T.length && tg !== '*') return deny('Nobody to target.');
-  amSend(k, tg); playS('magic', {vol:.4, rate:.7}); say(nm((AMC.troll.c.find(q => q[0] === k) || [0, k])[1]) + ' on ' + amTgtName().toLowerCase() + '.', 1.3);
+  amSend(k, tg); playS('magic', {vol:.4, rate:.7}); say(k === 'rare' ? 'The rare monster is coming for ' + amTgtName().toLowerCase() + '.' : nm((AMC.troll.c.find(q => q[0] === k) || [0, k])[1]) + ' on ' + amTgtName().toLowerCase() + '.', 1.6);
 }
 /* GO TO: finds the target in any lobby room, walks you into that room, then puts you right next to them */
 function amGoto(){
