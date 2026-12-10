@@ -744,7 +744,7 @@ const TW = 2.4, TH = 1.6, tcv = cv(768, 512), tg = tcv.getContext('2d'), tTex = 
 const term = new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshBasicMaterial({map:tTex, fog:false})); term.position.set(-11.78, 1.5, 2); term.rotation.y = Math.PI/2; lobbyG.add(term);
 /* ---------- the update log on the lobby computer: every change since the first upload ---------- */
 const UPD = [
- ['UPDATE 19', 'DEC 9 2026', ['Something new walks the long dark hallways. If your lamp dies and you are told to turn around, do not stay where it can see you.', 'Dying to a normal monster no longer flashes the face of the tall one. Only the monsters that have that face show it.', 'There are rumours of something worse. Almost nobody has seen it.', 'A warnings and terms screen now shows before the game loads. Tick the box to stop it showing again.']],
+ ['UPDATE 19', 'DEC 9 2026', ['Something new walks the long dark hallways. If your lamp dies and you are told to turn around, do not stay where it can see you.', 'Dying to a normal monster no longer flashes the face of the tall one. Only the monsters that have that face show it.', 'There are rumours of something worse. Almost nobody has seen it.', 'A warnings and terms screen now shows before the game loads. Tick the box to stop it showing again.', 'Your lamp will not work while it is anywhere on your screen.']],
  ['UPDATE 18', 'DEC 8 2026', ['Bigger lobby. The front of the lobby is twice as wide, and the doors along the front wall are spread out: Death Penalty, Exit, Endless Shift, Cosmetics.', 'Hide and Seek and Be the Monster are now rooms you walk into through the doorways at each end of the front of the lobby. No more portals. Your lamp turns on when you go in.', 'The mirror moved next to the Hide and Seek doorway.', 'Hall of Fame moved to the Be the Monster side. Notice board, vending machine and pipes that were left floating where the old walls were are back on walls.', 'Removed the old portal doors on the back wall.', 'The camera no longer has an orbit mode that spins around you on its own (V now switches first person, third person, facing you).', 'Smooth turning in VR ignores small stick drift, so you do not slowly turn on your own.', 'The Hide and Seek house no longer has wallpaper and a window covering its doorway, and the Be the Monster cage no longer has bars across its doorway.']],
  ['UPDATE 17', 'DEC 8 2026', ["Ostra's swimming pool, through the doorway in the left wall near the owner statue.", 'Badge colors: MOD gold, HEAD MOD blue, HEAD DEV red.', 'Players and monsters behind you are no longer drawn, and the next map is only drawn while you are in the main lobby. Less lag in the hall and the pool.', 'New wet floor sign, mop bucket and mop.', 'Death Penalty: the long silence in the opening speech in the cells is gone, and the prison draws fewer pieces.', 'The pool draws as a handful of pieces now.', 'Gore: torn strings are removed when you regrow, and ripped-off parts stay on the floor for four minutes (up to 24 at once) instead of vanishing after a minute.']],
  ['UPDATE 16', 'DEC 4 2026', ['Camera: turn it on in settings (CAMERA). Take photos and record videos in first or third person. PC: O photo, I video, V view. VR: right trigger photo, right stick click video.', 'Staff roles: mod, head mod and head dev. Head mods and head devs get the ban stick.', 'Ban stick bans show BAN PENDING until the staff member types how long and why.', 'Crash stick and ban stick only hit when you pull the trigger or click.', 'Typing board has symbols and emoji now.']],
@@ -6072,6 +6072,11 @@ function paleSpot(hw, force){ camera.getWorldDirection(fxV1); fxV1.y = 0; if (fx
 /* a spot a few steps in front of you, for its head to lean into view */
 function palePeekSpot(hw){ camera.getWorldDirection(fxV1); fxV1.y = 0; if (fxV1.lengthSq() < 1e-4) fxV1.set(0, 0, -1); fxV1.normalize(); const eye = V(hw.x, 1.6, hw.z);
   for (const d of [3.6, 3, 4.4, 2.5, 5.2]) for (const a of [.35, -.35, .2, -.2, .5, -.5, 0]){ const dx = fxV1.x*Math.cos(a) - fxV1.z*Math.sin(a), dz = fxV1.x*Math.sin(a) + fxV1.z*Math.cos(a), q = V(hw.x + dx*d, 1.6, hw.z + dz*d); if (!pathBlocked(eye, q)) return {p:q, a:a}; } return null; }
+/* is any part of its face on screen? then the lamp does not work at all */
+const _pv = V();
+function paleInView(){ const g = PALEM.g; if (!g || !g.visible) return false; const f = g.userData.face; f.updateWorldMatrix(true, false); camera.updateMatrixWorld();
+  { const hw = headW(); f.getWorldPosition(_pv); if (pathBlocked(V(hw.x, Math.min(hw.y, 1.6), hw.z), V(_pv.x, Math.min(_pv.y, 1.6), _pv.z))) return false; }
+  for (const q of [[0, 0], [-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]]){ _pv.set(q[0]*PALE_FW*1.3, q[1]*PALE_FH*1.3, 0).applyMatrix4(f.matrixWorld).project(camera); if (_pv.z < 1 && _pv.z > -1 && Math.abs(_pv.x) < 1.02 && Math.abs(_pv.y) < 1.02) return true; } return false; }
 const paleCanStart = () => state === 'level' && !round && !dead && !kill && !clMon && monsters.length && lvNav && !inSafe() && !TALL.ph && !PALEM.ph && !banPend;
 /* other monsters vanish, nothing warns you, and the master volume is ours */
 function paleQuiet(){ monsters.forEach(m => { m.g.visible = false; if (m.sh) m.sh.visible = false; m.stunT = Date.now() + 5000; if (m.st === 'chase' || m.st === 'alert'){ m.st = 'roam'; m.stT = 3; } m.near = false; }); tension = 0; }
@@ -6129,7 +6134,7 @@ function paleTick(dt){
     if (el >= 4.4){ PALEM.ph = 'chase'; PALEM.t0 = now; PALEM.para = false; tallHide(false); paleVol(1, .05); playS('scream', {vol:2.2, rate:.6, rv:0}); playS('bigroar', {vol:1.5, rate:1.2}); noiseBurst(.6, .5, 2000); thud(1); [0, 1].forEach(i => pulse(i, 1, 500)); flash.material.color.setHex(0x200000); flash.material.opacity = .45; PALEM.lost = 0; }
     return; }
   if (PALEM.ph === 'chase'){
-    TALL.blk = true; TALL.fk = (TALL.fk || 0) - dt; if (TALL.fk <= 0){ TALL.fon = !TALL.fon; TALL.fk = TALL.fon ? .1 + Math.random()*.6 : .03 + Math.random()*.15; } lampOn = TALL.fon;
+    TALL.blk = true; TALL.fk = (TALL.fk || 0) - dt; if (TALL.fk <= 0){ TALL.fon = !TALL.fon; TALL.fk = TALL.fon ? .1 + Math.random()*.6 : .03 + Math.random()*.15; } lampOn = TALL.fon && !paleInView();
     paleNav(hw); const N = lvNav, c = cellAt(p.x, p.z), D = PALEM.dist, dc = c >= 0 && D ? D[c] : -1; let tx = hw.x, tz = hw.z;
     if (dc > 0){ const e = N.nbr[c].filter(q => D[q[0]] === dc - 1)[0]; if (e){ const q = cellC(e[0]); fxV2.set(q[0] - e[1], 0, q[1] - e[2]).normalize(); tx = e[1] + fxV2.x*.9; tz = e[2] + fxV2.z*.9; if (Math.hypot(e[1] - p.x, e[2] - p.z) > .5){ tx = e[1]; tz = e[2]; } } }
     const sp = Math.min(6.0, 4.4 + el*.45); fxV2.set(tx - p.x, 0, tz - p.z); const dl = fxV2.length(); if (dl > .05){ fxV2.divideScalar(dl); const st = Math.min(dl, sp*dt); p.x += fxV2.x*st; p.z += fxV2.z*st; }
@@ -6145,7 +6150,7 @@ function paleTick(dt){
       /* you got far away: it is gone. sometimes something else noticed */
       const far = pd < 0 || pd > 12; paleEnd(true); playS('whoosh', {vol:.8, rate:.6}); if (far && Math.random() < .15) PALEM.rareAt = now + 6000 + Math.random()*6000; return; }
     return; }
-  if (PALEM.ph === 'lull'){ lampOn = true; hemi.intensity = PALEM.hemi0 === null ? hemi.intensity : PALEM.hemi0; lvFlick.forEach((m, i) => { m.visible = PALEM.flick[i] !== false; });
+  if (PALEM.ph === 'lull'){ lampOn = !paleInView(); hemi.intensity = PALEM.hemi0 === null ? hemi.intensity : PALEM.hemi0; lvFlick.forEach((m, i) => { m.visible = PALEM.flick[i] !== false; });
     if (el >= PALEM.lullT){ const s = palePeekSpot(hw); if (!s){ PALEM.t0 = now - (PALEM.lullT - .5)*1000; return; } PALEM.ph = 'peek'; PALEM.t0 = now; lampOn = false; beep(60, .2, 'square', .05);
       g.visible = true; g.userData.body.forEach(o => { o.visible = false; }); p.copy(s.p).setY(0); g.position.set(p.x, 1.62 - 2.38, p.z); PALEM.peekA = s.a > 0 ? 1 : -1; PALEM.peek0 = V(hw.x, 0, hw.z); PALEM.hb = 0; }
     return; }
@@ -6183,7 +6188,7 @@ function rareScreech(){ if (!ac) return; const out = ac.createGain(); out.gain.v
   [[1400, 3600, 'sawtooth'], [1900, 5200, 'square'], [700, 2400, 'sawtooth']].forEach(q => { const o = ac.createOscillator(); o.type = q[2]; o.frequency.setValueAtTime(q[0], t); o.frequency.exponentialRampToValueAtTime(q[1], t + .9); const g = ac.createGain(); g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.6); o.connect(g); g.connect(out); o.start(t); o.stop(t + 1.7); });
   const n = ac.sampleRate*1.6|0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let k=0;k<n;k++) d[k] = (Math.random()*2 - 1)*(1 - k/n); const s = ac.createBufferSource(); s.buffer = b; const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500; s.connect(hp); hp.connect(out); s.start(t); }
 function rareVoid(on){ let st = document.getElementById('s09void'); if (!st){ st = document.createElement('style'); st.id = 's09void'; st.textContent = 'body.s09void > *:not(canvas):not(#s09crash){visibility:hidden !important}'; document.head.appendChild(st); } document.body.classList.toggle('s09void', on); }
-function rareStart(){ rareVoid(true); RARE.ph = 'black'; RARE.t0 = performance.now(); RARE.lines = rareLines(); RARE.li = 0; RARE.hemi0 = hemi.intensity; vel.set(0, 0, 0); paleVol(0, .03); RARE.ac = rareAir(); lampOn = false; }
+function rareStart(){ rareVoid(true); RARE.ph = 'black'; RARE.t0 = performance.now(); RARE.lines = rareLines(); RARE.li = 0; RARE.hemi0 = hemi.intensity; vel.set(0, 0, 0); paleVol(0, .03); lampOn = false; }
 function rareTick(dt){
   if (!RARE.ph) return; const now = performance.now(), el = (now - RARE.t0)/1000, hw = headW();
   if (RARE.ph !== 'crash' && (state !== 'level' || dead)){ rareStop(); return; }
@@ -6197,11 +6202,11 @@ function rareTick(dt){
     const cur = !last || el < tType + tHold ? Math.floor(now/450)%2 === 0 : false; RARE.txt.draw(shown, '#f2f2f2', 'rgba(255,255,255,.25)', a, cur);
     const n = Math.floor(el/.075); if (el < tType && n !== RARE.tn){ RARE.tn = n; } 
     if (!last && el >= tType + tHold + tDel + .9){ RARE.li++; RARE.t0 = now; }
-    if (last && a <= 0){ RARE.txt.kill(); RARE.txt = null; RARE.ph = 'face'; RARE.t0 = now; RARE.br = rareBreath();
+    if (last && a <= 0){ RARE.txt.kill(); RARE.txt = null; RARE.ph = 'face'; RARE.t0 = now; RARE.ac = rareAir(); RARE.br = rareBreath();
       RARE.face = new THREE.Mesh(new THREE.PlaneGeometry(.5, .5*RARE_AR), new THREE.MeshBasicMaterial({map:RARETEX, transparent:true, opacity:0, depthTest:false, depthWrite:false, fog:false})); RARE.face.position.set(0, 0, -2.4); RARE.face.renderOrder = 996; camera.add(RARE.face); }
     return; }
-  if (RARE.ph === 'face'){ const u = Math.min(1, el/9); RARE.face.material.opacity = u*u; RARE.face.position.z = -2.4 + u*1.1; RARE.face.position.x = Math.sin(el*.7)*.01;
-    if (el >= 11.5){ RARE.ph = 'scare'; RARE.t0 = now; if (RARE.br){ RARE.br.stop(); RARE.br = null; } if (RARE.ac){ RARE.ac.stop(); RARE.ac = null; } camera.remove(RARE.face); RARE.face.material.dispose(); RARE.face = null;
+  if (RARE.ph === 'face'){ const u = Math.min(1, el/17); RARE.face.material.opacity = u*u; RARE.face.position.z = -2.4 + u*1.1; RARE.face.position.x = Math.sin(el*.7)*.01;
+    if (el >= 20){ RARE.ph = 'scare'; RARE.t0 = now; if (RARE.br){ RARE.br.stop(); RARE.br = null; } if (RARE.ac){ RARE.ac.stop(); RARE.ac = null; } camera.remove(RARE.face); RARE.face.material.dispose(); RARE.face = null;
       RARE.sc = paleSlam(RARETEX, .5, .5*RARE_AR); rareScreech(); if (AU.master) AU.master.gain.value = 1; playS('scream', {vol:2.4, rate:.55, rv:0}); playS('growl', {vol:2.4, rate:.5, rv:0}); thud(1); [0, 1].forEach(i => pulse(i, 1, 1500)); }
     return; }
   if (RARE.ph === 'scare'){ const k = Math.min(1, el/.1); RARE.sc.scale.setScalar(.12 + k*.16 + el*.04); RARE.sc.position.set((Math.random() - .5)*.04, -.02 + (Math.random() - .5)*.04, -.34);
