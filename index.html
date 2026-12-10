@@ -6091,6 +6091,9 @@ function paleEnd(escaped){
 }
 function paleNav(hw){ const N = lvNav, c0 = cellAt(hw.x, hw.z); if (c0 === PALEM.dpk && PALEM.dist) return; PALEM.dpk = c0; const D = PALEM.dist || (PALEM.dist = new Int16Array(NC)); D.fill(-1); if (c0 < 0 || !N.nbr[c0]) return; D[c0] = 0; const q = [c0]; for (let h=0;h<q.length;h++){ const c = q[h]; for (const e of N.nbr[c]) if (D[e[0]] < 0){ D[e[0]] = D[c] + 1; q.push(e[0]); } } }
 function paleSlam(tex, w, h){ const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({map:tex, color:new THREE.Color(2.6, 2.6, 2.6), transparent:true, depthTest:false, depthWrite:false, fog:false})); f.renderOrder = 995; f.scale.setScalar(.12); f.position.set(0, -.02, -.34); camera.add(f); return f; }
+function paleHeart(v){ [0, 1].forEach(i => pulse(i, .35*v, 90)); if (!ac || !AU.master) return; const t = ac.currentTime;
+  [[0, 1], [.26, .7]].forEach(q => { const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160; o.type = 'sine'; o.frequency.setValueAtTime(62, t + q[0]); o.frequency.exponentialRampToValueAtTime(34, t + q[0] + .16);
+    g.gain.setValueAtTime(0, t + q[0]); g.gain.linearRampToValueAtTime(.9*v*q[1], t + q[0] + .015); g.gain.exponentialRampToValueAtTime(.001, t + q[0] + .22); o.connect(lp); lp.connect(g); g.connect(AU.master); o.start(t + q[0]); o.stop(t + q[0] + .25); }); }
 function paleKill(why){ paleEnd(false); die(why, 'IT CAUGHT YOU', PALETEX); }
 function paleTick(dt){
   const now = performance.now();
@@ -6144,11 +6147,16 @@ function paleTick(dt){
     return; }
   if (PALEM.ph === 'lull'){ lampOn = true; hemi.intensity = PALEM.hemi0 === null ? hemi.intensity : PALEM.hemi0; lvFlick.forEach((m, i) => { m.visible = PALEM.flick[i] !== false; });
     if (el >= PALEM.lullT){ const s = palePeekSpot(hw); if (!s){ PALEM.t0 = now - (PALEM.lullT - .5)*1000; return; } PALEM.ph = 'peek'; PALEM.t0 = now; lampOn = false; beep(60, .2, 'square', .05);
-      g.visible = true; g.userData.body.forEach(o => { o.visible = false; }); p.copy(s.p).setY(0); g.position.set(p.x, 1.62 - 2.38, p.z); PALEM.peekA = s.a > 0 ? 1 : -1; }
+      g.visible = true; g.userData.body.forEach(o => { o.visible = false; }); p.copy(s.p).setY(0); g.position.set(p.x, 1.62 - 2.38, p.z); PALEM.peekA = s.a > 0 ? 1 : -1; PALEM.peek0 = V(hw.x, 0, hw.z); PALEM.hb = 0; }
     return; }
   if (PALEM.ph === 'peek'){ lampOn = false; hemi.intensity = 0; tallHide(true, hw); if (TALL.fl) TALL.fl.visible = false; face();
     /* the head slides out sideways from the edge of the doorway and stays there */
     const u = ease(Math.min(1, el/1.6)); if (H){ H.position.x = PALEM.peekA*(.9 - u*.9); H.rotation.z = PALEM.peekA*(1.25 - u*.2); }
+    /* your heart pounds, faster the longer it looks at you */
+    PALEM.hb -= dt; if (PALEM.hb <= 0){ PALEM.hb = Math.max(.42, .85 - el*.09); paleHeart(Math.min(1, .55 + el*.1)); }
+    /* run and it comes after you again */
+    if (Math.hypot(hw.x - PALEM.peek0.x, hw.z - PALEM.peek0.z) > 1.2){ PALEM.ph = 'chase'; PALEM.t0 = now; tallHide(false); tallGlow(false); if (H){ H.position.x = 0; H.rotation.z = -1.15; } PALEM.lost = 0;
+      playS('scream', {vol:2, rate:.62, rv:0}); thud(.8); [0, 1].forEach(i => pulse(i, .8, 300)); return; }
     if (el >= 3 + 1.6){ paleKill('It was waiting for you.'); }
     return; }
 }
