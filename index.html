@@ -744,7 +744,7 @@ const TW = 2.4, TH = 1.6, tcv = cv(768, 512), tg = tcv.getContext('2d'), tTex = 
 const term = new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshBasicMaterial({map:tTex, fog:false})); term.position.set(-11.78, 1.5, 2); term.rotation.y = Math.PI/2; lobbyG.add(term);
 /* ---------- the update log on the lobby computer: every change since the first upload ---------- */
 const UPD = [
- ['UPDATE 19', 'DEC 9 2026', ['Something new walks the long dark hallways. If your lamp dies and you are told to turn around, do not stay where it can see you.', 'Dying to a normal monster no longer flashes the face of the tall one. Only the monsters that have that face show it.', 'There are rumours of something worse. Almost nobody has seen it.', 'A warnings and terms screen now shows before the game loads. Tick the box to stop it showing again.', 'Your lamp will not work while it is anywhere on your screen.']],
+ ['UPDATE 19', 'DEC 9 2026', ['Something new walks the long dark hallways. If your lamp dies and you are told to turn around, do not stay where it can see you.', 'Dying to a normal monster no longer flashes the face of the tall one. Only the monsters that have that face show it.', 'There are rumours of something worse. Almost nobody has seen it.', 'A warnings and terms screen now shows before the game loads. Tick the box to stop it showing again.', 'Your lamp will not work while it is anywhere on your screen.', 'New sounds: a real air vent and breathing, a new scream for the rarest thing, and a shrieking scream when the hallway thing comes for you.']],
  ['UPDATE 18', 'DEC 8 2026', ['Bigger lobby. The front of the lobby is twice as wide, and the doors along the front wall are spread out: Death Penalty, Exit, Endless Shift, Cosmetics.', 'Hide and Seek and Be the Monster are now rooms you walk into through the doorways at each end of the front of the lobby. No more portals. Your lamp turns on when you go in.', 'The mirror moved next to the Hide and Seek doorway.', 'Hall of Fame moved to the Be the Monster side. Notice board, vending machine and pipes that were left floating where the old walls were are back on walls.', 'Removed the old portal doors on the back wall.', 'The camera no longer has an orbit mode that spins around you on its own (V now switches first person, third person, facing you).', 'Smooth turning in VR ignores small stick drift, so you do not slowly turn on your own.', 'The Hide and Seek house no longer has wallpaper and a window covering its doorway, and the Be the Monster cage no longer has bars across its doorway.']],
  ['UPDATE 17', 'DEC 8 2026', ["Ostra's swimming pool, through the doorway in the left wall near the owner statue.", 'Badge colors: MOD gold, HEAD MOD blue, HEAD DEV red.', 'Players and monsters behind you are no longer drawn, and the next map is only drawn while you are in the main lobby. Less lag in the hall and the pool.', 'New wet floor sign, mop bucket and mop.', 'Death Penalty: the long silence in the opening speech in the cells is gone, and the prison draws fewer pieces.', 'The pool draws as a handful of pieces now.', 'Gore: torn strings are removed when you regrow, and ripped-off parts stay on the floor for four minutes (up to 24 at once) instead of vanishing after a minute.']],
  ['UPDATE 16', 'DEC 4 2026', ['Camera: turn it on in settings (CAMERA). Take photos and record videos in first or third person. PC: O photo, I video, V view. VR: right trigger photo, right stick click video.', 'Staff roles: mod, head mod and head dev. Head mods and head devs get the ban stick.', 'Ban stick bans show BAN PENDING until the staff member types how long and why.', 'Crash stick and ban stick only hit when you pull the trigger or click.', 'Typing board has symbols and emoji now.']],
@@ -3915,7 +3915,7 @@ const SG = {
   groan:['groan1','groan2'], amb:['whisper1','creak1','creak2','scrape1','scrape2','chains1','chains2'], bones:['bones1','bones2','bones3'], crack:['crack1','crack2'], cloth:['cloth1','cloth2','cloth3','cloth4'],
   hit:['hit1','hit2','hit3'], drone:['drone1'], hum:['hum1'], room:['room1'], strings:['strings1','strings2'], win:['win1'], lose:['lose1'], dooropen:['dooropen'], doorclose:['doorclose'],
   servo:['servo1','servo2'], clank:['clank1','clank2','clank3'], lever:['lever1','lever2'], ui_ok:['ui_ok'], ui_back:['ui_back'], ui_open:['ui_open'], ui_err:['ui_err'], tick:['tick1','tick2'],
-  scream:['scream1'], paper:['paper1'], breath:['breath1','breath2'], grunt:['grunt1','grunt2','grunt3','grunt4'],
+  scream:['scream1'], screech:['screech1','screech2'], airvent:['airvent'], rarebreath:['rarebreath'], rarescream:['rarescream'], paper:['paper1'], breath:['breath1','breath2'], grunt:['grunt1','grunt2','grunt3','grunt4'],
   squish:['squish1','squish2','squish3','squish4'], punch:['punch1','punch2','punch3','punch4','punch5'], tear:['tear1'], hurt:['hurt1','hurt2','scream2'], poweroff:['poweroff1','poweroff2'], ebox:['ebox1'], magic:['magic1','magic2'],
   whoosh:['whoosh1','whoosh2'], swoosh:['swoosh1','swoosh2'], rattle:['rattle1','rattle2','rattle3'], ghurt:['ghurt1','ghurt2'], glass:['glass1'], rumble:['rumble1'], powerup:['powerup1'], ui_deny:['ui_deny'], ui_conf:['ui_conf'], bigroar:['bigroar'], scrape:['scrape1','scrape2'], coin:['coin1'], buy:['buy1'], whisper:['whisper1'], chains:['chains1','chains2']};
 const SB = {}; let sfxLoading = false;
@@ -6019,7 +6019,7 @@ function tallTick(dt){
   if (TALL.ph === 'dark'){ vel.set(0, 0, 0); look(); tallHide(true, hw); if (g){ g.userData.head.rotation.z = Math.sin(el*.9)*.06; g.userData.head.rotation.x = .12 + Math.sin(el*.6)*.03; } hemi.intensity = 0;
     if (el >= 5){ TALL.ph = 'scare'; TALL.t0 = now; if (g) g.visible = false; TALL.sc = tallScare();
       if (AU.master){ const t = ac.currentTime; AU.master.gain.cancelScheduledValues(t); AU.master.gain.setValueAtTime(1, t); }
-      playS('scream', {vol:2, rate:.72, rv:0}); playS('growl', {vol:2.4, rate:.55, rv:0}); playS('bigroar', {vol:1.4, rate:1.15}); noiseBurst(.8, .5, 2200); thud(1); beep(40, .9, 'sawtooth', .25);
+      playS('screech', {vol:2.6, rv:.04}); playS('growl', {vol:1.6, rate:.55, rv:0}); noiseBurst(.4, .35, 2600); thud(1); beep(40, .9, 'sawtooth', .25);
       flash.material.color.setHex(0x300000); flash.material.opacity = .5; [0, 1].forEach(i => pulse(i, 1, 700)); }
     return; }
   if (TALL.ph === 'scare'){ vel.set(0, 0, 0); const u = el; tallHide(true, hw); if (TALL.sc){ const k = Math.min(1, u/.12); TALL.sc.scale.setScalar(.15 + k*.1 + u*.03); TALL.sc.position.set((Math.random() - .5)*.025, -.02 + (Math.random() - .5)*.025, -.34); }
@@ -6131,7 +6131,7 @@ function paleTick(dt){
   if (PALEM.ph === 'stare'){ vel.set(0, 0, 0); lampOn = false; tallHide(true, hw); if (TALL.fl) TALL.fl.visible = false; face();
     /* you cannot move, there is no sound, and then it tilts its head */
     const u = ease((el - 2.4)/1.3); if (H){ H.rotation.z = -u*1.15 + (u > 0 && u < 1 ? Math.sin(el*40)*.03 : 0); H.rotation.x = u*.15; }
-    if (el >= 4.4){ PALEM.ph = 'chase'; PALEM.t0 = now; PALEM.para = false; tallHide(false); paleVol(1, .05); playS('scream', {vol:2.2, rate:.6, rv:0}); playS('bigroar', {vol:1.5, rate:1.2}); noiseBurst(.6, .5, 2000); thud(1); [0, 1].forEach(i => pulse(i, 1, 500)); flash.material.color.setHex(0x200000); flash.material.opacity = .45; PALEM.lost = 0; }
+    if (el >= 4.4){ PALEM.ph = 'chase'; PALEM.t0 = now; PALEM.para = false; tallHide(false); paleVol(1, .05); playS('screech', {vol:2.6, rv:.04}); playS('growl', {vol:1.2, rate:.5}); noiseBurst(.3, .3, 2600); thud(1); [0, 1].forEach(i => pulse(i, 1, 500)); flash.material.color.setHex(0x200000); flash.material.opacity = .45; PALEM.lost = 0; }
     return; }
   if (PALEM.ph === 'chase'){
     TALL.blk = true; TALL.fk = (TALL.fk || 0) - dt; if (TALL.fk <= 0){ TALL.fon = !TALL.fon; TALL.fk = TALL.fon ? .1 + Math.random()*.6 : .03 + Math.random()*.15; } lampOn = TALL.fon && !paleInView();
@@ -6161,7 +6161,7 @@ function paleTick(dt){
     PALEM.hb -= dt; if (PALEM.hb <= 0){ PALEM.hb = Math.max(.42, .85 - el*.09); paleHeart(Math.min(1, .55 + el*.1)); }
     /* run and it comes after you again */
     if (Math.hypot(hw.x - PALEM.peek0.x, hw.z - PALEM.peek0.z) > 1.2){ PALEM.ph = 'chase'; PALEM.t0 = now; tallHide(false); tallGlow(false); if (H){ H.position.x = 0; H.rotation.z = -1.15; } PALEM.lost = 0;
-      playS('scream', {vol:2, rate:.62, rv:0}); thud(.8); [0, 1].forEach(i => pulse(i, .8, 300)); return; }
+      playS('screech', {vol:2.4, rv:.04}); thud(.8); [0, 1].forEach(i => pulse(i, .8, 300)); return; }
     if (el >= 3 + 1.6){ paleKill('It was waiting for you.'); }
     return; }
 }
@@ -6172,7 +6172,8 @@ function rareLines(){ const vr = renderer.xr.isPresenting;
   return ['You thought you could run.', 'It was never chasing you.', 'It was moving you toward me.', 'Every room you hid in, I was already inside.', 'You have blinked 4,012 times since you got here. I counted.', 'You breathe louder when you are scared.',
     vr ? 'When you take the headset off, your room will be dark.' : 'When you look away from the screen, do not look at the corner.', 'I will be standing where you are not looking.', 'Found you.']; }
 /* only an air conditioner: low hum, fan rumble, a slow wobble */
-function rareAir(){ if (!ac) return null; const out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination); out.gain.linearRampToValueAtTime(.55, ac.currentTime + 1.5);
+function rareAir(){ if (!ac) return null; if (SB.airvent){ const out = ac.createGain(), src = ac.createBufferSource(); src.buffer = SB.airvent; src.loop = true; out.gain.value = 0; out.gain.linearRampToValueAtTime(1.1, ac.currentTime + 2.5); src.connect(out); out.connect(ac.destination); src.start(); return {out:out, stop(){ try { src.stop(); out.disconnect(); } catch(e){} }}; }
+  const out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination); out.gain.linearRampToValueAtTime(.55, ac.currentTime + 1.5);
   const n = ac.sampleRate*4, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let last = 0; for (let k=0;k<n;k++){ last = (last + .02*(Math.random()*2 - 1))/1.02; d[k] = last*3.2; }
   const src = ac.createBufferSource(); src.buffer = b; src.loop = true; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; src.connect(lp); lp.connect(out); src.start();
   const hum = ac.createOscillator(), hg = ac.createGain(); hum.frequency.value = 60; hg.gain.value = .05; hum.connect(hg); hg.connect(out); hum.start();
@@ -6180,11 +6181,13 @@ function rareAir(){ if (!ac) return null; const out = ac.createGain(); out.gain.
   const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = .23; lg.gain.value = 90; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
   return {out:out, stop(){ try { [src, hum, h2, lfo].forEach(o => o.stop()); out.disconnect(); } catch(e){} }}; }
 /* slow breathing, close, also outside the game's own volume */
-function rareBreath(){ if (!ac) return null; const out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination); const n = ac.sampleRate*2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let k=0;k<n;k++) d[k] = Math.random()*2 - 1;
+function rareBreath(){ if (!ac) return null; if (SB.rarebreath){ const out = ac.createGain(), src = ac.createBufferSource(); src.buffer = SB.rarebreath; out.gain.value = 1.3; src.connect(out); out.connect(ac.destination); src.start(); return {stop(){ try { src.stop(); out.disconnect(); } catch(e){} }}; }
+  const out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination); const n = ac.sampleRate*2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let k=0;k<n;k++) d[k] = Math.random()*2 - 1;
   const src = ac.createBufferSource(); src.buffer = b; src.loop = true; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = .8; src.connect(bp); bp.connect(out); src.start();
   const t0 = ac.currentTime; for (let i=0;i<12;i++){ const t = t0 + i*3.1; out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(.32, t + 1.1); out.gain.linearRampToValueAtTime(.04, t + 1.4); out.gain.linearRampToValueAtTime(.42, t + 2.2); out.gain.linearRampToValueAtTime(0, t + 3); }
   return {stop(){ try { src.stop(); out.disconnect(); } catch(e){} }}; }
-function rareScreech(){ if (!ac) return; const out = ac.createGain(); out.gain.value = 1.4; out.connect(ac.destination); const t = ac.currentTime;
+function rareScreech(){ if (!ac) return; if (SB.rarescream){ const o = ac.createGain(), src = ac.createBufferSource(); src.buffer = SB.rarescream; o.gain.value = 2.2; src.connect(o); o.connect(ac.destination); src.start(); return; }
+  const out = ac.createGain(); out.gain.value = 1.4; out.connect(ac.destination); const t = ac.currentTime;
   [[1400, 3600, 'sawtooth'], [1900, 5200, 'square'], [700, 2400, 'sawtooth']].forEach(q => { const o = ac.createOscillator(); o.type = q[2]; o.frequency.setValueAtTime(q[0], t); o.frequency.exponentialRampToValueAtTime(q[1], t + .9); const g = ac.createGain(); g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.6); o.connect(g); g.connect(out); o.start(t); o.stop(t + 1.7); });
   const n = ac.sampleRate*1.6|0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let k=0;k<n;k++) d[k] = (Math.random()*2 - 1)*(1 - k/n); const s = ac.createBufferSource(); s.buffer = b; const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500; s.connect(hp); hp.connect(out); s.start(t); }
 function rareVoid(on){ let st = document.getElementById('s09void'); if (!st){ st = document.createElement('style'); st.id = 's09void'; st.textContent = 'body.s09void > *:not(canvas):not(#s09crash){visibility:hidden !important}'; document.head.appendChild(st); } document.body.classList.toggle('s09void', on); }
@@ -6207,7 +6210,7 @@ function rareTick(dt){
     return; }
   if (RARE.ph === 'face'){ const u = Math.min(1, el/17); RARE.face.material.opacity = u*u; RARE.face.position.z = -2.4 + u*1.1; RARE.face.position.x = Math.sin(el*.7)*.01;
     if (el >= 20){ RARE.ph = 'scare'; RARE.t0 = now; if (RARE.br){ RARE.br.stop(); RARE.br = null; } if (RARE.ac){ RARE.ac.stop(); RARE.ac = null; } camera.remove(RARE.face); RARE.face.material.dispose(); RARE.face = null;
-      RARE.sc = paleSlam(RARETEX, .5, .5*RARE_AR); rareScreech(); if (AU.master) AU.master.gain.value = 1; playS('scream', {vol:2.4, rate:.55, rv:0}); playS('growl', {vol:2.4, rate:.5, rv:0}); thud(1); [0, 1].forEach(i => pulse(i, 1, 1500)); }
+      RARE.sc = paleSlam(RARETEX, .5, .5*RARE_AR); rareScreech(); thud(1); [0, 1].forEach(i => pulse(i, 1, 1500)); }
     return; }
   if (RARE.ph === 'scare'){ const k = Math.min(1, el/.1); RARE.sc.scale.setScalar(.12 + k*.16 + el*.04); RARE.sc.position.set((Math.random() - .5)*.04, -.02 + (Math.random() - .5)*.04, -.34);
     /* then the picture tears apart */

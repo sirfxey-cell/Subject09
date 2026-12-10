@@ -18,3 +18,8 @@ the Oculus Audio Pack subway sound.
 ## Music
 
 "Level Up" and "Waiting Room" were made for this game with Suno (Pro plan).
+
+`airvent.mp3`, `rarebreath.mp3`, `screech1.mp3`, `screech2.mp3` and `rarescream.mp3` are new mixes made for this game from
+CC0 recordings: Ben Burnes ("bb - Fans and Drones", "BB_Retail Therapy Sample Pack", "BB_2HTC Samples Vol 4") and
+rubberduck's "80 CC0 creature SFX" / "80 CC0 creature SFX 2" (screams, howl, breaths), found through the free-sfx-library
+collection on GitHub. Released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
