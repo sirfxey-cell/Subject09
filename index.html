@@ -744,7 +744,7 @@ const TW = 2.4, TH = 1.6, tcv = cv(768, 512), tg = tcv.getContext('2d'), tTex = 
 const term = new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshBasicMaterial({map:tTex, fog:false})); term.position.set(-11.78, 1.5, 2); term.rotation.y = Math.PI/2; lobbyG.add(term);
 /* ---------- the update log on the lobby computer: every change since the first upload ---------- */
 const UPD = [
- ['UPDATE 19', 'DEC 9 2026', ['Something new walks the long dark hallways. If your lamp dies and you are told to turn around, do not stay where it can see you.', 'Dying to a normal monster no longer flashes the face of the tall one. Only the monsters that have that face show it.', 'There are rumours of something worse. Almost nobody has seen it.']],
+ ['UPDATE 19', 'DEC 9 2026', ['Something new walks the long dark hallways. If your lamp dies and you are told to turn around, do not stay where it can see you.', 'Dying to a normal monster no longer flashes the face of the tall one. Only the monsters that have that face show it.', 'There are rumours of something worse. Almost nobody has seen it.', 'A warnings and terms screen now shows before the game loads. Tick the box to stop it showing again.']],
  ['UPDATE 18', 'DEC 8 2026', ['Bigger lobby. The front of the lobby is twice as wide, and the doors along the front wall are spread out: Death Penalty, Exit, Endless Shift, Cosmetics.', 'Hide and Seek and Be the Monster are now rooms you walk into through the doorways at each end of the front of the lobby. No more portals. Your lamp turns on when you go in.', 'The mirror moved next to the Hide and Seek doorway.', 'Hall of Fame moved to the Be the Monster side. Notice board, vending machine and pipes that were left floating where the old walls were are back on walls.', 'Removed the old portal doors on the back wall.', 'The camera no longer has an orbit mode that spins around you on its own (V now switches first person, third person, facing you).', 'Smooth turning in VR ignores small stick drift, so you do not slowly turn on your own.', 'The Hide and Seek house no longer has wallpaper and a window covering its doorway, and the Be the Monster cage no longer has bars across its doorway.']],
  ['UPDATE 17', 'DEC 8 2026', ["Ostra's swimming pool, through the doorway in the left wall near the owner statue.", 'Badge colors: MOD gold, HEAD MOD blue, HEAD DEV red.', 'Players and monsters behind you are no longer drawn, and the next map is only drawn while you are in the main lobby. Less lag in the hall and the pool.', 'New wet floor sign, mop bucket and mop.', 'Death Penalty: the long silence in the opening speech in the cells is gone, and the prison draws fewer pieces.', 'The pool draws as a handful of pieces now.', 'Gore: torn strings are removed when you regrow, and ripped-off parts stay on the floor for four minutes (up to 24 at once) instead of vanishing after a minute.']],
  ['UPDATE 16', 'DEC 4 2026', ['Camera: turn it on in settings (CAMERA). Take photos and record videos in first or third person. PC: O photo, I video, V view. VR: right trigger photo, right stick click video.', 'Staff roles: mod, head mod and head dev. Head mods and head devs get the ban stick.', 'Ban stick bans show BAN PENDING until the staff member types how long and why.', 'Crash stick and ban stick only hit when you pull the trigger or click.', 'Typing board has symbols and emoji now.']],
@@ -6057,7 +6057,7 @@ function paleMake(){
   const h = new THREE.Group(); h.position.set(0, 2.38, .04); g.add(h);
   const back = new THREE.Mesh(new THREE.SphereGeometry(.27, 14, 10), TALLBM); back.scale.set(.95, 1.55, .7); back.position.z = -.08; h.add(back);
   const f = new THREE.Mesh(new THREE.PlaneGeometry(PALE_FW, PALE_FH), new THREE.MeshBasicMaterial({map:PALETEX, color:new THREE.Color(7, 7, 7), transparent:true, depthWrite:false, fog:false, side:THREE.DoubleSide})); f.position.z = .06; f.renderOrder = 5; f.scale.setScalar(1.3); h.add(f);
-  g.userData.head = h; g.userData.face = f; g.userData.back = back; g.userData.body = g.children.filter(o => o !== h); g.userData.keepVis = true; return g;
+  g.userData.head = h; g.userData.face = f; g.userData.back = back; g.userData.body = g.children.filter(o => o !== h); g.userData.body.forEach(o => { o.visible = false; }); back.visible = false; g.userData.keepVis = true; return g;
 }
 /* small text that floats in front of your eyes (works on a screen and in a headset) */
 function paleTextMake(){ const c = cv(1024, 160), x = c.getContext('2d'), tex = new THREE.CanvasTexture(c), m = new THREE.Mesh(new THREE.PlaneGeometry(.56, .0875), new THREE.MeshBasicMaterial({map:tex, transparent:true, depthTest:false, depthWrite:false, fog:false}));
@@ -6107,9 +6107,18 @@ function paleTick(dt){
     if (el >= 2.6){ PALEM.off = 0; PALEM.ph = 'text'; PALEM.t0 = now; PALEM.txt = paleTextMake(); g.visible = true; tallGlow(false); face(); }
     return; }
   if (PALEM.ph === 'text'){ vel.set(0, 0, 0); lampOn = false; tallHide(true, hw); if (TALL.fl) TALL.fl.visible = el < 0; face();
-    const a = Math.min(1, el/1.2); PALEM.txt.draw('turn around', '#060606', 'rgba(170,170,170,.55)', a, false);
+    /* ignore it and it gets angrier: the words get bigger, redder and shake, and something breathes closer each time */
+    const st = el < 4.5 ? 0 : el < 8.5 ? 1 : el < 11.5 ? 2 : 3, a = Math.min(1, el/1.2), T = PALEM.txt;
+    T.draw(['turn around', 'turn around.', 'TURN AROUND', 'TURN AROUND NOW'][st], ['#060606', '#1a0303', '#700000', '#c00000'][st], ['rgba(170,170,170,.55)', 'rgba(200,120,110,.6)', 'rgba(255,40,20,.7)', 'rgba(255,20,10,.95)'][st], a, false);
+    const sh = [0, .002, .006, .014][st]; T.m.scale.setScalar(1 + st*.22); T.m.position.set((Math.random() - .5)*sh, .03 + (Math.random() - .5)*sh, -.62);
+    if (st !== PALEM.ang){ PALEM.ang = st; camera.getWorldDirection(fxV1); const bx = hw.x - fxV1.x*.6, bz = hw.z - fxV1.z*.6;
+      if (st === 1){ playS('whisper', {at:[bx, hw.y, bz], vol:1.6, rate:.75}); thud(.3); }
+      if (st === 2){ playS('growl', {at:[bx, hw.y, bz], vol:1.8, rate:.55}); thud(.6); [0, 1].forEach(i => pulse(i, .5, 200)); }
+      if (st === 3){ playS('breath', {at:[hw.x - fxV1.x*.3, hw.y, hw.z - fxV1.z*.3], vol:2.6, rate:.55}); playS('creatureverb', {at:[bx, hw.y, bz], vol:2, rate:.6}); thud(1); [0, 1].forEach(i => pulse(i, .9, 400)); } }
     camera.getWorldDirection(fxV3); fxV4.set(p.x - hw.x, (2.38) - hw.y, p.z - hw.z).normalize(); const sees = fxV3.dot(fxV4) > .93;
-    if (sees || el > 16){ PALEM.txt.kill(); PALEM.txt = null; PALEM.ph = 'stare'; PALEM.t0 = now; paleVol(0, .04); thud(.25); }
+    if (sees){ T.kill(); PALEM.txt = null; PALEM.ang = -1; PALEM.ph = 'stare'; PALEM.t0 = now; paleVol(0, .04); thud(.25); }
+    /* still not turned around: it does not wait any more */
+    else if (el > 15){ PALEM.ang = -1; paleKill('You did not turn around.'); }
     return; }
   if (PALEM.ph === 'stare'){ vel.set(0, 0, 0); lampOn = false; tallHide(true, hw); if (TALL.fl) TALL.fl.visible = false; face();
     /* you cannot move, there is no sound, and then it tilts its head */
