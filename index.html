@@ -327,6 +327,7 @@ let ac, sfxG = null;
 const SV = {m:.7, e:1, v:1}; try { Object.assign(SV, JSON.parse(localStorage.getItem('s09Vol') || '{}')); } catch(e){}
 function saveVol(){ try { localStorage.setItem('s09Vol', JSON.stringify(SV)); } catch(e){} if (sfxG) sfxG.gain.value = SV.e; }
 function sfxBus(){ if (!sfxG){ sfxG = ac.createGain(); sfxG.gain.value = SV.e; sfxG.connect(auMaster()); sfxG.connect(AU.rev); } return sfxG; }
+const MEDIA = new Set(); { const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function(){ MEDIA.add(this); return pl.apply(this, arguments); }; }
 function beep(f, d, type, v, delay){ if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + (delay||0); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v||.1, t); g.gain.exponentialRampToValueAtTime(.0001, t+d); o.connect(g); g.connect(sfxBus()); o.start(t); o.stop(t+d); }
 function initAudio(){ if (!ac){ ac = new (window.AudioContext || window.webkitAudioContext)(); [46, 69.5].forEach(f => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = .012; o.connect(g); g.connect(sfxBus()); o.start(); }); loadSfx(); } if (ac.state === 'suspended') ac.resume(); }
 const gps = [], conn = [], hnd = [];
@@ -6172,7 +6173,8 @@ function rareLines(){ const vr = renderer.xr.isPresenting;
   return ['You thought you could run.', 'It was never chasing you.', 'It was moving you toward me.', 'Every room you hid in, I was already inside.', 'You have blinked 4,012 times since you got here. I counted.', 'You breathe louder when you are scared.',
     vr ? 'When you take the headset off, your room will be dark.' : 'When you look away from the screen, do not look at the corner.', 'I will be standing where you are not looking.', 'Found you.']; }
 /* only an air conditioner: low hum, fan rumble, a slow wobble */
-function rareAir(){ if (!ac) return null; if (SB.airvent){ const out = ac.createGain(), src = ac.createBufferSource(); src.buffer = SB.airvent; src.loop = true; out.gain.value = 0; out.gain.linearRampToValueAtTime(1.1, ac.currentTime + 2.5); src.connect(out); out.connect(ac.destination); src.start(); return {out:out, stop(){ try { src.stop(); out.disconnect(); } catch(e){} }}; }
+function rareAC(){ if (!RARE.ctx){ try { RARE.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ RARE.ctx = ac; } } if (RARE.ctx && RARE.ctx.state === 'suspended' && RARE.ctx !== ac) RARE.ctx.resume().catch(() => {}); return RARE.ctx; }
+function rareAir(){ if (!ac) return null; if (SB.airvent){ const X = rareAC(), out = X.createGain(), src = X.createBufferSource(); src.buffer = SB.airvent; src.loop = true; out.gain.value = 0; out.gain.setValueAtTime(0, X.currentTime); out.gain.linearRampToValueAtTime(1.1, X.currentTime + 2.5); src.connect(out); out.connect(X.destination); src.start(); return {out:out, stop(){ try { src.stop(); out.disconnect(); } catch(e){} }}; }
   const out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination); out.gain.linearRampToValueAtTime(.55, ac.currentTime + 1.5);
   const n = ac.sampleRate*4, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let last = 0; for (let k=0;k<n;k++){ last = (last + .02*(Math.random()*2 - 1))/1.02; d[k] = last*3.2; }
   const src = ac.createBufferSource(); src.buffer = b; src.loop = true; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; src.connect(lp); lp.connect(out); src.start();
@@ -6181,22 +6183,24 @@ function rareAir(){ if (!ac) return null; if (SB.airvent){ const out = ac.create
   const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = .23; lg.gain.value = 90; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
   return {out:out, stop(){ try { [src, hum, h2, lfo].forEach(o => o.stop()); out.disconnect(); } catch(e){} }}; }
 /* slow breathing, close, also outside the game's own volume */
-function rareBreath(){ if (!ac) return null; if (SB.rarebreath){ const out = ac.createGain(), src = ac.createBufferSource(); src.buffer = SB.rarebreath; out.gain.value = 1.3; src.connect(out); out.connect(ac.destination); src.start(); return {stop(){ try { src.stop(); out.disconnect(); } catch(e){} }}; }
+function rareBreath(){ if (!ac) return null; if (SB.rarebreath){ const X = rareAC(), out = X.createGain(), src = X.createBufferSource(); src.buffer = SB.rarebreath; out.gain.value = 1.3; src.connect(out); out.connect(X.destination); src.start(); return {stop(){ try { src.stop(); out.disconnect(); } catch(e){} }}; }
   const out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination); const n = ac.sampleRate*2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let k=0;k<n;k++) d[k] = Math.random()*2 - 1;
   const src = ac.createBufferSource(); src.buffer = b; src.loop = true; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = .8; src.connect(bp); bp.connect(out); src.start();
   const t0 = ac.currentTime; for (let i=0;i<12;i++){ const t = t0 + i*3.1; out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(.32, t + 1.1); out.gain.linearRampToValueAtTime(.04, t + 1.4); out.gain.linearRampToValueAtTime(.42, t + 2.2); out.gain.linearRampToValueAtTime(0, t + 3); }
   return {stop(){ try { src.stop(); out.disconnect(); } catch(e){} }}; }
-function rareScreech(){ if (!ac) return; if (SB.rarescream){ const o = ac.createGain(), src = ac.createBufferSource(); src.buffer = SB.rarescream; o.gain.value = 2.2; src.connect(o); o.connect(ac.destination); src.start(); RARE.scr = {stop(){ try { src.stop(); o.disconnect(); } catch(e){} }}; return; }
+function rareScreech(){ if (!ac) return; if (SB.rarescream){ const X = rareAC(), o = X.createGain(), src = X.createBufferSource(); src.buffer = SB.rarescream; o.gain.value = 2.2; src.connect(o); o.connect(X.destination); src.start(); RARE.scr = {stop(){ try { src.stop(); o.disconnect(); } catch(e){} }}; return; }
   const out = ac.createGain(); out.gain.value = 1.4; out.connect(ac.destination); const t = ac.currentTime;
   [[1400, 3600, 'sawtooth'], [1900, 5200, 'square'], [700, 2400, 'sawtooth']].forEach(q => { const o = ac.createOscillator(); o.type = q[2]; o.frequency.setValueAtTime(q[0], t); o.frequency.exponentialRampToValueAtTime(q[1], t + .9); const g = ac.createGain(); g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.6); o.connect(g); g.connect(out); o.start(t); o.stop(t + 1.7); });
   const n = ac.sampleRate*1.6|0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let k=0;k<n;k++) d[k] = (Math.random()*2 - 1)*(1 - k/n); const s = ac.createBufferSource(); s.buffer = b; const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500; s.connect(hp); hp.connect(out); s.start(t); }
 function rareVoid(on){ let st = document.getElementById('s09void'); if (!st){ st = document.createElement('style'); st.id = 's09void'; st.textContent = 'body.s09void > *:not(canvas):not(#s09crash){visibility:hidden !important}'; document.head.appendChild(st); } document.body.classList.toggle('s09void', on); }
 function rareTroll(){ if (RARE.ph || dead) return false; if (PALEM.ph) paleEnd(false); if (TALL.ph) tallEnd(false); if (kill) return false; OP.menu = false; rareStart(); return true; }
-function rareStart(){ rareVoid(true); RARE.st0 = state; RARE.ph = 'black'; RARE.t0 = performance.now(); RARE.lines = rareLines(); RARE.li = 0; RARE.hemi0 = hemi.intensity; vel.set(0, 0, 0); paleVol(0, .03); lampOn = false; }
+function rareHush(on){ if (on){ RARE.muted = RARE.muted || new Set(); MEDIA.forEach(m => { if (!m.muted){ m.muted = true; RARE.muted.add(m); } }); if (ac && ac.state === 'running' && RARE.ctx !== ac){ ac.suspend().catch(() => {}); RARE.acOff = true; } return; }
+  if (RARE.muted){ RARE.muted.forEach(m => { m.muted = false; }); RARE.muted = null; } if (RARE.acOff && ac){ ac.resume().catch(() => {}); RARE.acOff = false; } }
+function rareStart(){ rareAC(); rareHush(true); rareVoid(true); RARE.st0 = state; RARE.ph = 'black'; RARE.t0 = performance.now(); RARE.lines = rareLines(); RARE.li = 0; RARE.hemi0 = hemi.intensity; vel.set(0, 0, 0); paleVol(0, .03); lampOn = false; }
 function rareTick(dt){
   if (!RARE.ph) return; const now = performance.now(), el = (now - RARE.t0)/1000, hw = headW();
   if (RARE.ph !== 'crash' && (state !== (RARE.st0 || 'level') || dead)){ rareStop(); return; }
-  vel.set(0, 0, 0); lampOn = false; hemi.intensity = 0; tallHide(true, hw); if (TALL.fl) TALL.fl.visible = false; paleQuiet(); if (AU.master && RARE.ph !== 'scare') AU.master.gain.value = 0;
+  vel.set(0, 0, 0); lampOn = false; hemi.intensity = 0; tallHide(true, hw); if (TALL.fl) TALL.fl.visible = false; paleQuiet(); if (RARE.ph !== 'crash') rareHush(true); if (AU.master && RARE.ph !== 'scare') AU.master.gain.value = 0;
   if (RARE.ph === 'black'){ if (el > 4){ RARE.ph = 'type'; RARE.t0 = now; RARE.txt = paleTextMake(); RARE.ts = 0; } return; }
   if (RARE.ph === 'type'){
     /* each line types itself out, sits there, then deletes itself letter by letter */
@@ -6221,11 +6225,11 @@ function rareTick(dt){
     if (el > 2.4){ RARE.ph = 'crash'; RARE.t0 = now; if (RARE.stu) RARE.stu.stick(); RARE.hitch = now + 1e9; rareCrash(); }
     return; }
 }
-function rareStop(){ RARE.hitch = 0; if (RARE.stu){ RARE.stu.stop(); RARE.stu = null; } if (RARE.scr){ RARE.scr.stop(); RARE.scr = null; } if (RARE.txt){ RARE.txt.kill(); RARE.txt = null; } if (RARE.face){ camera.remove(RARE.face); RARE.face = null; } if (RARE.sc){ camera.remove(RARE.sc); RARE.sc = null; } if (RARE.ac){ RARE.ac.stop(); RARE.ac = null; } if (RARE.br){ RARE.br.stop(); RARE.br = null; }
+function rareStop(){ RARE.hitch = 0; rareHush(false); if (RARE.stu){ RARE.stu.stop(); RARE.stu = null; } if (RARE.scr){ RARE.scr.stop(); RARE.scr = null; } if (RARE.txt){ RARE.txt.kill(); RARE.txt = null; } if (RARE.face){ camera.remove(RARE.face); RARE.face = null; } if (RARE.sc){ camera.remove(RARE.sc); RARE.sc = null; } if (RARE.ac){ RARE.ac.stop(); RARE.ac = null; } if (RARE.br){ RARE.br.stop(); RARE.br = null; }
   if (RARE.gl){ RARE.gl.kill(); RARE.gl = null; } tallHide(false); rareVoid(false); if (!VB.on) hudM.visible = true; if (RARE.hemi0 != null && !dead) hemi.intensity = RARE.hemi0; paleVol(1, .3); RARE.ph = ''; }
 /* the sound "lags": tiny pieces of the scream repeat and skip like a frozen game, then one piece sticks */
-function rareStutter(){ if (!ac || !SB.rarescream) return null; const B = SB.rarescream, src = ac.createBufferSource(), g = ac.createGain(), L = B.duration; let a = .15, w = .07;
-  src.buffer = B; src.loop = true; src.loopStart = a; src.loopEnd = a + w; g.gain.value = 2; src.connect(g); g.connect(ac.destination); src.start(0, a);
+function rareStutter(){ if (!ac || !SB.rarescream) return null; const X = rareAC(), B = SB.rarescream, src = X.createBufferSource(), g = X.createGain(), L = B.duration; let a = .15, w = .07;
+  src.buffer = B; src.loop = true; src.loopStart = a; src.loopEnd = a + w; g.gain.value = 2; src.connect(g); g.connect(X.destination); src.start(0, a);
   return {hop(){ a = .05 + Math.random()*L*.6; w = .035 + Math.random()*.1; src.loopStart = a; src.loopEnd = a + w; return [a, w]; }, stick(){ w = .045; src.loopEnd = a + w; return [a, w]; }, stop(){ try { src.stop(); g.disconnect(); } catch(e){} }}; }
 /* the screen breaks into stripes of noise and colour */
 function rareGlitch(){ const c = cv(256, 256), x = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.magFilter = THREE.NearestFilter; const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({map:tex, transparent:true, depthTest:false, depthWrite:false, fog:false})); m.position.z = -.3; m.renderOrder = 1006; camera.add(m);
@@ -6234,10 +6238,14 @@ function rareGlitch(){ const c = cv(256, 256), x = c.getContext('2d'), tex = new
       tex.needsUpdate = true; m.position.x = (Math.random() - .5)*.05; cvs.style.filter = Math.random() < .5 ? 'invert(1) hue-rotate(' + (Math.random()*360|0) + 'deg)' : 'contrast(3) saturate(6)'; cvs.style.transform = 'translate(' + ((Math.random() - .5)*40|0) + 'px,' + ((Math.random() - .5)*20|0) + 'px)'; },
     kill(){ camera.remove(m); tex.dispose(); m.material.dispose(); cvs.style.filter = ''; cvs.style.transform = ''; } }; }
 /* the game "crashes": the picture freezes on garbage, everything goes silent, then the page restarts itself */
-function rareCrash(){ setTimeout(() => { if (RARE.stu){ RARE.stu.stop(); RARE.stu = null; } try { if (ac) ac.suspend(); } catch(e){} }, 1000); RARE.frozen = true; const cvs = renderer.domElement; cvs.style.filter = 'contrast(4) saturate(0) brightness(.6)';
+function rareCrash(){ setTimeout(() => { if (RARE.stu){ RARE.stu.stop(); RARE.stu = null; } try { if (RARE.ctx) RARE.ctx.suspend(); if (ac) ac.suspend(); } catch(e){} }, 1000); RARE.frozen = true; const cvs = renderer.domElement; cvs.style.filter = 'contrast(4) saturate(0) brightness(.6)';
   const d = document.createElement('div'); d.id = 's09crash'; d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;color:#8a8a8a;font:15px "Courier New",monospace;display:flex;align-items:center;justify-content:center;text-align:center;cursor:none;opacity:0;transition:opacity .2s';
   d.textContent = 'Subject09 stopped responding.'; setTimeout(() => { d.style.opacity = '1'; }, 900); document.body.appendChild(d);
-  setTimeout(() => { try { if (renderer.xr.getSession()) renderer.xr.getSession().end(); } catch(e){} }, 1400); setTimeout(() => { location.reload(); }, 4200); }
+  /* it stays: in the headset as a black void with the message, and on the screen after you take the headset off. tap the screen to restart */
+  setTimeout(() => { d.style.cursor = 'pointer'; d.addEventListener('click', () => location.reload()); d.addEventListener('touchend', () => location.reload()); }, 2500);
+  setTimeout(() => { const sc = new THREE.Scene(); sc.background = new THREE.Color(0x000000); const c = cv(1024, 128), x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 128); x.fillStyle = '#8a8a8a'; x.font = '40px "Courier New", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Subject09 stopped responding.', 512, 64);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .1625), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), fog:false})); camera.updateMatrixWorld(); const p = V(), q = new THREE.Quaternion(); camera.getWorldPosition(p); camera.getWorldQuaternion(q); const f = V(0, 0, -1).applyQuaternion(q); f.y = 0; if (f.lengthSq() < 1e-4) f.set(0, 0, -1); f.normalize();
+    m.position.copy(p).addScaledVector(f, 1.8); m.lookAt(p.x, m.position.y, p.z); sc.add(m); RARE.card = sc; RARE.hitch = 0; cvs.style.filter = ''; }, 1000); }
 const opDark = () => (performance.now() < OP.boEnd && !amMon) || TALL.dark;
 const opPara = () => performance.now() < OP.pzEnd || TALL.para || PALEM.para || !!RARE.ph;
 function opTargets(){ return mkTargets ? mkTargets() : []; }
@@ -8699,6 +8707,7 @@ function camRender(){
   selfAv.g.visible = sv.g; selfAv.head.visible = sv.h; selfAv.tag.s.visible = sv.t; kids.forEach(q => { q[0].visible = q[1]; });
 }
 function s09Frame(){
+  if (RARE.card){ renderer.render(RARE.card, camera); return; }
   if (RARE.hitch && performance.now() < RARE.hitch) return;
   const dt = Math.min(clock.getDelta(), .033), t = clock.elapsedTime, rnow = performance.now(), rdt = Math.min(.25, (rnow - (window.__s09rt || rnow))/1000); window.__s09rt = rnow; _camW.copy(headW());
   if (state !== 'menu'){
