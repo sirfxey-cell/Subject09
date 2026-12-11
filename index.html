@@ -636,7 +636,7 @@ const LH = 7, lobbyFx = {cams:[], ring:null, flick:null, crea:null, slamT:6, sla
   lights.push({x:16, y:6.4, z:-8.5, r:.42, g:.46, b:.52, rad:9, room:1});
   glowCol(K.glow, 0xb8bfc6, 1); box(K.glow, 16, LH - .06, -8.5, 1.6, .04, .3);
   /* the front concourse: 48 m wide from z 4 to the front wall, with the two mode rooms through doorways in its ends */
-  [-1, 1].forEach(s => { const cx = s*18.2; fplane(K.floor, cx, 0, 9.1, 12, 10.2, true); fplane(K.ceil, cx, LH, 9.1, 12, 10.2, false);
+  [-1, 1].forEach(s => { const cx = s*18.2; fplane(K.floor, s*18.1, 0, 9.1, 12.2, 10.2, true); fplane(K.ceil, s*18.1, LH, 9.1, 12.2, 10.2, false);
     W(cx, LH/2, 4, 12, LH, .4);
     const wx = s*24.2; W(wx, LH/2, 6.85, .4, LH, 5.7); W(wx, LH/2, 13.6, .4, LH, 1.2); W(wx, (3.4 + LH)/2, 11.5, .4, LH - 3.4, 3);
     box(K.haz, wx - s*.35, .006, 11.5, .5, .012, 3); [10, 13].forEach(z => box(K.metal, wx - s*.22, 1.7, z, .16, 3.4, .16)); box(K.metal, wx - s*.22, 3.45, 11.5, .16, .16, 3.2);
@@ -1549,11 +1549,13 @@ const s9ok = n => !!(window.S9M && S9M.ready(n));
 let goreWarmT = 0;
 function goreWarm(){ if (GR.warmed || state !== 'lobby' || !s9ok('player') || !goreOn() || dead) return; if (!goreWarmT){ goreWarmT = performance.now(); return; } if (performance.now() - goreWarmT < 4000) return; GR.warmed = true;
   try { const a = makeAvatar(); a.vid = '__warm'; scene.add(a.g); GR.av.set('__warm', a); const P = [0, -60, 0]; setAv(a, {c:'#777777', n:'', o:0, p:P, a:[-.3, -60.5, 0], b:[.3, -60.5, 0], r:0}, false); a.g.updateMatrixWorld(true);
-    const qv = AU && AU.master ? AU.master.gain.value : null; if (qv !== null) AU.master.gain.value = 0;
+    const qv = AU && AU.master ? AU.master.gain.value : null; if (qv !== null) AU.master.gain.value = 0; const n0 = GR.pieces.length;
     grApply('__warm', 'L', 'p', true, null, 'w:1'); grApply('__warm', 'H', 'p', true, null, 'w:2'); const v = restVertex(a, a.torso.getWorldPosition(V())); if (v >= 0) grApply('__warm', 'S', 'p', true, null, 'w:4', [v, .05]); grApply('__warm', 'D', 'p', true, null, 'w:3');
     sinew(a.torso, V(0, .2, 0), a.torso, V(.1, .2, 0), 4); if (typeof bleed === 'function') bleed(0, -60, 0, 0, .2, 0, 6, 1);
     renderer.compile(scene, camera);
-    setTimeout(() => { try { grReset(); sinewClear(); scene.remove(a.g); GR.av.delete('__warm'); if (qv !== null) AU.master.gain.value = qv; } catch(e){} }, 250); } catch(e){} }
+    const warmP = GR.pieces.slice(n0);
+    /* clean up only the warm-up's own pieces: a real limb torn off in the same moment stays */
+    setTimeout(() => { try { if (GR.pieces.length === n0 + warmP.length) { grReset(); sinewClear(); } else { warmP.forEach(P => { scene.remove(P.G); if (P.spine) grSpineDrop(P.spine); const i = GR.pieces.indexOf(P); if (i >= 0) GR.pieces.splice(i, 1); }); } scene.remove(a.g); GR.av.delete('__warm'); if (qv !== null) AU.master.gain.value = qv; } catch(e){} }, 250); } catch(e){} }
 /* skinned bodies (players and monsters) used to be drawn every frame even behind you or behind walls; now each one gets a culling sphere that follows its root bone */
 const SKC = [];
 function skinCull(mesh, r){ if (!mesh || !mesh.geometry || mesh.userData.skc) return; const src = mesh.geometry, g = new THREE.BufferGeometry(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); g.setIndex(src.index); for (const k in src.morphAttributes) g.morphAttributes[k] = src.morphAttributes[k]; g.morphTargetsRelative = src.morphTargetsRelative; src.groups.forEach(q => g.addGroup(q.start, q.count, q.materialIndex));
@@ -5638,7 +5640,9 @@ function grStump(a, part){ a.grCaps = a.grCaps || {}; if (a.grCaps[part]) return
 function grPiece(a, part){ if (part === 'H'){ const m = organMesh('heart'); if (!m) return null; m.material = GRHEART; const G = new THREE.Group(); m.scale.setScalar(1.25); G.add(m); a.torso.updateWorldMatrix(true, false); G.position.copy(GRCUT.H.at).applyMatrix4(a.torso.matrixWorld); scene.add(G); return {G:G, heart:m, part:part, v:V(), w:V(), t:0, rest:false}; }
   if (!a.bodyB || !s9ok('player_lo')) return null; const mat = S9M.furMat(); mat.color.copy(a.bodyMat ? a.bodyMat.color : a.mat.color); const cp = clipSet(mat), inst = S9M.make('player_lo', mat); if (!inst) return null;
   for (const n in inst.bones){ const s = a.bodyB[n]; if (s){ inst.bones[n].position.copy(s.position); inst.bones[n].quaternion.copy(s.quaternion); inst.bones[n].scale.set(1, 1, 1); } }
-  const c = (part === 'D' ? a.bodyB.head.position : a.bodyB['fo' + part].position).clone(), G = new THREE.Group(); G.position.copy(c); inst.mesh.position.copy(c).negate(); G.add(inst.mesh); scene.add(G); G.updateMatrixWorld(true);
+  const c = (part === 'D' ? a.bodyB.head.position : a.bodyB['fo' + part].position).clone(), G = new THREE.Group(); G.position.copy(c); inst.mesh.position.copy(c).negate(); G.add(inst.mesh);
+  /* its bounds are from the rest pose at the world origin, not where the limb really is: without this a torn-off limb vanished whenever the origin was off screen */
+  inst.mesh.frustumCulled = false; scene.add(G); G.updateMatrixWorld(true);
   a.torso.updateWorldMatrix(true, false); const wp = grLocalPlane(part, true).applyMatrix4(a.torso.matrixWorld), loc = wp.clone().applyMatrix4(_gM.makeTranslation(-c.x, -c.y, -c.z)); cp[0].copy(wp);
   const C = GRCUT[part], cap = grCap(C.tex, a.col || '#888888', true); cap.scale.setScalar(C.r); const cw = C.at.clone().applyMatrix4(a.torso.matrixWorld); cap.position.copy(cw).sub(c); a.torso.getWorldQuaternion(_gq); cap.quaternion.copy(_gq).multiply(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), C.n)); G.add(cap);
   const P = {G:G, mesh:inst.mesh, mat:mat, cp:cp, loc:loc, cap:cap, part:part, v:V(), w:V(), t:0, rest:false, bones:inst.bones};
@@ -5704,7 +5708,7 @@ function grApply(id, part, side, fresh, monPeer, ev, extra){ const a = grAv(id);
   if (cap && fresh){ for (let j=0;j<40;j++){ const sp = 2 + Math.random()*3; cap.getWorldQuaternion(_gq); _gv.set(0, 0, 1).applyQuaternion(_gq); grDrop(at, _gv2.set(_gv.x*sp + (Math.random() - .5)*2, _gv.y*sp + Math.random()*1.5, _gv.z*sp + (Math.random() - .5)*2), j % 4 === 0); } }
   if (cap) grWound({cap:cap, mesh:a.body, geo:geo, seeds:geo ? grSeeds(part, geo) : null, heart:part === 'H', pw:part === 'D' ? 1.8 : 1});
   if (geo) grSeeds(part, geo).forEach((v, j) => { if (j % 2 === 0) grPaint(geo, v, .8); });
-  if (fresh){ const P = grPiece(a, part); if (P){ P.hold = monPeer ? (monPeer === 'me' ? {me:true, hand:side} : {peer:monPeer, key:ev, hand:side}) : null; if (!P.hold){ P.v.set((Math.random() - .5)*2, 2, (Math.random() - .5)*2); } P.w.set((Math.random() - .5)*6, (Math.random() - .5)*6, (Math.random() - .5)*6); P.key = ev; GR.pieces.push(P); if (P.mesh) skinCull(P.mesh, 1.2); while (GR.pieces.length > 24){ const o = GR.pieces.shift(); scene.remove(o.G); if (o.spine) grSpineDrop(o.spine); }
+  if (fresh){ const P = grPiece(a, part); if (P){ P.hold = monPeer ? (monPeer === 'me' ? {me:true, hand:side} : {peer:monPeer, key:ev, hand:side}) : null; if (!P.hold){ P.v.set((Math.random() - .5)*2, 2, (Math.random() - .5)*2); } P.w.set((Math.random() - .5)*6, (Math.random() - .5)*6, (Math.random() - .5)*6); P.key = ev; GR.pieces.push(P); if (P.mesh) P.mesh.frustumCulled = false; while (GR.pieces.length > 24){ const o = GR.pieces.shift(); scene.remove(o.G); if (o.spine) grSpineDrop(o.spine); }
       if (cap){ const pc = P.cap || P.G; grStrands(cap, V(0, 0, .02), pc, V(), part === 'D' ? 16 : 12, .35, 1.6);
         const T = GR.lastTear; if (T && T.S && T.S.str && T.part === part){ T.S.str.forEach(x => { if (!x.broke){ x.B = pc; x.bo = V(); x.snap = .3 + Math.random()*1.4; x.oneSide = false; } }); T.S.done = true; GR.lastTear = null; } }
       if (P.cap) grWound({cap:P.cap, pw:.6}); if (monPeer === 'me') GR.held = {P:P, hand:side, key:ev}; } }
@@ -7017,8 +7021,7 @@ const hallMat = {wall:new THREE.MeshStandardMaterial({color:0x2a2b2d, roughness:
   { const wx = HX - HW/2 - .2; lb.push({min:V(wx - .2, 0, HZ0 - .2), max:V(wx + .2, H, 48.8 - 1.3)}, {min:V(wx - .2, 0, 48.8 + 1.3), max:V(wx + .2, H, HZ1)}, {min:V(wx - .2, 3, 48.8 - 1.3), max:V(wx + .2, H, 48.8 + 1.3)}); }
   lb.push({min:V(HX - HW/2 - .4, 0, HZ1), max:V(HX + HW/2 + .4, H, HZ1 + .4)}); lb.push({min:V(HX - HW/2, H, HZ0), max:V(HX + HW/2, H + 2, HZ1)});
   [[HZ1 - 3, 1.5, 0xffe2a8], [HZ0 + 9, 1.1, 0xfff0d8], [(HZ0 + HZ1)/2 + 2, 1.2, 0xfff0d8]].forEach(q => { const p = new THREE.PointLight(q[2], q[1], 26, 1.6); p.position.set(HX, 5.2, q[0]); cosG.add(p); });
-  /* the lobby's front wall only reaches x 12.2; close the rest of the shop's front */
-  const fx0 = 12.2, fx1 = HX + HW/2 + .4; add(new THREE.BoxGeometry(fx1 - fx0, H, .4), hallMat.wall, (fx0 + fx1)/2, H/2, HZ0); lb.push({min:V(fx0, 0, HZ0 - .2), max:V(fx1, H, HZ0 + .2)});
+  /* (the lobby's own front wall now closes the hall off past x 12.2; a second wall here flickered against it) */
   const fx2 = HX - HW/2 - .4; if (fx2 < -12.2){} 
   /* red carpet down the middle, gold columns, and light strips over each aisle */
   add(new THREE.PlaneGeometry(3.4, L - 4), new THREE.MeshStandardMaterial({color:0x7a0e16, roughness:.95}), HX, .009, cz + 1).rotation.x = -Math.PI/2;
