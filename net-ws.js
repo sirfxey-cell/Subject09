@@ -10,7 +10,7 @@
     /* a player who rejoins can leave their old connection behind for a while: hide copies of yourself, keep only the newest copy of anyone else, and drop anyone silent for 15 seconds (they left) */
     var lastAt = new Map();
     function list(){ var a = [], best = {}, now = performance.now();
-      peers.forEach(function(p, id){ var t = lastAt.get(id) || 0; if (now - t > 15000) return; var pid = p && typeof p.id === 'string' ? p.id : ''; if (pid && mine.id && pid === mine.id) return;
+      peers.forEach(function(p, id){ var t = lastAt.get(id) || 0; if (now - t > 15000) return; if (p && p.sp) return; var pid = p && typeof p.id === 'string' ? p.id : ''; if (pid && mine.id && pid === mine.id) return;
         if (pid){ var b = best[pid]; if (b && (lastAt.get(b.peer) || 0) >= t) return; if (b) a.splice(a.indexOf(b), 1); }
         var e = {peer:id, isMe:false, presence:p}; a.push(e); if (pid) best[pid] = e; });
       if (me) a.push({peer:me, isMe:true, presence:mine}); return a; }
@@ -33,7 +33,7 @@
     function mix(A, B, k){ var dr = B.r - A.r; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); return {p:lerpA(A.p, B.p, k), a:lerpA(A.a, B.a, k), b:lerpA(A.b, B.b, k), r:A.r + dr*k, hd:lerpQ(A.hd, B.hd, Math.min(1, k))}; }
     /* ---- voice: WebRTC forced through TURN (iceTransportPolicy 'relay'); signaling goes through the relay socket ---- */
     var iceUrl = url.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:').replace(/\/?(\?.*)?$/, '') + '/ice', ice = null, iceAt = 0;
-    var local = null, pcs = new Map(), onStream = null, onGone = null;
+    var local = null, pcs = new Map(), onStream = null, onGone = null, onLive = null;
     function getIce(){ if (ice && Date.now() - iceAt < 3*3600e3) return Promise.resolve(ice);
       return fetch(iceUrl).then(function(r){ return r.json(); }).then(function(d){ ice = (d && d.iceServers) || []; iceAt = Date.now(); return ice; }).catch(function(){ return []; }); }
     function sig(to, d){ if (ws.readyState === 1) ws.send(JSON.stringify({t:'sig', to:to, d:d})); }
@@ -54,7 +54,7 @@
       else if (d.cand && relayOnly(d.cand)) pc.addIceCandidate(d.cand).catch(function(){}); }); }
     function drop(id){ var e = pcs.get(id); if (e){ try { e.pc.close(); } catch(x){} pcs.delete(id); } if (onGone) onGone(id); }
     var voice = {
-      send:function(stream){ if (local === stream) return; local = stream; peers.forEach(function(p, id){ conn(id).then(function(e){ if (!e || !local) return;
+      send:function(stream){ if (local === stream) return; local = stream; peers.forEach(function(p, id){ if (p && p.sp) return; conn(id).then(function(e){ if (!e || !local) return;
         var tr = local.getAudioTracks()[0], snd = e.pc.getSenders().find(function(s){ return s.track && s.track.kind === 'audio'; });
         if (snd) snd.replaceTrack(tr); else e.pc.addTrack(tr, local); }); }); },
       onStream:function(h){ onStream = h; }, onGone:function(h){ onGone = h; } };
@@ -64,6 +64,7 @@
         Object.keys(patch).forEach(function(k){ var v = patch[k] === undefined ? null : patch[k], j = JSON.stringify(v); if (full || sent[k] !== j || (pend && k in pend)){ sent[k] = j; pend = pend || {}; pend[k] = v; } });
         if (pend && !timer) timer = setTimeout(flush, 66); return Promise.resolve(); },
       pose:pose,
+      live:{ sig:function(to, lv){ sig(to, {lv:lv}); }, on:function(h){ onLive = h; }, ice:function(){ return getIce(); }, me:function(){ return me; } },
       onPeers:function(h){ hs.add(h); return function(){ hs.delete(h); }; },
       leave:function(){ closedByMe = true; clearTimeout(rtimer); clearInterval(ping); pcs.forEach(function(e, id){ drop(id); }); try { ws.close(); } catch(e){} return Promise.resolve(); } };
     function connect(){ ws = new WebSocket(url + (url.indexOf('?') < 0 ? '?' : '&') + 'room=' + encodeURIComponent(name));
@@ -72,8 +73,8 @@
       if (d.t === 'hello'){ me = d.id; peers.clear(); d.peers.forEach(function(p){ peers.set(p.peer, p.presence || {}); lastAt.set(p.peer, performance.now()); }); var first = !done; done = true; if (first) resolve(room); fire(); keyT = -1e9; if (Object.keys(mine).length) room.presence(mine); }
       else if (d.t === 'join'){ peers.set(d.peer, {}); lastAt.set(d.peer, performance.now()); fire(); if (local) voice.send(local === null ? null : (function(x){ local = null; return x; })(local)); }
       else if (d.t === 'p'){ lastAt.set(d.peer, performance.now()); var p = peers.get(d.peer) || {}; merge(p, d.patch); peers.set(d.peer, p); addSample(d.peer, d.patch); var only = true; for (var k in d.patch) if (POSE.indexOf(k) < 0 && k !== 'q' && k !== 'hq' && k !== 'hf' && k !== 't') { only = false; break; } if (!only) fire(); }
-      else if (d.t === 'left'){ peers.delete(d.peer); lastAt.delete(d.peer); bufs.delete(d.peer); offs.delete(d.peer); drop(d.peer); fire(); }
-      else if (d.t === 'sig' && d.from && d.d){ onSig(d.from, d.d); }
+      else if (d.t === 'left'){ if (onLive) try { onLive(d.peer, {bye:1}); } catch(x){} peers.delete(d.peer); lastAt.delete(d.peer); bufs.delete(d.peer); offs.delete(d.peer); drop(d.peer); fire(); }
+      else if (d.t === 'sig' && d.from && d.d){ if (d.d.lv){ if (onLive) try { onLive(d.from, d.d.lv); } catch(x){} } else onSig(d.from, d.d); }
       else if (d.t === 'banned'){ done = true; reject(new Error('banned')); try { if (window.S09OnBanned) window.S09OnBanned(d); } catch(x){} } };
     ws.onerror = function(){ if (!done) reject(new Error('relay')); };
     /* the server restarted or the connection dropped: come straight back with the same id, keep everyone on screen meanwhile */

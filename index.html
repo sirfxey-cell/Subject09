@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0c0d0d">
 <link rel="icon" href="icon-192.png">
 <script src="config.js?v=3"></script><script src="s9m.js?v=6"></script>
-<script src="net-ws.js?v=8"></script>
+<script src="net-ws.js?v=9"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -856,7 +856,9 @@ function rects(){
     [['esc', 'HEAD START', BMS.esc + 'S'], ['cdk', 'COOLDOWNS', BM_CDN[BMS.cdk]], ['ad', 'ABILITY TIME', BMS.ad + 'S'], ['rv', 'ROAR VOLUME', Math.round(BMS.rv*100) + '%'], ['rd', 'ROAR LENGTH', BMS.rd + 'S'], ['gore', 'GORE', BMS.gore ? 'ON' : 'OFF']].concat(isOwner || amMod() || amTrusted() ? [['mm', 'MY MONSTER', BMS.mm !== 0 ? (powerUser() ? 'OWNER' : 'MOD') : 'DEFAULT']] : []).forEach((q, i) => B(392, 96 + i*46, 340, 40, q[1], 'bs:' + q[0], {n:'0' + (i + 5), v:q[2]})); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'rep' || ui.s === 'repr' || ui.s === 'repd' || ui.s === 'reps' || ui.s === 'repv' || ui.s === 'bans') repRects(B);
   else if (ui.s === 'pend'){ const b = BPEND[ui.bp || 0]; if (!b){ B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); } else { B(36, 150, 696, 62, 'HOW LONG: ' + (b.time ? b.time.toUpperCase() + (parseDur(b.time) ? '' : '  (NOT VALID)') : 'TAP TO TYPE'), 'pbt', {sm:1, pri:!b.time}); B(36, 226, 696, 62, 'REASON: ' + (b.why ? b.why.toUpperCase().slice(0, 34) : 'TAP TO TYPE'), 'pbr', {sm:1, pri:!b.why}); B(36, 330, 440, 60, 'CONFIRM BAN', 'pbok', {pri:!!(parseDur(b.time) && b.why)}); B(488, 330, 244, 60, 'CANCEL BAN', 'pbx', {sm:1}); B(36, 420, 696, 52, BPEND.length > 1 ? 'NEXT PENDING (' + BPEND.length + ')' : 'BACK', BPEND.length > 1 ? 'pbn' : 'back', {n:'<'}); } }
-  else if (ui.s === 'pcam'){ B(36, 104, 696, 60, PCAM.on ? 'TURN CAMERA OFF' : 'ACTIVATE CAMERA', 'pcon', {pri:!PCAM.on}); if (PCAM.on){ B(36, 180, 340, 56, 'PHOTO IN 3 SECONDS', 'pcph', {sm:1}); B(392, 180, 340, 56, PCAM.rec ? 'STOP VIDEO' : 'START VIDEO', 'pcvd', {sm:1, pri:!!PCAM.rec}); B(36, 248, 696, 56, PCAM.view === 3 ? 'VIEW: THIRD PERSON' : 'VIEW: FIRST PERSON', 'pcvw', {sm:1}); } B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
+  else if (ui.s === 'pcam'){ B(36, 104, 696, 60, PCAM.on ? 'TURN CAMERA OFF' : 'ACTIVATE CAMERA', 'pcon', {pri:!PCAM.on}); if (PCAM.on){ B(36, 180, 340, 56, 'PHOTO IN 3 SECONDS', 'pcph', {sm:1}); B(392, 180, 340, 56, PCAM.rec ? 'STOP VIDEO' : 'START VIDEO', 'pcvd', {sm:1, pri:!!PCAM.rec}); B(36, 248, 340, 56, 'VIEW: ' + (PCV_N[PCAM.mode] || 'FIRST PERSON'), 'pcvw', {sm:1}); if (pcSpecMode(PCAM.mode)) B(392, 248, 340, 56, 'NEXT PLAYER', 'pcnp', {sm:1}); else if (PCAM.mode === 'drop') B(392, 248, 340, 56, 'PLACE CAMERA HERE', 'pcdr', {sm:1});
+    B(36, 316, 696, 56, LIVE.on ? 'STOP LIVE' : 'GO LIVE', 'pclv', {pri:!LIVE.on});
+    if (LIVE.on){ g.font = '600 15px ' + FM; g.fillStyle = '#ff4a3a'; g.fillText('LIVE  /  ' + LIVE.pcs.size + ' WATCHING', 36, 392); g.fillStyle = '#c8ccce'; g.fillText('WATCH: ' + liveLink(), 250, 392); } } B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'roles'){ modPeers().slice(0, 5).forEach((p, i) => { const r = rolePr(p.presence); B(512, 104 + i*52, 220, 42, ROLE_NAME[r] || 'PLAYER', 'rl:' + p.peer, {pri:!!r, sm:1}); }); B(36, 372, 340, 40, 'STAFF LIST', 'rlist', {sm:1}); B(392, 372, 340, 40, 'ROLE BY NAME', 'rname', {sm:1}); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'rlist'){ const L = staffList(); L.slice((ui.rp || 0)*5, (ui.rp || 0)*5 + 5).forEach((q, i) => { B(400, 104 + i*52, 160, 42, ROLE_NAME[q.r], 'rlc:' + ((ui.rp || 0)*5 + i), {sm:1, pri:true}); B(572, 104 + i*52, 160, 42, 'REMOVE', 'rlx:' + ((ui.rp || 0)*5 + i), {sm:1}); }); B(36, 420, 330, 52, 'BACK', 'roles', {n:'<'}); B(378, 420, 354, 52, 'MORE', 'rlp', {pri:L.length > 5}); }
   else if (ui.s === 'unb'){ (REP.bans || []).slice(0, 4).forEach((b, i) => B(600, 104 + i*52, 132, 42, 'UNBAN', 'unp:' + b.pid, {pri:true})); B(36, 322, 340, 54, 'UNBAN BY NAME', 'unn', {sm:1}); B(392, 322, 340, 54, 'UNBAN EVERYONE', 'una', {sm:1, pri:true}); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
@@ -1206,7 +1208,10 @@ function press(r){
   else if (r.a === 'pcon'){ pcamOn(!PCAM.on); }
   else if (r.a === 'pcph'){ pcamPhoto(3); }
   else if (r.a === 'pcvd'){ pcamVideo(); }
-  else if (r.a === 'pcvw'){ pcamSetView(PCAM.view === 3 ? 1 : 3); }
+  else if (r.a === 'pcvw'){ pcamNextMode(); }
+  else if (r.a === 'pcnp'){ pcamNextPlayer(); }
+  else if (r.a === 'pcdr'){ pcamDrop(); }
+  else if (r.a === 'pclv'){ LIVE.on ? liveStop() : liveStart(); }
   else if (r.a === 'rlist'){ ui.s = 'rlist'; ui.rp = 0; ui.msg = ''; }
   else if (r.a === 'rlp'){ const n = Math.ceil(staffList().length/5) || 1; ui.rp = ((ui.rp || 0) + 1) % n; }
   else if (r.a.indexOf('rl:') === 0){ const p = modPeers().find(q => q.peer === r.a.slice(3)); if (p && isOwner){ const cur = rolePr(p.presence), nx = ROLE_CYC[(ROLE_CYC.indexOf(cur === 'owner' ? '' : cur) + 1) % ROLE_CYC.length]; setRole(p.presence.n, typeof p.presence.id === 'string' ? p.presence.id : '', nx); } }
@@ -1898,6 +1903,8 @@ function setAv(a, pr, rev){
   const isMod = pr.o !== 1 && isModPr(pr); if (isMod && !a.crown){ a.crown = makeCrown(); a.head.add(a.crown); a.modB = new THREE.Sprite(new THREE.SpriteMaterial({map:modTex(), transparent:true, depthTest:false, fog:false})); a.modB.scale.set(.5, .125, 1); a.modB.renderOrder = 5; a.g.add(a.modB); }
   if (pr.og === 1 && !a.ogB){ a.ogB = new THREE.Sprite(new THREE.SpriteMaterial({map:ogTex(), transparent:true, depthTest:false, fog:false})); a.ogB.scale.set(.5, .125, 1); a.ogB.renderOrder = 5; a.g.add(a.ogB); }
   if (a.ogB){ a.ogB.visible = pr.og === 1 && a !== selfAv && a.tag.s.visible !== false && a.head.visible; if (a.ogB.visible) a.ogB.position.set(a.head.position.x, a.head.position.y + (isMod || pr.o === 1 ? .67 : .55), a.head.position.z); }
+  if (pr.lv === 1 && !a.liveB){ a.liveB = new THREE.Sprite(new THREE.SpriteMaterial({map:liveTex(), transparent:true, depthTest:false, fog:false})); a.liveB.scale.set(.42, .14, 1); a.liveB.renderOrder = 6; a.g.add(a.liveB); }
+  if (a.liveB){ a.liveB.visible = pr.lv === 1 && a !== selfAv && a.head.visible; if (a.liveB.visible){ a.liveB.position.set(a.head.position.x, a.head.position.y + .82, a.head.position.z); a.liveB.material.opacity = .75 + .25*Math.sin(performance.now()/260); } }
   if (pr.vip === 1 && !a.vipB){ a.vipB = new THREE.Sprite(new THREE.SpriteMaterial({map:vipTex(), transparent:true, depthTest:false, fog:false})); a.vipB.scale.set(.5, .125, 1); a.vipB.renderOrder = 5; a.g.add(a.vipB); }
   if (a.vipB){ a.vipB.visible = pr.vip === 1 && a !== selfAv && a.tag.s.visible !== false && a.head.visible; if (a.vipB.visible) a.vipB.position.set(a.head.position.x, a.head.position.y + (isMod || pr.o === 1 ? .67 : .55) + (a.ogB && a.ogB.visible ? .12 : 0), a.head.position.z); }
   if (a.crown){ a.crown.visible = isMod && bdh.indexOf('c') < 0; a.modB.visible = isMod && bdh.indexOf('b') < 0 && a.tag.s.visible !== false && a.head.visible; if (isMod){ a.modB.position.set(a.head.position.x, a.head.position.y + .55, a.head.position.z); const rr = rolePr(pr) || 'mod'; if (a.modR !== rr){ a.modR = rr; a.modB.material.map = modTex(rr); a.modB.material.needsUpdate = true; } } }
@@ -2345,7 +2352,7 @@ function myId(){ const m = R && R.peers().find(p => p.isMe); return m ? m.peer :
 const zonePeers = () => R ? R.peers().filter(p => !p.isMe && p.presence && p.presence.z === zone) : [];
 function pub(extra){
   if (!R) return; const h = headW(), f = a => [+a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2)], e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
-  R.presence(amPub(bmPub(Object.assign({vip:VIP.on() ? 1 : 0, og:isOG ? 1 : 0, jl:banPend ? 1 : 0, ck:typeof crashStick !== 'undefined' && crashStick && state === 'lobby' && (isOwner || amMod()) ? 1 : 0, bd:bdStr(), mo:monPub(), n:myName, c:myColor, z:zone, v:myVote, o:isOwner ? 1 : 0, m:isOwner || amMod() ? modLog.slice() : null, md:isOwner ? ownerMods.slice() : null, hq:myHq, hf:myHf, hd:myHd(), fl:isOwner ? fameList.slice() : null, tr:isOwner ? {n:trust.n.slice(), p:trust.p.slice()} : null, pm:isOwner && ownerPickId ? ownerPickId : null, mp:isOwner ? ownerModPids.slice() : null, mr:isOwner ? ownerModsRm : null, mc:!isOwner && amMod() ? 1 : 0, cs:myCosArr(), id:myPid, fq:[...frWant], d:dead ? 1 : 0, t:talking, r:+(e.y + rig.rotation.y).toFixed(2), p:f(h), a:f(hands[HL()].has ? hands[HL()].vis : keys.KeyH ? h.clone().setY(h.y + .4) : h), b:f(hands[1 - HL()].has ? hands[1 - HL()].vis : keys.KeyH ? h.clone().setY(h.y + .4) : h), dp:dpIsHost() ? dpSnap() : null, di:state === 'arena' ? DI : null}, extra || {})))).catch(() => {});
+  R.presence(amPub(bmPub(Object.assign({vip:VIP.on() ? 1 : 0, og:isOG ? 1 : 0, jl:banPend ? 1 : 0, ck:typeof crashStick !== 'undefined' && crashStick && state === 'lobby' && (isOwner || amMod()) ? 1 : 0, bd:bdStr(), mo:monPub(), n:myName, c:myColor, z:zone, v:myVote, o:isOwner ? 1 : 0, m:isOwner || amMod() ? modLog.slice() : null, md:isOwner ? ownerMods.slice() : null, hq:myHq, hf:myHf, hd:myHd(), fl:isOwner ? fameList.slice() : null, tr:isOwner ? {n:trust.n.slice(), p:trust.p.slice()} : null, pm:isOwner && ownerPickId ? ownerPickId : null, mp:isOwner ? ownerModPids.slice() : null, mr:isOwner ? ownerModsRm : null, mc:!isOwner && amMod() ? 1 : 0, cs:myCosArr(), lv:LIVE.on ? 1 : 0, id:myPid, fq:[...frWant], d:dead ? 1 : 0, t:talking, r:+(e.y + rig.rotation.y).toFixed(2), p:f(h), a:f(hands[HL()].has ? hands[HL()].vis : keys.KeyH ? h.clone().setY(h.y + .4) : h), b:f(hands[1 - HL()].has ? hands[1 - HL()].vis : keys.KeyH ? h.clone().setY(h.y + .4) : h), dp:dpIsHost() ? dpSnap() : null, di:state === 'arena' ? DI : null}, extra || {})))).catch(() => {});
 }
 let unsub = null;
 const S09BC = (() => { try { return new BroadcastChannel('s09-one-game'); } catch(e){ return null; } })(), S09TAB = Math.random().toString(36).slice(2);
@@ -2354,12 +2361,12 @@ async function joinRoom(name, label){
   if (!roomCap){ roomLabel = 'Offline'; return; }
   if (banned && !banPend){ roomLabel = 'Banned'; ui.msg = 'You are banned from online play' + (() => { try { const w = localStorage.getItem('s09BanWhy'); return w ? ': ' + w + '.' : '.'; } catch(e){ return '.'; } })(); drawTerm(); return; }
   if (Date.now() < kickedUntil){ ui.msg = 'Kicked. Try again in ' + Math.ceil((kickedUntil - Date.now())/1000) + 's.'; drawTerm(); return; }
-  try { if (unsub){ unsub(); unsub = null; } voices.forEach((v, k) => dropVoice(k)); if (R){ await R.leave(); R = null; } R = await roomCap.join(name); } catch(e){ R = null; if (banned){ roomLabel = 'Banned'; drawTerm(); return; }
+  try { if (unsub){ unsub(); unsub = null; } voices.forEach((v, k) => dropVoice(k)); if (R){ if (LIVE.on) liveStop(true); await R.leave(); R = null; } R = await roomCap.join(name); } catch(e){ R = null; if (banned){ roomLabel = 'Banned'; drawTerm(); return; }
     /* a full or broken public server never leaves you stuck: try the next one */
     const pn = /^pub-(\d+)$/.exec(name); if (pn && +pn[1] < 6){ ui.msg = 'Server busy, trying another...'; drawTerm(); return joinRoom('pub-' + (+pn[1] + 1), 'Public Server'); }
     roomLabel = 'Offline'; ui.msg = 'Could not join.'; drawTerm(); return; }
   if (typeof CYC !== 'undefined'){ CYC.map = {}; lvPre = -1; }
-  roomLabel = label; try { if (S09BC) S09BC.postMessage({t:'joined', tab:S09TAB}); } catch(e){} unsub = R.onPeers(onPeers); if (R.voice){ R.voice.onStream(addVoice); R.voice.onGone(dropVoice); if (mic) R.voice.send(mic); } pub(); ui.msg = 'Joined ' + label + '.'; drawTerm();
+  roomLabel = label; try { if (S09BC) S09BC.postMessage({t:'joined', tab:S09TAB}); } catch(e){} unsub = R.onPeers(onPeers); if (R.live) R.live.on(liveSig); if (R.voice){ R.voice.onStream(addVoice); R.voice.onGone(dropVoice); if (mic) R.voice.send(mic); } pub(); ui.msg = 'Joined ' + label + '.'; drawTerm();
 }
 window.S09_PID = () => myPid;
 window.S09OnBanned = d => { banned = true; const until = +d.until; try { localStorage.setItem('s09BanR', d.why || 'banned by the owner'); if (until === -1) localStorage.setItem('s09Ban', '1'); else localStorage.setItem('s09BanUntil', String(until)); localStorage.setItem('s09BanWhy', (d.why ? d.why + ', ' : '') + (until === -1 ? 'forever' : 'until ' + new Date(until).toLocaleString())); } catch(e){} roomLabel = 'Banned'; ui.msg = 'You are banned from online play: ' + (d.why ? d.why + ', ' : '') + (until === -1 ? 'forever.' : 'until ' + new Date(until).toLocaleString() + '.'); drawTerm(); };
@@ -8624,35 +8631,109 @@ addEventListener('resize', () => { camX.aspect = innerWidth/innerHeight; camX.up
 const CAM_NAMES = ['First person', 'Third person', 'Facing you', 'Orbit'];
 /* ======================= IN-GAME CAMERA: photos and videos, first or third person. Turn it on in settings (CAMERA > ACTIVATE CAMERA) ======================= */
 function pcamMime(){ const L = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']; try { for (const m of L) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; } catch(e){} return ''; }
+let liveTexC = null; function liveTex(){ if (liveTexC) return liveTexC; const c = document.createElement('canvas'); c.width = 192; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#d8201a'; g.beginPath(); g.roundRect ? g.roundRect(4, 6, 184, 52, 10) : g.rect(4, 6, 184, 52); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(38, 32, 10, 0, 7); g.fill();
+  g.font = '700 34px ' + FS; g.textBaseline = 'middle'; g.fillText('LIVE', 62, 33); liveTexC = new THREE.CanvasTexture(c); liveTexC.userData = {keep:true}; return liveTexC; }
 const pcamName = ext => 'subject09-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.' + ext;
 function pcamSave(blob, name){ if (!blob) return; try { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 8000); } catch(e){ say('Could not save the file.', 3); } }
 function pcamFlash(){ const f = $('pcamFl'); if (f){ f.style.transition = 'none'; f.style.opacity = '.85'; requestAnimationFrame(() => { f.style.transition = 'opacity .45s'; f.style.opacity = '0'; }); } try { beep(1800, .03, 'square', .05); setTimeout(() => beep(900, .05, 'square', .04), 40); } catch(e){} }
 function pcamUI(){ const el = $('pcam'); if (!el) return; const show = PCAM.on && state !== 'menu' && !renderer.xr.isPresenting && !(typeof VB !== 'undefined' && VB.on); if (el.hidden === show) el.hidden = !show; if (!show) return;
   const rec = !!PCAM.rec, s = rec ? Math.floor((performance.now() - PCAM.t0)/1000) : 0, lab = rec ? 'STOP  ' + Math.floor(s/60) + ':' + String(s%60).padStart(2, '0') : 'VIDEO (I)';
-  const b = $('pcamV'); if (b && b.textContent !== lab){ b.textContent = lab; b.classList.toggle('rec', rec); } const w = $('pcamW'), wl = PCAM.view === 3 ? '3RD PERSON (V)' : '1ST PERSON (V)'; if (w && w.textContent !== wl) w.textContent = wl; }
+  const b = $('pcamV'); if (b && b.textContent !== lab){ b.textContent = lab; b.classList.toggle('rec', rec); } const w = $('pcamW'), wl = (PCV_N[PCAM.mode] || 'FIRST PERSON') + ' (V)'; if (w && w.textContent !== wl) w.textContent = wl; }
 function pcamSetView(v){ PCAM.view = v; if (!renderer.xr.isPresenting){ CAMM = v === 3 ? 1 : 0; camXInit = false; } say(v === 3 ? 'Camera: third person.' : 'Camera: first person.', 1.6); pcamUI(); }
-function pcamOn(on){ PCAM.on = on; if (!on){ if (PCAM.rec) pcamVideo(); if (!renderer.xr.isPresenting && CAMM === 1 && PCAM.view === 3){ CAMM = 0; camXInit = false; } } else pcamSetView(PCAM.view);
-  if (PCAM.held) PCAM.held.visible = false; say(on ? (renderer.xr.isPresenting ? 'Camera on. Right trigger: photo. Right stick click: video.' : 'Camera on. O: photo, I: video, V: first / third person.') : 'Camera off.', 4); pcamUI(); }
+function pcamOn(on){ PCAM.on = on; if (!on){ if (PCAM.rec) pcamVideo(); if (!renderer.xr.isPresenting && CAMM === 1 && PCAM.view === 3){ CAMM = 0; camXInit = false; } } else pcamMode(PCAM.mode, true);
+  if (!on && LIVE.on) liveStop(); if (PCAM.held) PCAM.held.visible = false; say(on ? (renderer.xr.isPresenting ? 'Camera on. Right trigger: photo. Right stick click: video. Change the view and go live in Settings > Camera.' : 'Camera on. O: photo, I: video, V: change view, N: next player, B: drop camera here.') : 'Camera off.', 5); pcamUI(); }
 function pcamPhoto(delay){ if (!PCAM.on) return; if (delay){ PCAM.cd = performance.now() + delay*1000; say('Photo in ' + delay + '...', 1); return; } PCAM.shotQ = true; }
 /* pose the capture camera: your eyes, or behind your shoulder (kept on your side of the walls) */
 const _pcamF = V(), _pcamT = V(), _pcamL = V(), _pcamQ = new THREE.Quaternion();
-function pcamPose(){ const c = PCAM.cam, hw = headW(); if (PCAM.view !== 3){ camera.getWorldPosition(c.position); camera.getWorldQuaternion(c.quaternion); return; }
+/* ---------- camera views: first, third, selfie, drone, drop cam, security cam, follow a player, a player's eyes ---------- */
+const PCV = ['first', 'third', 'selfie', 'drone', 'drop', 'cctv', 'follow', 'eyes'];
+const PCV_N = {first:'FIRST PERSON', third:'THIRD PERSON', selfie:'SELFIE', drone:'DRONE', drop:'DROP CAM', cctv:'SECURITY CAM', follow:'FOLLOW PLAYER', eyes:"PLAYER'S EYES"};
+PCAM.mode = 'first';
+/* watching other players is off in hide and seek and be the monster: it would give hiding spots away */
+const pcSpecOk = () => !(isHS() || isBM());
+const pcPeers = () => zonePeers().filter(p => avs.get(p.peer));
+const pcSpecMode = m => m === 'follow' || m === 'eyes';
+function pcamMode(m, quiet){ if (pcSpecMode(m) && (!pcSpecOk() || !pcPeers().length)) m = 'third';
+  PCAM.mode = m; PCAM.view = m === 'first' ? 1 : 3; if (m === 'drop' && !PCAM.dropP) pcamDrop(true);
+  if (pcSpecMode(m) && !pcPeers().some(p => p.peer === PCAM.fol)) PCAM.fol = (pcPeers()[0] || {}).peer;
+  if (m === 'cctv') PCAM.ccT = 0;
+  if (!renderer.xr.isPresenting){ CAMM = m === 'third' ? 1 : 0; camXInit = false; }
+  if (!quiet) say('Camera: ' + PCV_N[m].toLowerCase() + (pcSpecMode(m) ? ' (' + pcTargetName() + ')' : '') + '.', 1.8); pcamUI(); if (state === 'lobby' && ui.s === 'pcam') drawTerm(); }
+function pcamNextMode(){ let i = PCV.indexOf(PCAM.mode); for (let k = 0; k < PCV.length; k++){ i = (i + 1)%PCV.length; const m = PCV[i]; if (pcSpecMode(m) && (!pcSpecOk() || !pcPeers().length)) continue; pcamMode(m); return; } }
+function pcamNextPlayer(){ const L = pcPeers(); if (!L.length){ say('Nobody else is here to watch.', 2); return; } const i = L.findIndex(p => p.peer === PCAM.fol); PCAM.fol = L[(i + 1)%L.length].peer; say('Watching ' + pcTargetName() + '.', 1.6); if (state === 'lobby' && ui.s === 'pcam') drawTerm(); }
+function pcTargetName(){ const p = pcPeers().find(q => q.peer === PCAM.fol); return p ? String(p.presence.n || 'Subject').slice(0, 14) : 'nobody'; }
+function pcamTarget(){ if (!pcSpecOk()) return null; let p = pcPeers().find(q => q.peer === PCAM.fol); if (!p){ p = pcPeers()[0]; if (p) PCAM.fol = p.peer; } return p ? avs.get(p.peer) : null; }
+/* drop cam: leave a camera floating where your head is, looking where you look */
+function pcamDrop(quiet){ PCAM.dropP = camera.getWorldPosition(V()); PCAM.dropQ = camera.getWorldQuaternion(new THREE.Quaternion()); if (!quiet) say('Camera placed here.', 1.6); }
+/* keep a camera spot on your side of the walls */
+function pcClamp(from, to){ if (typeof pathBlocked !== 'function' || !pathBlocked(from, to)) return; let lo = 0, hi = 1; for (let k=0;k<8;k++){ const m = (lo + hi)/2; fxV2.lerpVectors(from, to, m); if (pathBlocked(from, fxV2)) hi = m; else lo = m; } to.lerpVectors(from, to, Math.max(0, lo - .08)); }
+/* security cam: a fixed camera up near the ceiling that can see you; it switches to another one when it loses you */
+const PCC_LOBBY = [[-11.6, -15.6], [11.6, -15.6], [23.6, 13.6], [-23.6, 13.6], [0, 13.6], [0, -15.6], [-11.6, 3.6], [11.6, 3.6], [-6, 48], [7, 40]];
+function pcamCctv(hw){ const now = performance.now(); if (PCAM.cc && now < PCAM.ccT && !pathBlocked(PCAM.cc, hw)) return PCAM.cc;
+  let best = null; if (state === 'lobby'){ let bd = 1e9; PCC_LOBBY.forEach(q => { const c = V(q[0], LH - .6, q[1]), d = c.distanceTo(hw); if (d > 2.5 && d < bd && !pathBlocked(c, hw)){ bd = d; best = c; } }); }
+  if (!best) for (const r of [7, 5.5, 4, 3]){ for (let k = 0; k < 8; k++){ const a = k*Math.PI/4 + .4, c = V(hw.x + Math.sin(a)*r, hw.y + 1.1, hw.z + Math.cos(a)*r); if (!pathBlocked(c, hw) && !pathBlocked(V(c.x, hw.y, c.z), hw)){ best = c; break; } } if (best) break; }
+  if (!best) best = V(hw.x, hw.y + 1.2, hw.z + .5); if (!PCAM.cc || best.distanceToSquared(PCAM.cc) > .01) PCAM.ccN = ((PCAM.ccN || 0) % 9) + 1;
+  PCAM.cc = best; PCAM.ccT = now + 9000; return best; }
+function pcamPose(){ const c = PCAM.cam, hw = headW(), m = PCAM.mode || (PCAM.view === 3 ? 'third' : 'first');
+  if (m === 'first'){ camera.getWorldPosition(c.position); camera.getWorldQuaternion(c.quaternion); return; }
   camera.getWorldQuaternion(_pcamQ); _pcamF.set(0, 0, -1).applyQuaternion(_pcamQ); _pcamF.y = 0; if (_pcamF.lengthSq() < 1e-4) _pcamF.set(0, 0, -1); _pcamF.normalize();
-  _pcamT.copy(hw).addScaledVector(_pcamF, -2.4); _pcamT.y += .6; _pcamL.copy(hw).addScaledVector(_pcamF, 2); _pcamL.y -= .2;
-  if (typeof pathBlocked === 'function' && pathBlocked(hw, _pcamT)){ let lo = 0, hi = 1; for (let k=0;k<8;k++){ const m = (lo + hi)/2; fxV2.lerpVectors(hw, _pcamT, m); if (pathBlocked(hw, fxV2)) hi = m; else lo = m; } _pcamT.lerpVectors(hw, _pcamT, Math.max(0, lo - .08)); }
+  if (m === 'drop'){ if (!PCAM.dropP) pcamDrop(true); c.position.copy(PCAM.dropP); c.quaternion.copy(PCAM.dropQ); return; }
+  if (pcSpecMode(m)){ const a = pcamTarget(); if (a){ a.head.updateWorldMatrix(true, false); const hp = a.head.getWorldPosition(_pcamL.clone()), hq = a.head.getWorldQuaternion(new THREE.Quaternion()), f = V(0, 0, -1).applyQuaternion(hq);
+      if (m === 'eyes'){ c.position.copy(hp).addScaledVector(f, .12); c.quaternion.copy(hq); return; }
+      f.y = 0; if (f.lengthSq() < 1e-4) f.set(0, 0, -1); f.normalize(); _pcamT.copy(hp).addScaledVector(f, -2.4); _pcamT.y += .55; pcClamp(hp, _pcamT); _pcamL.copy(hp).addScaledVector(f, 2); _pcamL.y -= .2; c.position.copy(_pcamT); c.lookAt(_pcamL); return; } }
+  if (m === 'selfie'){ _pcamT.copy(hw).addScaledVector(_pcamF, 1.4); _pcamT.y += .15; pcClamp(hw, _pcamT); _pcamL.copy(hw); _pcamL.y -= .1; }
+  else if (m === 'drone'){ const a = performance.now()/1000*.22; _pcamT.set(hw.x + Math.sin(a)*4.2, hw.y + 1.9, hw.z + Math.cos(a)*4.2); pcClamp(hw, _pcamT); _pcamL.copy(hw); _pcamL.y -= .25; }
+  else if (m === 'cctv'){ _pcamT.copy(pcamCctv(hw)); _pcamL.copy(hw); _pcamL.y -= .3; }
+  else { _pcamT.copy(hw).addScaledVector(_pcamF, -2.4); _pcamT.y += .6; _pcamL.copy(hw).addScaledVector(_pcamF, 2); _pcamL.y -= .2; pcClamp(hw, _pcamT); }
   c.position.copy(_pcamT); c.lookAt(_pcamL); }
 /* draw the capture camera's view into a render target (VR: the headset image never reaches the page) */
 function pcamRender(w, h, rt){ const c = PCAM.cam; c.aspect = w/h; c.updateProjectionMatrix(); pcamPose(); c.updateMatrixWorld(true);
-  const third = PCAM.view === 3, hw = headW(), kids = camera.children.map(o => [o, o.visible]), sv = {g:selfAv.g.visible, h:selfAv.head.visible, t:selfAv.tag.s.visible}, hv = PCAM.held ? PCAM.held.visible : false;
+  const third = (PCAM.mode || 'first') !== 'first', eyesA = PCAM.mode === 'eyes' ? pcamTarget() : null, eyesV = eyesA ? eyesA.head.visible : false, hw = headW(), kids = camera.children.map(o => [o, o.visible]), sv = {g:selfAv.g.visible, h:selfAv.head.visible, t:selfAv.tag.s.visible}, hv = PCAM.held ? PCAM.held.visible : false;
   if (third){ const yy = Math.atan2(-_pcamF.x, -_pcamF.z), hp = i => hands[i].has ? [hands[i].vis.x, hands[i].vis.y, hands[i].vis.z] : fxV3.set(i ? .3 : -.3, -.72, -.12).applyAxisAngle(UPV, yy).add(hw).toArray();
     setAv(selfAv, {c:myColor, n:myName, o:isOwner ? 1 : 0, p:[hw.x, hw.y, hw.z], a:hp(HL()), b:hp(1 - HL()), r:yy, cs:myCosArr(), hd:myHd()}, false); selfAv.g.visible = !dead; selfAv.head.visible = !dead; selfAv.tag.s.visible = false; kids.forEach(q => { q[0].visible = false; }); }
   if (PCAM.held) PCAM.held.visible = false;
-  const xr = renderer.xr.enabled, prev = renderer.getRenderTarget(); renderer.xr.enabled = false; renderer.setRenderTarget(rt); renderer.render(scene, c); renderer.setRenderTarget(prev); renderer.xr.enabled = xr;
-  if (third){ selfAv.g.visible = sv.g; selfAv.head.visible = sv.h; selfAv.tag.s.visible = sv.t; kids.forEach(q => { q[0].visible = q[1]; }); } if (PCAM.held) PCAM.held.visible = hv; }
-function pcamRead(w, h){ if (!PCAM.rt || PCAM.rt.width !== w || PCAM.rt.height !== h){ if (PCAM.rt) PCAM.rt.dispose(); PCAM.rt = new THREE.WebGLRenderTarget(w, h); PCAM.buf = new Uint8Array(w*h*4); }
-  pcamRender(w, h, PCAM.rt); renderer.readRenderTargetPixels(PCAM.rt, 0, 0, w, h, PCAM.buf);
-  const cv2 = PCAM.cv; if (cv2.width !== w || cv2.height !== h){ cv2.width = w; cv2.height = h; } const g = cv2.getContext('2d'), img = g.createImageData(w, h), row = w*4;
-  for (let y = 0; y < h; y++) img.data.set(PCAM.buf.subarray((h - 1 - y)*row, (h - y)*row), y*row); g.putImageData(img, 0, 0); return cv2; }
+  if (eyesA) eyesA.head.visible = false; const xr = renderer.xr.enabled, prev = renderer.getRenderTarget(); renderer.xr.enabled = false; renderer.setRenderTarget(rt); renderer.render(scene, c); renderer.setRenderTarget(prev); renderer.xr.enabled = xr;
+  if (third){ selfAv.g.visible = sv.g; selfAv.head.visible = sv.h; selfAv.tag.s.visible = sv.t; kids.forEach(q => { q[0].visible = q[1]; }); } if (PCAM.held) PCAM.held.visible = hv; if (eyesA) eyesA.head.visible = eyesV; }
+function pcamRead(w, h, out){ PCAM.rts = PCAM.rts || {}; const key = w + 'x' + h; let T = PCAM.rts[key]; if (!T){ T = PCAM.rts[key] = {rt:new THREE.WebGLRenderTarget(w, h), buf:new Uint8Array(w*h*4)}; }
+  pcamRender(w, h, T.rt); renderer.readRenderTargetPixels(T.rt, 0, 0, w, h, T.buf); PCAM.buf = T.buf;
+  const cv2 = out || PCAM.cv; if (cv2.width !== w || cv2.height !== h){ cv2.width = w; cv2.height = h; } const g = cv2.getContext('2d'), img = g.createImageData(w, h), row = w*4;
+  for (let y = 0; y < h; y++) img.data.set(PCAM.buf.subarray((h - 1 - y)*row, (h - y)*row), y*row); g.putImageData(img, 0, 0); pcamStamp(g, w, h); return cv2; }
+/* security cam and live stamps on the picture */
+function pcamStamp(g, w, h){ const k = h/480; g.save(); g.font = '600 ' + Math.round(16*k) + 'px "Courier New", monospace'; g.textBaseline = 'top';
+  if (PCAM.mode === 'cctv'){ g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText('CAM 0' + (PCAM.ccN || 1), 18*k, 16*k); const d = new Date(); g.fillText(d.toLocaleDateString() + ' ' + d.toLocaleTimeString(), 18*k, h - 36*k); if ((performance.now() % 1000) < 600){ g.fillStyle = '#ff2a2a'; g.beginPath(); g.arc(w - 74*k, 25*k, 7*k, 0, 7); g.fill(); g.fillText('REC', w - 62*k, 16*k); } }
+  if (LIVE.on){ g.fillStyle = '#e0241b'; g.fillRect(w - 86*k, h - 40*k, 70*k, 24*k); g.fillStyle = '#fff'; g.fillText('LIVE', w - 74*k, h - 36*k); }
+  g.restore(); }
+/* ======================= GO LIVE: your camera view streams to a watch page (subject09.app/live.html) that OBS can capture for Twitch or YouTube ======================= */
+const LIVE = {on:false, pcs:new Map(), cv:document.createElement('canvas'), stream:null, t:0, max:6};
+const liveLink = () => R ? 'subject09.app/live.html#' + encodeURIComponent(R.name) + '/' + myPid : '';
+function liveStart(){ if (LIVE.on) return; if (!PCAM.on) pcamOn(true); if (!R || !R.live){ say('Join a server first, then go live.', 3); return; }
+  if (!LIVE.cv.captureStream){ say('Going live is not supported on this device.', 3); return; }
+  try { const vr = renderer.xr.isPresenting; LIVE.cv.width = vr ? 640 : 960; LIVE.cv.height = vr ? 360 : 540; liveFrame(true);
+    const tr = LIVE.cv.captureStream(vr ? 20 : 30).getVideoTracks();
+    try { if (ac){ if (!PCAM.aDest){ PCAM.aDest = ac.createMediaStreamDestination(); if (AU.filt) AU.filt.connect(PCAM.aDest); if (dpMus && dpMus.an) dpMus.an.connect(PCAM.aDest); } PCAM.aDest.stream.getAudioTracks().forEach(t => tr.push(t)); } } catch(e){}
+    try { if (mic && mic.getAudioTracks){ const m = mic.getAudioTracks()[0]; if (m) tr.push(m.clone()); } } catch(e){}
+    LIVE.stream = new MediaStream(tr); } catch(e){ say('Could not go live.', 3); return; }
+  LIVE.on = true; pub(); say('You are LIVE. Watch link: ' + liveLink(), 8); if (state === 'lobby') drawTerm(); }
+function liveStop(quiet){ if (!LIVE.on) return; LIVE.on = false; LIVE.pcs.forEach((pc, id) => { try { R && R.live && R.live.sig(id, {bye:1}); } catch(e){} try { pc.close(); } catch(e){} }); LIVE.pcs.clear();
+  if (LIVE.stream){ LIVE.stream.getTracks().forEach(t => { if (t.kind === 'video' || (mic && mic.getAudioTracks().indexOf(t) < 0 && !(PCAM.aDest && PCAM.aDest.stream.getAudioTracks().indexOf(t) >= 0))) try { t.stop(); } catch(e){} }); LIVE.stream = null; }
+  pub(); if (!quiet) say('Live stream ended.', 2.5); if (state === 'lobby') drawTerm(); }
+/* the watch page says hello; we send it the stream over the relay's TURN server, like voice chat */
+function liveSig(from, d){ if (!R || !R.live) return; const pc0 = LIVE.pcs.get(from);
+  if (d.bye){ if (pc0){ try { pc0.close(); } catch(e){} LIVE.pcs.delete(from); if (state === 'lobby' && ui.s === 'pcam') drawTerm(); } return; }
+  if (d.hello){ if (!LIVE.on){ R.live.sig(from, {off:1}); return; } if (pc0){ try { pc0.close(); } catch(e){} LIVE.pcs.delete(from); } if (LIVE.pcs.size >= LIVE.max){ R.live.sig(from, {full:1}); return; }
+    R.live.ice().then(servers => { if (!LIVE.on || !servers.length) return; const pc = new RTCPeerConnection({iceServers:servers, iceTransportPolicy:'relay'}); LIVE.pcs.set(from, pc);
+      LIVE.stream.getTracks().forEach(t => { const snd = pc.addTrack(t, LIVE.stream); if (t.kind === 'video') try { t.contentHint = 'motion'; const P = snd.getParameters(); P.encodings = P.encodings && P.encodings.length ? P.encodings : [{}]; P.encodings[0].maxBitrate = renderer.xr.isPresenting ? 2500000 : 4000000; P.degradationPreference = 'maintain-resolution'; snd.setParameters(P).catch(() => {}); } catch(e){} });
+      pc.onicecandidate = ev => { if (ev.candidate && / typ relay /.test(ev.candidate.candidate || '')) R.live.sig(from, {cand:ev.candidate.toJSON()}); };
+      pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed'){ if (LIVE.pcs.get(from) === pc) LIVE.pcs.delete(from); } if (state === 'lobby' && ui.s === 'pcam') drawTerm(); };
+      pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => R.live.sig(from, {desc:pc.localDescription.toJSON()})).catch(() => {}); if (state === 'lobby' && ui.s === 'pcam') drawTerm(); });
+    return; }
+  if (!pc0) return; if (d.desc) pc0.setRemoteDescription(d.desc).catch(() => {}); else if (d.cand) pc0.addIceCandidate(d.cand).catch(() => {}); }
+/* copy the picture into the stream: the page canvas on PC, the camera view in VR */
+function liveFrame(force){ const now = performance.now(), vr = renderer.xr.isPresenting, w = LIVE.cv.width, h = LIVE.cv.height; if (!force && now - LIVE.t < (vr ? 50 : 33)) return; LIVE.t = now;
+  if (vr){ if (PCAM.rec && PCAM.cv.width === w) LIVE.cv.getContext('2d').drawImage(PCAM.cv, 0, 0); else pcamRead(w, h, LIVE.cv); return; }
+  const g = LIVE.cv.getContext('2d'), el = renderer.domElement, s = Math.max(w/el.width, h/el.height), dw = el.width*s, dh = el.height*s; g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  try { g.drawImage(el, (w - dw)/2, (h - dh)/2, dw, dh); } catch(e){} pcamStamp(g, w, h); }
 /* video: the page canvas on PC and phone, a smaller copy of the camera view in VR; game sound goes in too */
 function pcamVideo(){ if (!PCAM.on && !PCAM.rec) return;
   if (PCAM.rec){ const r = PCAM.rec; PCAM.rec = null; try { r.stop(); } catch(e){} say('Video saved.', 2.5); pcamUI(); return; }
@@ -8670,7 +8751,7 @@ function pcamHeld(){ if (PCAM.held) return PCAM.held; const g = new THREE.Group(
   PCAM.dotM = new THREE.Mesh(new THREE.SphereGeometry(.006, 8, 6), new THREE.MeshBasicMaterial({color:0xff2020, fog:false})); PCAM.dotM.position.set(.045, .03, .024); g.add(PCAM.dotM);
   g.visible = false; scene.add(g); PCAM.held = g; return g; }
 let pcamStP = false;
-function pcamAfter(){ if (!PCAM.on){ if (PCAM.held) PCAM.held.visible = false; return; } const vr = renderer.xr.isPresenting, now = performance.now();
+function pcamAfter(){ if (!PCAM.on){ if (PCAM.held) PCAM.held.visible = false; if (LIVE.on) liveStop(true); return; } const vr = renderer.xr.isPresenting, now = performance.now(); if (LIVE.on) try { liveFrame(); } catch(e){}
   if (PCAM.cd && now >= PCAM.cd){ PCAM.cd = 0; PCAM.shotQ = true; }
   if (vr){ const H = pcamHeld(), hi = 1 - HL(), h = hands[hi]; H.visible = h.has && state !== 'menu';
     if (H.visible){ H.position.copy(h.vis); const grip = renderer.xr.getControllerGrip(hi); _pcamQ.copy(rig.quaternion).multiply(grip.quaternion); H.quaternion.copy(_pcamQ); H.rotateX(-.5); H.translateZ(-.05); }
@@ -8686,13 +8767,14 @@ function pcamAfter(){ if (!PCAM.on){ if (PCAM.held) PCAM.held.visible = false; r
   if (PCAM.rec && now - PCAM.t0 > 300000){ pcamVideo(); say('Videos stop after 5 minutes. Saved.', 3); }
   if (now - (PCAM.uiT || 0) > 250){ PCAM.uiT = now; pcamUI(); } }
 renderer.xr.addEventListener('sessionstart', () => { if (PCAM.rec) pcamVideo(); pcamUI(); });
-[['pcamP', () => pcamPhoto()], ['pcamV', () => pcamVideo()], ['pcamW', () => pcamSetView(PCAM.view === 3 ? 1 : 3)]].forEach(q => { const b = $(q[0]); if (!b) return; ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => b.addEventListener(ev, e => e.stopPropagation(), {passive:true})); b.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); initAudio(); q[1](); }); });
-renderer.xr.addEventListener('sessionend', () => { if (PCAM.rec) pcamVideo(); if (PCAM.held) PCAM.held.visible = false; if (PCAM.on) pcamSetView(PCAM.view); pcamUI(); });
-addEventListener('keydown', e => { if (!PCAM.on || e.repeat || state === 'menu' || (state === 'lobby' && /^(name|code|famadd|tbr)$/.test(ui.s))) return; if (e.code === 'KeyO') pcamPhoto(); else if (e.code === 'KeyI') pcamVideo(); });
+[['pcamP', () => pcamPhoto()], ['pcamV', () => pcamVideo()], ['pcamW', () => pcamNextMode()]].forEach(q => { const b = $(q[0]); if (!b) return; ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => b.addEventListener(ev, e => e.stopPropagation(), {passive:true})); b.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); initAudio(); q[1](); }); });
+renderer.xr.addEventListener('sessionend', () => { if (PCAM.rec) pcamVideo(); if (PCAM.held) PCAM.held.visible = false; if (PCAM.on) pcamMode(PCAM.mode, true); pcamUI(); });
+addEventListener('keydown', e => { if (!PCAM.on || e.repeat || state === 'menu' || (state === 'lobby' && /^(name|code|famadd|tbr)$/.test(ui.s))) return; if (e.code === 'KeyO') pcamPhoto(); else if (e.code === 'KeyI') pcamVideo(); else if (e.code === 'KeyN') pcamNextPlayer(); else if (e.code === 'KeyB' && PCAM.mode === 'drop') pcamDrop(); });
 
-function camCycle(){ if (PCAM.on){ pcamSetView(PCAM.view === 3 ? 1 : 3); return; } CAMM = (CAMM + 1)%3; camXInit = false; say('Camera: ' + CAM_NAMES[CAMM].toLowerCase() + '.  V to change.', 1.6); }
+function camCycle(){ if (PCAM.on){ pcamNextMode(); return; } CAMM = (CAMM + 1)%3; camXInit = false; say('Camera: ' + CAM_NAMES[CAMM].toLowerCase() + '.  V to change.', 1.6); }
 addEventListener('keydown', e => { if (e.code !== 'KeyV' || e.repeat || state === 'menu' || (state === 'lobby' && /^(name|code|famadd)$/.test(ui.s))) return; camCycle(); });
 function camRender(){
+  if (PCAM.on && !renderer.xr.isPresenting && state !== 'menu' && PCAM.mode && PCAM.mode !== 'first' && PCAM.mode !== 'third'){ const el = renderer.domElement; pcamRender(el.width, el.height, null); return; }
   if (!CAMM || renderer.xr.isPresenting || state === 'menu'){ renderer.render(scene, camera); return; }
   const hw = headW(), yw = yaw + rig.rotation.y, f = fxV1.set(-Math.sin(yw), 0, -Math.cos(yw)), t = performance.now()/1000;
   if (CAMM === 1){ camXT.copy(hw).addScaledVector(f, -2.6); camXT.y += .65; camXL.copy(hw).addScaledVector(f, 2); camXL.y -= .2; }

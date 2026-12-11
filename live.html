@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subject 09 Live</title>
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --bg:#050607; --fg:#d8dcde; --dim:#7b8287; --red:#e0241b; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:15px/1.4 "IBM Plex Mono", "Courier New", monospace; overflow:hidden; }
+  video { position:fixed; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
+  #tag { position:fixed; top:16px; left:16px; display:none; align-items:center; gap:8px; background:var(--red); color:#fff; font-weight:700; letter-spacing:.08em; padding:4px 12px 4px 10px; border-radius:6px; }
+  #tag i { width:10px; height:10px; border-radius:50%; background:#fff; animation:b 1.2s infinite; }
+  @keyframes b { 50% { opacity:.25; } }
+  #msg { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:16px; }
+  #msg h1 { margin:0; font-size:28px; letter-spacing:.2em; font-weight:600; }
+  #msg p { margin:0; color:var(--dim); max-width:520px; }
+  #snd { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); display:none; background:rgba(0,0,0,.7); color:#fff; border:1px solid #444; border-radius:6px; padding:10px 18px; font:inherit; cursor:pointer; }
+  body.idle { cursor:none; }
+  body.idle #snd { opacity:0; }
+</style>
+</head>
+<body>
+<video id="v" autoplay playsinline muted></video>
+<div id="tag"><i></i>LIVE</div>
+<div id="msg"><h1>SUBJECT 09</h1><p id="st">Connecting...</p></div>
+<button id="snd">Click for sound</button>
+<script src="config.js?v=3"></script>
+<script src="net-ws.js?v=9"></script>
+<script>
+(function(){
+  var v = document.getElementById('v'), st = document.getElementById('st'), msg = document.getElementById('msg'), tag = document.getElementById('tag'), snd = document.getElementById('snd');
+  var h = decodeURIComponent(location.hash.slice(1)), cut = h.lastIndexOf('/'), room = cut > 0 ? h.slice(0, cut) : '', pid = cut > 0 ? h.slice(cut + 1) : '';
+  var R = null, pc = null, peer = null, helloT = 0, playing = false;
+  function say(t){ st.textContent = t; msg.style.display = playing ? 'none' : 'flex'; }
+  if (!room || !pid){ say('This live link is not complete. Ask the streamer for their link (Settings > Camera in the game).'); return; }
+  if (!window.S09Net){ say('Could not reach the game server.'); return; }
+  function reset(){ if (pc){ try { pc.close(); } catch(e){} } pc = null; peer = null; playing = false; v.srcObject = null; tag.style.display = 'none'; snd.style.display = 'none'; }
+  function sig(d){ if (R && peer) R.live.sig(peer, d); }
+  function onLive(from, d){
+    if (from !== peer) return;
+    if (d.off){ reset(); say('The streamer is not live right now. Waiting...'); return; }
+    if (d.full){ reset(); say('Too many people are watching. Trying again soon...'); helloT = Date.now() + 15000; return; }
+    if (d.bye){ reset(); say('The stream ended. Waiting for it to start again...'); return; }
+    if (d.desc && d.desc.type === 'offer'){
+      R.live.ice().then(function(servers){
+        if (pc){ try { pc.close(); } catch(e){} }
+        pc = new RTCPeerConnection({iceServers:servers, iceTransportPolicy:'relay'});
+        pc.onicecandidate = function(ev){ if (ev.candidate && / typ relay /.test(ev.candidate.candidate || '')) sig({cand:ev.candidate.toJSON()}); };
+        pc.ontrack = function(ev){ var s = ev.streams[0]; if (s && v.srcObject !== s){ v.srcObject = s; } v.play().catch(function(){}); playing = true; if (v.muted) snd.style.display = 'block'; say(''); };
+        pc.onconnectionstatechange = function(){ if (pc && (pc.connectionState === 'failed' || pc.connectionState === 'disconnected')){ reset(); say('Connection lost. Reconnecting...'); } };
+        return pc.setRemoteDescription(d.desc).then(function(){ return pc.createAnswer(); }).then(function(a){ return pc.setLocalDescription(a); }).then(function(){ sig({desc:pc.localDescription.toJSON()}); });
+      }).catch(function(){ say('Could not connect to the stream.'); });
+    } else if (d.cand && pc){ pc.addIceCandidate(d.cand).catch(function(){}); }
+  }
+  function tick(){
+    if (!R || playing || pc) return;
+    var p = R.peers().find(function(q){ return !q.isMe && q.presence && q.presence.id === pid; });
+    if (!p){ peer = null; say('Waiting for the streamer to be in the game...'); return; }
+    if (p.presence.lv !== 1){ say('Waiting for ' + String(p.presence.n || 'the streamer').slice(0, 20) + ' to go live...'); return; }
+    if (Date.now() < helloT) return;
+    peer = p.peer; helloT = Date.now() + 6000; say('Connecting to ' + String(p.presence.n || 'the stream').slice(0, 20) + '...'); sig({hello:1});
+  }
+  S09Net.join(room).then(function(r){ R = r; R.presence({sp:1, n:'watcher'}); R.live.on(onLive); tick(); setInterval(tick, 1500); })
+    .catch(function(){ say('Could not reach the game server. Refresh to try again.'); });
+  function unmute(){ v.muted = false; v.play().catch(function(){}); snd.style.display = 'none'; }
+  snd.addEventListener('click', unmute); v.addEventListener('click', unmute);
+  var idleT = 0; addEventListener('mousemove', function(){ document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(function(){ document.body.classList.add('idle'); }, 2500); });
+  addEventListener('pagehide', function(){ sig({bye:1}); });
+})();
+</script>
+</body>
+</html>
