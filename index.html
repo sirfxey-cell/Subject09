@@ -2708,7 +2708,7 @@ addEventListener('resize', fitView); fitView();
 for (let i=0;i<2;i++){
   const c = renderer.xr.getController(i);
   c.addEventListener('connected', e => { gps[i] = e.data.gamepad; hnd[i] = e.data.handedness; conn[i] = true; hands[i].has = false; hands[i].touch = false; hist.length = 0; }); c.addEventListener('disconnected', () => { conn[i] = false; });
-  c.addEventListener('selectstart', () => { initAudio(); wakeVoices(); if (VB.on && vbClick(i)) return; if (typeof tabRayClick === 'function' && tabRayClick(i)) return; if (typeof laserClick === 'function' && laserClick(i)) return; if (PCAM.on && i === 1 - HL() && renderer.xr.isPresenting) pcamPhoto(); if (dead) leaveSpectate(); if (cut.on && performance.now() - cut.t0 > 2500) endCut(); });
+  c.addEventListener('selectstart', () => { initAudio(); wakeVoices(); if (VB.on && vbClick(i)) return; if (typeof tabRayClick === 'function' && tabRayClick(i)) return; if (typeof laserClick === 'function' && laserClick(i)) return; if (PCAM.on && renderer.xr.isPresenting && (TAB.free ? i === 1 - HL() : i === TAB.hi)) pcamPhoto(); if (dead) leaveSpectate(); if (cut.on && performance.now() - cut.t0 > 2500) endCut(); });
   c.addEventListener('squeezestart', () => { if (state === 'level' && !dead && !(isBM() && amMon)){ lampOn = !lampOn; } });
   scene.add(c); scene.add(renderer.xr.getControllerGrip(i));
 }
@@ -6791,8 +6791,8 @@ function ownerHandTick(dt){
   let li = -1; for (let i=0;i<2;i++) if (conn[i] && hnd[i] === 'left') li = i; if (li < 0){ opPanel.visible = false; return; }
   holdTo(renderer.xr.getControllerGrip(li)); if (opPanel.parent !== leftHold){ if (opPanel.parent) opPanel.parent.remove(opPanel); leftHold.add(opPanel); opPanel.position.set(0, .23, .02); opPanel.rotation.set(-.9, 0, 0); opOn = li; }
   opPanel.visible = true; if (redraw) drawCells(cells);
-  OP.poke -= dt; const oh = hands[1 - li] && hands[1 - li].has ? hands[1 - li].vis : null;
-  if (oh && OP.poke <= 0){ opPanel.updateWorldMatrix(true, false); const lp = opPanel.worldToLocal(fxV4.copy(oh)); if (Math.abs(lp.z) < .035 && Math.abs(lp.x) < .135 && Math.abs(lp.y) < .169){ const px = (lp.x/.27 + .5)*512, py = (.5 - lp.y/.3375)*640, col = Math.floor((px - 10)/166), row = Math.floor((py - 48)/118); if (col >= 0 && col < 3 && row >= 0){ const c = cells[row*3 + col]; if (c){ OP.poke = .7; pulse(1 - li, .6, 50); opCellUse(c); OP.dirty = true; } } } }
+  OP.poke -= dt; const oh = hands[1 - li] && hands[1 - li].has ? fingerTip(1 - li, fxV5) : null;
+  if (oh && OP.poke <= 0){ opPanel.updateWorldMatrix(true, false); const lp = opPanel.worldToLocal(fxV4.copy(oh)); if (lp.z < .025 && lp.z > -.02 && Math.abs(lp.x) < .135 && Math.abs(lp.y) < .169){ const px = (lp.x/.27 + .5)*512, py = (.5 - lp.y/.3375)*640, col = Math.floor((px - 10)/166), row = Math.floor((py - 48)/118); if (col >= 0 && col < 3 && row >= 0){ const c = cells[row*3 + col]; if (c){ OP.poke = .7; pulse(1 - li, .6, 50); opCellUse(c); OP.dirty = true; } } } }
 }
 addEventListener('keydown', e => { if (e.code !== 'KeyX' || e.repeat || !(isOwner || amAdmin() || opIsMe()) || state === 'menu' || (state === 'lobby' && (ui.s === 'name' || ui.s === 'code' || ui.s === 'famadd' || ui.s === 'tbr'))) return; opToggle(); });
 /* Hide and Seek: the seeker is a monster too (yours, a mod's, or the black figure), and your powers work */
@@ -6843,6 +6843,11 @@ function tagRule(){
 /* ======================= VR HANDS: controller rotation and finger poses ======================= */
 const _hdQ = new THREE.Quaternion(); function myHd(){ _hdQ.copy(rig.quaternion).multiply(camera.quaternion); return [_hdQ.x, _hdQ.y, _hdQ.z, _hdQ.w].map(v => Math.round(v*1000)/1000); }
 let myHq = null, myHf = null; const HOFF = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.35, 0, 0)), _hq2 = new THREE.Quaternion();
+/* where the tip of your index finger is in VR (pointing finger, a little in front of the controller). Tapping menus and the camera tablet uses this point */
+const TIPOFF = V(0, -.012, -.105), tipDots = [0, 1].map(() => { const d = new THREE.Mesh(new THREE.SphereGeometry(.0065, 10, 8), new THREE.MeshBasicMaterial({color:0xffffff, fog:false, depthTest:false, transparent:true, opacity:.9})); d.renderOrder = 998; d.visible = false; scene.add(d); return d; });
+function fingerTip(i, out){ const grip = renderer.xr.getControllerGrip(i); out = out || V(); out.copy(TIPOFF).applyMatrix4(grip.matrix).multiplyScalar(rig.scale.x).applyQuaternion(rig.quaternion).add(rig.position); return out; }
+function tipDotTick(){ const vr = renderer.xr.isPresenting, tab = typeof PCAM !== 'undefined' && PCAM.held && PCAM.held.visible, menu = typeof opPanel !== 'undefined' && opPanel.visible;
+  for (let i = 0; i < 2; i++){ const d = tipDots[i]; d.visible = false; if (!vr || !conn[i] || !hands[i].has || !(tab || menu)) continue; const forTab = tab && (TAB.free || i !== TAB.hi), forMenu = menu && hnd[i] !== 'left'; if (!forTab && !forMenu) continue; fingerTip(i, d.position); d.visible = true; } }
 function vrHandPose(){
   if (!renderer.xr.isPresenting){ myHq = null; myHf = null; return; } const q = [0, 0, 0, 1, 0, 0, 0, 1], fv = [.25, .25, .3, .25, .25, .3];
   for (let i=0;i<2;i++){ if (!conn[i]) continue; const k = hnd[i] === 'left' ? 0 : 1, grip = renderer.xr.getControllerGrip(i); _hq2.copy(rig.quaternion).multiply(grip.quaternion).multiply(HOFF); q[k*4] = +_hq2.x.toFixed(3); q[k*4 + 1] = +_hq2.y.toFixed(3); q[k*4 + 2] = +_hq2.z.toFixed(3); q[k*4 + 3] = +_hq2.w.toFixed(3);
@@ -8643,7 +8648,7 @@ function pcamUI(){ const el = $('pcam'); if (!el) return; const show = PCAM.on &
   const b = $('pcamV'); if (b && b.textContent !== lab){ b.textContent = lab; b.classList.toggle('rec', rec); } const w = $('pcamW'), wl = (PCV_N[PCAM.mode] || 'FIRST PERSON') + ' (V)'; if (w && w.textContent !== wl) w.textContent = wl; }
 function pcamSetView(v){ PCAM.view = v; if (!renderer.xr.isPresenting){ CAMM = v === 3 ? 1 : 0; camXInit = false; } say(v === 3 ? 'Camera: third person.' : 'Camera: first person.', 1.6); pcamUI(); }
 function pcamOn(on){ PCAM.on = on; if (!on){ if (PCAM.rec) pcamVideo(); if (!renderer.xr.isPresenting && CAMM === 1 && PCAM.view === 3){ CAMM = 0; camXInit = false; } } else pcamMode(PCAM.mode, true);
-  if (!on && LIVE.on) liveStop(); if (PCAM.held) PCAM.held.visible = false; say(on ? (renderer.xr.isPresenting ? 'Camera 09 on. Press the buttons on the tablet with your other hand. Drone: right stick flies, A up, B down.' : 'Camera on. O: photo, I: video, V: change view, N: next player, B: drop camera here.') : 'Camera off.', 5); pcamUI(); }
+  if (!on && LIVE.on) liveStop(); if (PCAM.held) PCAM.held.visible = false; TAB.free = false; TAB.hi = 1 - HL(); say(on ? (renderer.xr.isPresenting ? 'Camera 09 on. Press the buttons with your other hand. Squeeze grip to let go of it. Drone: right stick flies, A up, B down.' : 'Camera on. O: photo, I: video, V: change view, N: next player, B: drop camera here.') : 'Camera off.', 5); pcamUI(); }
 function pcamPhoto(delay){ if (!PCAM.on) return; if (delay){ PCAM.cd = performance.now() + delay*1000; say('Photo in ' + delay + '...', 1); return; } PCAM.shotQ = true; }
 /* pose the capture camera: your eyes, or behind your shoulder (kept on your side of the walls) */
 const _pcamF = V(), _pcamT = V(), _pcamL = V(), _pcamQ = new THREE.Quaternion();
@@ -8776,16 +8781,25 @@ function pcamHeld(){ if (PCAM.held) return PCAM.held; const g = new THREE.Group(
   const bt = new THREE.CanvasTexture(bc); bt.userData = {keep:true}; const back = new THREE.Mesh(new THREE.PlaneGeometry(.16, .04), new THREE.MeshBasicMaterial({map:bt, transparent:true, fog:false})); back.rotation.y = Math.PI; back.position.set(0, -.07, -.0072); g.add(back);
   PCAM.dotM = new THREE.Mesh(new THREE.SphereGeometry(.007, 8, 6), new THREE.MeshBasicMaterial({color:0xff2020, fog:false})); PCAM.dotM.position.set(W/2 - .075, H/2 - .04, -.011); g.add(PCAM.dotM);
   g.visible = false; scene.add(g); PCAM.held = g; return g; }
+/* squeeze grip on the hand holding it to let go: it stays floating there. Squeeze grip near it with either hand to pick it back up */
+TAB.hi = 1; TAB.free = false; TAB.sqP = [false, false];
+function tabGrip(H){ if (TAB.st === undefined) TAB.st = state; if (!TAB.free && !hands[TAB.hi].has) TAB.hi = 1 - HL(); const hw = headW();
+  for (let i = 0; i < 2; i++){ const gp = gps[i], sq = !!(hands[i].has && gp && gp.buttons && gp.buttons[1] && gp.buttons[1].pressed), edge = sq && !TAB.sqP[i]; TAB.sqP[i] = sq; if (!edge) continue;
+    if (!TAB.free && i === TAB.hi){ TAB.free = true; pulse(i, .5, 60); say('Camera let go. Squeeze grip near it to pick it up.', 2.5); }
+    else if (TAB.free && hands[i].vis.distanceTo(H.position) < .3){ TAB.free = false; TAB.hi = i; pulse(i, .6, 60); try { playS('ui_conf', {vol:.4}); } catch(e){} } }
+  if (TAB.free && (H.position.distanceTo(hw) > 15 || TAB.st !== state)){ TAB.free = false; TAB.hi = 1 - HL(); } TAB.st = state; }
 /* which tablet button is under a point on the tablet (in the tablet's own space) */
 function tabBtnAt(lx, ly){ const px = (lx + TAB.W/2)/TAB.W*768, py = (TAB.H/2 - ly)/TAB.H*526; return TAB.btn.findIndex(b => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h); }
-function tabPress(i){ const b = TAB.btn[i]; if (!b) return; try { playS('ui_conf', {vol:.5}); } catch(e){} pulse(HL(), .5, 40); pulse(1 - HL(), .3, 30);
+function tabPress(i){ const b = TAB.btn[i]; if (!b) return; try { playS('ui_conf', {vol:.5}); } catch(e){} pulse(TAB.pj != null ? TAB.pj : HL(), .5, 40);
   if (b.k === 'selfie' || b.k === 'third' || b.k === 'drone') pcamMode(b.k); else if (b.k === 'photo') pcamPhoto(); else if (b.k === 'video') pcamVideo(); else if (b.k === 'live') LIVE.on ? liveStop() : liveStart(); TAB.key = ''; }
 /* poke a button with your other hand, or point at it and pull that hand's trigger */
-function tabPoke(){ const H = PCAM.held; if (!H || !H.visible) return; const j = HL(), h = hands[j]; if (!h.has){ TAB.poke = -1; return; }
-  LZX.multiplyMatrices(rig.matrixWorld, renderer.xr.getController(j).matrix); const tip = V().setFromMatrixPosition(LZX).addScaledVector(V(0, 0, -1).transformDirection(LZX), .07);
+function tabPoke(){ const H = PCAM.held; if (!H || !H.visible) return; let hit = -1, near = false; for (let j = 0; j < 2; j++){ if (!TAB.free && j === TAB.hi) continue; const r = tabTip(H, j); if (r.b >= 0){ hit = r.b; TAB.pj = j; } if (r.near) near = true; }
+  if (hit >= 0 && TAB.poke < 0 && performance.now() > TAB.pokeT){ TAB.poke = hit; TAB.pokeT = performance.now() + 350; tabPress(hit); } else if (hit < 0 && !near) TAB.poke = -1; }
+function tabTip(H, j){ const h = hands[j]; if (!h.has) return {b:-1, near:false};
+  const tip = fingerTip(j);
   H.updateMatrixWorld(true); H.worldToLocal(tip); const inside = Math.abs(tip.x) < TAB.W/2 && Math.abs(tip.y) < TAB.H/2, b = inside && tip.z > -.012 && tip.z < .03 ? tabBtnAt(tip.x, tip.y) : -1;
-  if (b >= 0 && TAB.poke < 0 && performance.now() > TAB.pokeT){ TAB.poke = b; TAB.pokeT = performance.now() + 350; tabPress(b); } else if (b < 0 && (tip.z > .045 || !inside)) TAB.poke = -1; }
-function tabRayClick(i){ const H = PCAM.held; if (!PCAM.on || !H || !H.visible || i === 1 - HL()) return false; LZX.multiplyMatrices(rig.matrixWorld, renderer.xr.getController(i).matrix);
+  return {b:b, near:inside && tip.z <= .045 && tip.z > -.03}; }
+function tabRayClick(i){ const H = PCAM.held; if (!PCAM.on || !H || !H.visible || (!TAB.free && i === TAB.hi)) return false; TAB.pj = i; LZX.multiplyMatrices(rig.matrixWorld, renderer.xr.getController(i).matrix);
   LRC.set(V().setFromMatrixPosition(LZX), V(0, 0, -1).transformDirection(LZX)); LRC.far = 3; const hit = LRC.intersectObject(TAB.face, false)[0]; if (!hit) return false;
   const lp = H.worldToLocal(hit.point.clone()), b = tabBtnAt(lp.x, lp.y); if (b >= 0) tabPress(b); return true; }
 /* drone: in VR fly it with the right stick, A up, B down; it always looks at you */
@@ -8810,8 +8824,9 @@ const droneSteer = () => renderer.xr.isPresenting && PCAM.on && PCAM.mode === 'd
 let pcamStP = false;
 function pcamAfter(){ { const n = performance.now(), dt = Math.min(.05, (n - (PCAM.dT || n))/1000); PCAM.dT = n; try { droneTick(dt); } catch(e){} } if (!PCAM.on){ if (PCAM.held) PCAM.held.visible = false; if (LIVE.on) liveStop(true); return; } const vr = renderer.xr.isPresenting, now = performance.now(); if (LIVE.on) try { liveFrame(); } catch(e){}
   if (PCAM.cd && now >= PCAM.cd){ PCAM.cd = 0; PCAM.shotQ = true; }
-  if (vr){ const H = pcamHeld(), hi = 1 - HL(), h = hands[hi]; H.visible = h.has && state !== 'menu';
-    if (H.visible){ const hw = headW(); H.position.copy(h.vis); H.position.y += .12; fxV1.subVectors(hw, h.vis).setY(0); if (fxV1.lengthSq() > 1e-4) H.position.addScaledVector(fxV1.normalize(), -.06); H.lookAt(hw); tabPoke(); tabDraw(); }
+  if (vr){ const H = pcamHeld(); tabGrip(H); const hi = TAB.hi, h = hands[hi]; H.visible = state !== 'menu' && (TAB.free || h.has);
+    if (H.visible && !TAB.free){ const hw = headW(); H.position.copy(h.vis); H.position.y += .12; fxV1.subVectors(hw, h.vis).setY(0); if (fxV1.lengthSq() > 1e-4) H.position.addScaledVector(fxV1.normalize(), -.06); H.lookAt(hw); }
+    if (H.visible){ tabPoke(); tabDraw(); }
     PCAM.dotM.visible = !!PCAM.rec && (now % 1000) < 600;
     const gp = gps[hi], st = !!(gp && gp.buttons && gp.buttons[3] && gp.buttons[3].pressed); if (st && !pcamStP) pcamVideo(); pcamStP = st;
     if (PCAM.shotQ){ PCAM.shotQ = false; const c = pcamRead(1920, 1080); c.toBlob(b => pcamSave(b, pcamName('png')), 'image/png'); try { beep(1800, .03, 'square', .05); } catch(e){} say('Photo saved.', 1.5); pulse(hi, .4, 60); }
@@ -8825,7 +8840,7 @@ function pcamAfter(){ { const n = performance.now(), dt = Math.min(.05, (n - (PC
   if (now - (PCAM.uiT || 0) > 250){ PCAM.uiT = now; pcamUI(); } }
 renderer.xr.addEventListener('sessionstart', () => { if (PCAM.rec) pcamVideo(); pcamUI(); });
 [['pcamP', () => pcamPhoto()], ['pcamV', () => pcamVideo()], ['pcamW', () => pcamNextMode()]].forEach(q => { const b = $(q[0]); if (!b) return; ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => b.addEventListener(ev, e => e.stopPropagation(), {passive:true})); b.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); initAudio(); q[1](); }); });
-renderer.xr.addEventListener('sessionend', () => { if (PCAM.rec) pcamVideo(); if (PCAM.held) PCAM.held.visible = false; if (PCAM.on) pcamMode(PCAM.mode, true); pcamUI(); });
+renderer.xr.addEventListener('sessionend', () => { if (PCAM.rec) pcamVideo(); if (PCAM.held) PCAM.held.visible = false; TAB.free = false; if (PCAM.on) pcamMode(PCAM.mode, true); pcamUI(); });
 addEventListener('keydown', e => { if (!PCAM.on || e.repeat || state === 'menu' || (state === 'lobby' && /^(name|code|famadd|tbr)$/.test(ui.s))) return; if (e.code === 'KeyO') pcamPhoto(); else if (e.code === 'KeyI') pcamVideo(); else if (e.code === 'KeyN') pcamNextPlayer(); else if (e.code === 'KeyB' && PCAM.mode === 'drop') pcamDrop(); });
 
 function camCycle(){ if (PCAM.on){ pcamNextMode(); return; } CAMM = (CAMM + 1)%3; camXInit = false; say('Camera: ' + CAM_NAMES[CAMM].toLowerCase() + '.  V to change.', 1.6); }
@@ -8886,7 +8901,7 @@ function s09Frame(){
     if (state === 'lobby'){ prev.g.visible = true; setAv(prev, {c:myColor, n:myName, o:isOwner ? 1 : 0, cs:myCosArr(), p:[9, 1.48, 2], a:[8.55 + Math.sin(t*1.3)*.05, .98, 2.15], b:[9.45, .98 + Math.sin(t*1.7)*.06, 2.15], r:-Math.PI/2 + Math.sin(t*.6)*.6}, false); } else prev.g.visible = false;
     voiceTick(dt);
     loadTick(dt, t);
-    rosterTick(); deathTick(); fxTick(dt, t, hw); bmTick(dt, t, hw); coinTick(); cosTick(dt, t, hw); gfxTick(); exitTick(dt, hw); ownerHandTick(dt); laserTick(); vrHandPose();
+    rosterTick(); deathTick(); fxTick(dt, t, hw); bmTick(dt, t, hw); coinTick(); cosTick(dt, t, hw); gfxTick(); exitTick(dt, hw); ownerHandTick(dt); laserTick(); vrHandPose(); try { tipDotTick(); } catch(e){}
     if (dead){ renderFeeds(t); if (renderer.xr.isPresenting) for (let i=0;i<2;i++){ const grip = renderer.xr.getControllerGrip(i), h = hands[i]; h.has = !!(grip.visible && conn[i]); h.mesh.visible = h.has; if (h.has){ tmp.set(0, 0, -.04).applyMatrix4(grip.matrix); h.vis.copy(tmp).multiplyScalar(rig.scale.x).applyQuaternion(rig.quaternion).add(rig.position); h.mesh.position.copy(h.vis); } } retBtn.getWorldPosition(retWorld); if (near3(retWorld, .3)) leaveSpectate(); }
     portalFields.forEach((m, k) => { m.opacity = .3 + .14*Math.sin(t*3 + k); });
     if (state === 'level') lvFlick.forEach((m, k) => { m.visible = Math.sin(t*(9 + k) + k*7)*Math.sin(t*2.3 + k) < .55 || Math.random() < .2; });
