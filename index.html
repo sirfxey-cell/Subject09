@@ -155,8 +155,19 @@ small{display:block;margin-top:18px;font:400 .74rem/1.6 var(--mono);color:var(--
 #dot{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#f2f2f2;box-shadow:0 0 0 1.5px rgba(0,0,0,.75);z-index:20;pointer-events:none}
 #vig{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:.35;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 52%,rgba(0,0,0,.78) 100%);transition:opacity .4s}
 #tos{position:fixed;inset:0;z-index:200;background:#000;color:#cfc8c4;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;font:400 14px/1.55 "Special Elite","Courier New",monospace}
-#tos .tb{max-width:640px;width:100%;max-height:100%;overflow:auto;border:1px solid #3a1612;background:#070303;padding:22px 24px}
-#tos h3{margin:0 0 4px;color:#d23a2a;letter-spacing:.3em;font-size:20px;text-align:center}
+#tos .tb{max-width:760px;width:100%;max-height:100%;overflow:auto;border:1px solid #3a1612;background:#070303;padding:22px 24px}
+#tos h3{margin:0 0 12px;color:#ff3a2a;letter-spacing:.3em;font-size:clamp(34px,9vw,64px);line-height:1;text-align:center}
+#tos .sz{border:3px solid #ff3a2a;background:#1a0503;padding:14px 16px;margin:0 0 14px;color:#fff;font-size:clamp(15px,2.6vw,18px);line-height:1.45}
+#tos .szH{color:#ffd23a;font-size:clamp(19px,4.2vw,28px);font-weight:700;letter-spacing:.06em;margin-bottom:8px}
+#tos .sz p{margin:6px 0}
+#tos .szC{display:block;margin-top:10px;color:#ffd23a;font-weight:700;cursor:pointer}
+#tos .lg{max-height:260px;overflow:auto;border:1px solid #3a1612;background:#030101;padding:4px 14px 12px;margin:4px 0 6px;font-size:13px;line-height:1.5}
+#tos .lg h5{margin:14px 0 4px;color:#e6dfdb;font-size:13px;letter-spacing:.06em}
+#tos .lg p{margin:4px 0}
+#tos .ld{margin:0;font-size:12px;opacity:.7}
+#tos a{color:#e0ad3a}
+#tos .sx{color:#ff6a5a;font-size:clamp(15px,2.8vw,19px);font-weight:700;line-height:1.4;margin:0 0 6px;letter-spacing:.03em}
+#tosOk:disabled{opacity:.4;cursor:not-allowed}
 #tos h4{margin:18px 0 6px;color:#e6dfdb;letter-spacing:.18em;font-size:13px}
 #tos ul{margin:0;padding-left:18px;list-style:disc} #tos li{display:list-item;grid-template-columns:none;margin:4px 0;padding:0;border:0;font:inherit;color:#cfc8c4;line-height:1.55;animation:none;opacity:1}
 #tos .wn li b{color:#ff5a4a}
@@ -170,33 +181,110 @@ small{display:block;margin-top:18px;font:400 .74rem/1.6 var(--mono);color:var(--
 <body>
 <div id="tos" role="dialog" aria-modal="true" aria-labelledby="tosH"><div class="tb">
   <h3 id="tosH">WARNING</h3>
+  <div class="sz"><div class="szH">&#9888; PHOTOSENSITIVE SEIZURE WARNING</div>
+    <p>This game has <b>flashing lights, strobes, flickering and sudden bright flashes</b>. A small number of people can have a seizure from flashing lights, even with no history of epilepsy.</p>
+    <p><b>If you or anyone in your family has epilepsy or has had a seizure, do not play.</b> Stop playing straight away if you feel dizzy, have blurred vision, twitching, or feel confused.</p>
+    <label class="szC"><input type="checkbox" id="tosCalm"> REDUCE FLASHING LIGHTS (turns off strobes, screen flashes and flicker)</label></div>
+  <div class="sx">THIS GAME IS EXTREMELY SCARY. IT CONTAINS MURDER, GORE, THE DEATH OF CHILDREN, GRIEF AND VERY LOUD JUMPSCARES. IT IS MADE TO UPSET YOU. YOU CAN LEAVE AT ANY TIME.</div>
   <h4>CONTENT WARNINGS</h4>
   <ul class="wn">
     <li><b>Violence:</b> monsters grab, attack and kill you, shown from your own eyes.</li>
     <li><b>Gore:</b> blood, torn limbs, ripped body parts and organs. Gore can be turned down on the lobby computer under Monster Mode.</li>
     <li><b>Jumpscares:</b> sudden faces, screams and very loud sounds, with no warning.</li>
     <li><b>Scary content:</b> darkness, being chased, being watched, disturbing messages, and effects that make it look like the game has glitched or crashed. It has not, and nothing happens to your device.</li>
+    <li><b>Story mode:</b> murder, dead bodies, the death of a child, grief, a missing parent, and a facility that lies to families. If any of this is close to something you are going through, it is fine to skip it.</li>
     <li><b>Flashing lights:</b> strobes and flickering. If you have photosensitive epilepsy or have had seizures, do not play.</li>
     <li><b>VR comfort:</b> moving in VR can cause motion sickness. Clear the space around you and take breaks.</li>
     <li><b>Online play:</b> you can meet and hear other players through voice chat. Do not share personal information.</li>
   </ul>
   <p style="margin:10px 0 0">Not suitable for young children or anyone easily frightened.</p>
-  <h4>TERMS OF SERVICE</h4>
-  <ul>
-    <li>Be respectful. No harassment, hate speech, threats or sexual content toward other players.</li>
-    <li>No cheating, exploiting bugs or trying to break the game or its servers.</li>
-    <li>Do not pretend to be a moderator or a staff member.</li>
-    <li>Moderators can kick or ban players who break these rules. Bans can be permanent.</li>
-    <li>Coins and cosmetics only exist inside the game.</li>
-    <li>The game can change, or be taken down, at any time.</li>
-    <li>Read the <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a> to see what the game stores.</li>
-  </ul>
-  <p style="margin:10px 0 0">By pressing I AGREE you confirm you have read the warnings and agree to these terms.</p>
+<h4>TERMS OF SERVICE</h4>
+<p class="ld">Last updated: December 15, 2026. Also at <a href="terms.html" target="_blank" rel="noopener">subject09.app/terms.html</a>.</p>
+<div class="lg"><h5>1. Agreeing to these terms</h5>
+<p>These Terms of Service ("Terms") are an agreement between you and the developer of Subject 09 ("we", "us"). By opening, playing, or buying anything in Subject 09 (the "Game"), on the web at subject09.app, on Meta Quest, or anywhere else, you agree to these Terms and to the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. If you do not agree, do not play.</p>
+<h5>2. Who can play</h5>
+<p>You must be at least 13 years old to play. If you are under 18, you must have permission from a parent or guardian, and they must agree to these Terms for you.</p>
+<p>Subject 09 is extreme horror. It shows murder, gore, dead bodies, the death of a child, grief and very loud, sudden scares. We strongly recommend it only for players 17 and older. Parents: please read the warnings below before letting anyone younger play.</p>
+<h5>3. Health and safety warnings</h5>
+<p><b>Photosensitive seizures.</b> The Game has flashing lights, strobes, flickering, sudden bright flashes and fast-changing images. A small number of people can have a seizure when they see these, even if they have never had one before. If you or anyone in your family has epilepsy or has had a seizure, talk to a doctor before playing. Stop playing at once and see a doctor if you have dizziness, blurred or changed vision, eye or face twitching, jerking or shaking of arms or legs, confusion, loss of awareness, or any involuntary movement. You can turn on "Reduce flashing lights" on the start screen or in Settings, but it does not remove every risk.</p>
+<p><b>Virtual reality.</b> Clear the space around you before playing. You can walk into walls, furniture, people or pets. VR can cause motion sickness, eye strain, dizziness or nausea: take breaks and stop if you feel unwell. Follow your headset maker's age limits and safety instructions.</p>
+<p><b>Loud sound.</b> The Game plays sudden, very loud sounds. Keep the volume at a safe level, especially with headphones.</p>
+<p><b>Upsetting content.</b> The Game is made to frighten and upset you. It deals with death, the loss of a child, grief and cruelty. Do not play if you have a heart condition, a condition made worse by fear or shock, or if these themes are close to something you are going through. You can stop at any time. If you are struggling, talk to someone you trust; if you are in danger, call your local emergency number.</p>
+<h5>4. Your licence to play</h5>
+<p>We give you a personal, non-exclusive, non-transferable, revocable licence to play the Game for your own non-commercial entertainment, under these Terms. You may not copy, sell, rent, or redistribute the Game; reverse engineer, overload or attack its servers; build cheats, bots or tools that interfere with it; or remove notices, credits or warnings. Streaming and video are allowed (see section 9).</p>
+<h5>5. How you must behave online</h5>
+<p>When you play online, you agree not to:</p>
+<ul><li>harass, bully, threaten, stalk or intimidate anyone;</li><li>post or say hate speech, or attack people for their race, religion, gender, sexuality, disability or anything else about who they are;</li><li>say or share sexual content, or anything sexual involving or directed at a minor;</li><li>share anyone's personal information (yours or another player's), such as real names, addresses, phone numbers, schools or social media;</li><li>cheat, exploit bugs, or try to break, slow down or get into the Game or its servers;</li><li>pretend to be a moderator, staff member, the developer, or another player;</li><li>use the Game for anything illegal, for spam, or to advertise.</li></ul>
+<h5>6. Voice chat and what other players say</h5>
+<p>Voice chat lets you hear and talk to other players. We cannot see or control everything players say or do in real time, and we are not responsible for other players' behaviour. Mute or leave anyone who makes you uncomfortable, and report them. You can turn your microphone off at any time.</p>
+<h5>7. Moderation, reports and bans</h5>
+<p>Moderators and the owner can mute, kick or ban players, remove names, and take other action they think is needed to keep the Game safe, with or without warning. Bans can be temporary or permanent and are tied to a random ID stored on your device. When you report a player, you can include a reason, a short note and a video; send only true reports. Making false reports, or trying to get around a ban, can get you banned.</p>
+<h5>8. Purchases, coins, cosmetics and VIP</h5>
+<p>Coins, cosmetics, VIP and anything else you get in the Game ("Virtual Items") are a limited licence to use them inside the Game. They have no real-world money value, cannot be exchanged for money, and cannot be sold, traded or transferred outside the Game. Virtual Items are saved on your device: if you clear your browser or app data, change device, or the Game shuts down, they can be lost.</p>
+<p>If purchases are offered, payments are handled by third parties (Stripe, or PayPal). Their own terms and privacy policies apply to the payment, and we never see your card or bank details. VIP subscriptions renew automatically until you cancel them through the payment provider. All purchases are final once the item is delivered, except where the law where you live gives you a right to a refund. If something you paid for did not arrive, contact us (section 19) with your order code.</p>
+<p>We can change prices, add or remove items, or change how Virtual Items work at any time.</p>
+<h5>9. Recording, streaming and the in-game camera</h5>
+<p>You may record, stream and post videos and screenshots of the Game, including on monetised channels, as long as you follow these Terms. When you use Go Live, anyone with your watch link can see your camera view and hear the game sound and your microphone. Other players can appear and be heard in your stream: be respectful of them, and do not share their personal information.</p>
+<h5>10. Who owns what</h5>
+<p>The Game, its code, story, characters, art, writing and design belong to the developer. Some sounds, music, fonts and other assets are made by others and used under their licences; they are listed in the Game's credits. Your in-game name and what you say stay yours, but you give us permission to show, transmit and store them as needed to run the Game (for example, to send your voice to other players or to keep a report).</p>
+<h5>11. Feedback</h5>
+<p>If you send us ideas or feedback, we can use them freely without paying you or owing you anything.</p>
+<h5>12. Changes and availability</h5>
+<p>The Game is a work in progress. We can change, update, pause or remove any part of it, or shut it down, at any time and without notice. Servers can go offline. Progress is stored on your device and may be lost.</p>
+<h5>13. No warranties</h5>
+<p>The Game is provided "as is" and "as available", without warranties of any kind, express or implied, including fitness for a particular purpose, non-infringement, or that it will be safe, error-free, secure or always available, to the fullest extent the law allows.</p>
+<h5>14. Limits on our liability</h5>
+<p>To the fullest extent the law allows, we are not liable for any indirect, incidental, special, consequential or punitive damages, or for lost data, progress, Virtual Items, profits or goodwill, arising from or related to the Game. Our total liability for any claim is limited to the greater of the amount you paid us in the 12 months before the claim or 10 US dollars. Some places do not allow these limits, so some of them may not apply to you.</p>
+<h5>15. Your responsibility</h5>
+<p>You agree to cover any claims, losses or costs that come from you breaking these Terms or the law while using the Game, to the extent the law allows.</p>
+<h5>16. Ending your access</h5>
+<p>You can stop playing at any time. We can suspend or end your access if you break these Terms, if required by law, or to protect players or the Game. Sections that should survive (such as 8, 10, 13, 14, 15 and 18) continue after that.</p>
+<h5>17. Changes to these Terms</h5>
+<p>We may update these Terms. The date at the top shows the latest version. If you keep playing after a change, you accept the new Terms. Big changes will be shown on the start screen.</p>
+<h5>18. Law that applies</h5>
+<p>These Terms are governed by the laws that apply where the developer is based, without regard to conflict-of-law rules. Nothing in these Terms takes away rights you have as a consumer under the law of the country where you live. If any part of these Terms is found unenforceable, the rest stays in effect.</p>
+<h5>19. Contact</h5>
+<p>Questions, refunds, or anything about these Terms: open an issue at <a href="https://github.com/sirfxey-cell/Subject09/issues" target="_blank" rel="noopener">github.com/sirfxey-cell/Subject09/issues</a>.</p></div>
+<h4>PRIVACY POLICY</h4>
+<p class="ld">Last updated: December 15, 2026. Also at <a href="privacy.html" target="_blank" rel="noopener">subject09.app/privacy.html</a>.</p>
+<div class="lg"><h5>Summary</h5>
+<p>Subject 09 has no accounts, no sign-in, no ads and no tracking or analytics. We do not ask for your real name, email or address, and we never sell your information. Most of what the Game saves stays on your own device. Some information has to go through our server for online play, voice, streaming, reports, bans and purchases, and this page explains exactly what.</p>
+<h5>Saved on your device</h5>
+<p>The Game saves these in your browser's or app's local storage, on your device only:</p>
+<ul><li>your in-game name and color, cosmetics, coins and VIP status;</li><li>your friends list, settings (volume, graphics, flashing, controls), and whether you accepted these terms;</li><li>your Story Mode progress and the pages you have found;</li><li>a random device ID (see below).</li></ul>
+<p>Photos and videos taken with the in-game camera are saved straight to your device's downloads and are never uploaded by the Game. You can delete everything the Game saved by clearing the site data or app data for subject09.app.</p>
+<h5>The random device ID</h5>
+<p>The Game creates a random ID on your device. It is not linked to your name, account or identity. It lets friends, moderation, bans, VIP and purchases keep working when you change your in-game name.</p>
+<h5>Online play</h5>
+<p>When you join a public or private server, the Game connects only to the Subject 09 relay server, which runs on Cloudflare. Players never connect to each other directly, so other players cannot see your IP address. Other players in your room receive only what they need to see you: your in-game name, color, cosmetics, device ID, the positions of your head and hands, and simple status flags (for example, whether you are live, muted, or in a round). Like any website, Cloudflare can see your IP address to deliver the connection; the Game does not store it.</p>
+<h5>Voice chat</h5>
+<p>Your voice is sent through Cloudflare's relay servers to the other players in your room, never directly to them. Voice is not recorded or stored by the Game. Other players could record what they hear on their own device, which we cannot control. You can turn your microphone off at any time, or refuse microphone access and still play.</p>
+<h5>Going live</h5>
+<p>If you press Go Live, your in-game camera view, game sound and your microphone are sent through the relay to anyone who opens your watch link. The Game does not record or keep the stream, but anyone watching (or anything like OBS capturing it) can record it. Stop the stream at any time with End Live.</p>
+<h5>Reports</h5>
+<p>When you report a player, the relay stores: your device ID and in-game name, the reported player's device ID and in-game name, the reason, your note, the room, the time, and a video only if you choose to upload one (up to 60 MB). Reports are seen only by the owner and moderators, and are deleted when they are removed or when newer reports replace the oldest ones.</p>
+<h5>Moderation and bans</h5>
+<p>If a player is banned, the relay stores their device ID, the reason and when the ban ends. Moderator and staff roles are stored with device IDs.</p>
+<h5>Purchases</h5>
+<p>If purchases are offered, payments are handled entirely by Stripe or PayPal; we never see or store card or bank details. To give you what you bought, the relay stores the payment's checkout or subscription reference together with your device ID (and, for VIP, when your subscription ends). For PayPal orders, the relay stores an order code, your device ID, your in-game name, the item and the time. Stripe and PayPal handle your payment information under their own privacy policies.</p>
+<h5>Children</h5>
+<p>Subject 09 is extreme horror and is not meant for children under 13. We do not knowingly collect information from children under 13. If you think a child under 13 has sent us a report, an order or anything else, contact us and we will delete it.</p>
+<h5>Your choices and rights</h5>
+<p>You can clear everything saved on your device at any time, play offline, turn off your microphone, never go live, and never send reports or purchases. To ask us to delete reports, orders or bans linked to you, contact us with your in-game name and roughly when it happened. Depending on where you live, you may have more rights over your data (such as access or deletion); contact us to use them.</p>
+<h5>Security and keeping data</h5>
+<p>Connections to the Game and the relay are encrypted (HTTPS and secure WebSockets). We keep stored data only as long as it is needed for the reasons above. No system is perfectly secure.</p>
+<h5>Changes</h5>
+<p>We may update this policy; the date at the top shows the latest version. Big changes will be shown on the start screen.</p>
+<h5>Contact</h5>
+<p>Questions about this policy or your data: open an issue at <a href="https://github.com/sirfxey-cell/Subject09/issues" target="_blank" rel="noopener">github.com/sirfxey-cell/Subject09/issues</a>.</p></div>
+  <p style="margin:12px 0 0;color:#fff">By pressing I AGREE you confirm that you have read the seizure and content warnings, that you are at least 13 (and have a parent or guardian's permission if you are under 18), and that you agree to the Terms of Service and the Privacy Policy above.</p>
   <label><input type="checkbox" id="tosNo"> Don't show this again</label>
   <button id="tosOk" type="button">I AGREE</button>
 </div></div>
-<script>(function(){ var t = document.getElementById('tos'), k = 's09tos1'; try { if (localStorage.getItem(k) === '1'){ t.remove(); return; } } catch(e){}
-  document.getElementById('tosOk').onclick = function(){ try { if (document.getElementById('tosNo').checked) localStorage.setItem(k, '1'); } catch(e){} t.remove(); }; })();</script>
+<script>(function(){ var t = document.getElementById('tos'), k = 's09tos2'; try { if (localStorage.getItem(k) === '1'){ t.remove(); return; } } catch(e){}
+  var b = document.getElementById('tosOk'), c = document.getElementById('tosCalm'), n = 6; try { c.checked = localStorage.getItem('s09calm') === '1'; } catch(e){}
+  b.disabled = true; b.textContent = 'READ THE WARNING (' + n + ')'; var iv = setInterval(function(){ n--; if (n <= 0){ clearInterval(iv); b.disabled = false; b.textContent = 'I AGREE'; } else b.textContent = 'READ THE WARNING (' + n + ')'; }, 1000);
+  b.onclick = function(){ if (b.disabled) return; try { localStorage.setItem('s09calm', c.checked ? '1' : '0'); if (document.getElementById('tosNo').checked) localStorage.setItem(k, '1'); } catch(e){} t.remove(); }; })();</script>
 <canvas id="grain" width="160" height="90"></canvas>
 <div id="dot" hidden></div><div id="pcamFl"></div><div id="pcam" hidden><span id="pcamN">CAMERA 09</span><button id="pcamP" type="button">PHOTO (O)</button><button id="pcamV" type="button">VIDEO (I)</button><button id="pcamW" type="button">1ST PERSON (V)</button></div>
 <div id="pick"><div class="pk"><img class="pklogo" src="models/title.png" alt="Subject 09, a game by Veltrix Studios"><p>HOW ARE YOU PLAYING?</p><div class="pkrow"><button id="pickFlat" class="pkb">ON A SCREEN</button><button id="pickVR" class="pkb" disabled>IN VR</button></div><small id="pickNote">Checking for a VR headset...</small></div></div>
@@ -296,6 +384,9 @@ const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, .05, 260)
 const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
 const S09_PHONE = matchMedia('(pointer: coarse)').matches && !/OculusBrowser|Quest/i.test(navigator.userAgent);
 /* weak graphics chips (Chromebooks, cheap laptops) start on LOW graphics unless you picked a setting yourself */
+/* REDUCE FLASHING: no strobes, no screen flashes, no flicker. picked on the warning screen or in Settings */
+const CALM = {on:(() => { try { return localStorage.getItem('s09calm') === '1'; } catch(e){ return false; } })(), fl:0};
+const calmFlash = () => !CALM.on;
 const S09_GSAVE = (() => { try { return localStorage.getItem('s09Gfx'); } catch(e){ return null; } })();
 const S09_WEAK = (() => { const ua = navigator.userAgent; if (/OculusBrowser|Quest/i.test(ua)) return false; if (/CrOS/.test(ua)) return true;
   try { const gl = document.createElement('canvas').getContext('webgl'), ex = gl && gl.getExtension('WEBGL_debug_renderer_info'), r = ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : ''; if (ex) gl.getExtension('WEBGL_lose_context') && gl.getExtension('WEBGL_lose_context').loseContext();
@@ -851,13 +942,13 @@ function banNow(pid, ms, why){ const p = modPeers().find(q => q.presence && q.pr
 function rects(){
   if (banView()) return [];
   const r = [], B = (x, y, w, h, l, a, o) => r.push(Object.assign({x:x, y:y, w:w, h:h, l:l, a:a}, o || {}));
-  if (ui.s === 'home'){ const rows = [['CHANGE NAME', 'name', ''], ['COLOR', 'color', ''], ['PRIVATE CODE', 'code', ''], ['PUBLIC SERVER', 'pub', roomLabel === 'Public Server' ? 'CONNECTED' : ''], ['STICK MOVE', 'stk', stickMove ? 'ON' : 'OFF'], ['TURNING', 'trn', smoothTurn ? 'SMOOTH' : 'SNAP'], ['VOICE CHAT', 'mic', micLabel()], ...(BPEND.length ? [['FINISH BAN', 'pend', BPEND.length + ' PENDING']] : []), ['CAMERA', 'pcam', PCAM.on ? (PCAM.rec ? 'RECORDING' : 'ON') : 'OFF'], ['SOUND & GRAPHICS', 'snd', 'MUSIC ' + Math.round(SV.m*10) + '  FX ' + Math.round(SV.e*10) + '  VOICE ' + Math.round(SV.v*10)], ['FRIENDS', 'fr', (() => { const ids = new Set(modPeers().map(p => frOf(p.presence))), on = Object.keys(friends).filter(id => ids.has(id)).length, inc = modPeers().filter(p => frState(p.presence) === 'incoming').length; return Object.keys(friends).length + ' FRIENDS  ' + on + ' HERE' + (inc ? '  ' + inc + ' REQUEST' + (inc > 1 ? 'S' : '') : ''); })()], ['MONSTER MODE', 'bm', 'HEAD START ' + BMS.esc + 'S  GORE ' + (BMS.gore ? 'ON' : 'OFF')], ['UPDATE LOG', 'upd', 'LATEST ' + UPD[0][1]], ['REPORT A PLAYER', 'rep', ''], ['WEAPONS', 'wpn', (WPN.find(w => w.id === W8.eq) || {n:''}).n.split(' ')[0]], ['HEIGHT', 'hgt', 'X' + HCAL.toFixed(2)]]; if (isOwner) rows.push(['REPORTS', 'reps', REP.n ? REP.n + ' NEW' : '']); if (isOwner) rows.push(['ORDERS', 'ords', OWO.n ? OWO.n + ' NEW' : '']); if (isOwner) rows.push(['TEST BAN', 'tban', '']); if (isOwner) rows.push(['STAFF ROLES', 'roles', staffList().length + ' STAFF']); if (isOwner) rows.push(['UNBAN', 'unb', REP.bans && REP.bans.length ? REP.bans.length + ' BANNED' : '']); if (isOwner || amMod()) rows.push([isOwner ? 'OWNER CONTROLS' : 'MOD CONTROLS', 'mod', R ? (R.peers().length - 1) + ' PLAYERS' : 'OFFLINE']); const per = Math.ceil(rows.length/2), st = Math.floor(306/per), hh = st - 6; rows.forEach((q, i) => { const c = i >= per ? 1 : 0, v = String(q[2] || ''); B(36 + c*352, 196 + (i - c*per)*st, 344, hh, q[0], q[1], {n:String(i + 1).padStart(2, '0'), v:v.length <= 7 ? v : '', sw:q[1] === 'color', sm:1}); }); }
+  if (ui.s === 'home'){ const rows = [['STORY MODE', 'story', storyProg() >= 1 ? 'CHAPTER 1 DONE' : storyCp() !== 'start' ? 'CONTINUE' : 'CHAPTER 1'], ['CHANGE NAME', 'name', ''], ['COLOR', 'color', ''], ['PRIVATE CODE', 'code', ''], ['PUBLIC SERVER', 'pub', roomLabel === 'Public Server' ? 'CONNECTED' : ''], ['STICK MOVE', 'stk', stickMove ? 'ON' : 'OFF'], ['TURNING', 'trn', smoothTurn ? 'SMOOTH' : 'SNAP'], ['VOICE CHAT', 'mic', micLabel()], ...(BPEND.length ? [['FINISH BAN', 'pend', BPEND.length + ' PENDING']] : []), ['CAMERA', 'pcam', PCAM.on ? (PCAM.rec ? 'RECORDING' : 'ON') : 'OFF'], ['SOUND & GRAPHICS', 'snd', 'MUSIC ' + Math.round(SV.m*10) + '  FX ' + Math.round(SV.e*10) + '  VOICE ' + Math.round(SV.v*10)], ['FRIENDS', 'fr', (() => { const ids = new Set(modPeers().map(p => frOf(p.presence))), on = Object.keys(friends).filter(id => ids.has(id)).length, inc = modPeers().filter(p => frState(p.presence) === 'incoming').length; return Object.keys(friends).length + ' FRIENDS  ' + on + ' HERE' + (inc ? '  ' + inc + ' REQUEST' + (inc > 1 ? 'S' : '') : ''); })()], ['MONSTER MODE', 'bm', 'HEAD START ' + BMS.esc + 'S  GORE ' + (BMS.gore ? 'ON' : 'OFF')], ['UPDATE LOG', 'upd', 'LATEST ' + UPD[0][1]], ['REPORT A PLAYER', 'rep', ''], ['WEAPONS', 'wpn', (WPN.find(w => w.id === W8.eq) || {n:''}).n.split(' ')[0]], ['HEIGHT', 'hgt', 'X' + HCAL.toFixed(2)]]; if (isOwner) rows.push(['REPORTS', 'reps', REP.n ? REP.n + ' NEW' : '']); if (isOwner) rows.push(['ORDERS', 'ords', OWO.n ? OWO.n + ' NEW' : '']); if (isOwner) rows.push(['TEST BAN', 'tban', '']); if (isOwner) rows.push(['STAFF ROLES', 'roles', staffList().length + ' STAFF']); if (isOwner) rows.push(['UNBAN', 'unb', REP.bans && REP.bans.length ? REP.bans.length + ' BANNED' : '']); if (isOwner || amMod()) rows.push([isOwner ? 'OWNER CONTROLS' : 'MOD CONTROLS', 'mod', R ? (R.peers().length - 1) + ' PLAYERS' : 'OFFLINE']); const per = Math.ceil(rows.length/2), st = Math.floor(306/per), hh = st - 6; rows.forEach((q, i) => { const c = i >= per ? 1 : 0, v = String(q[2] || ''); B(36 + c*352, 196 + (i - c*per)*st, 344, hh, q[0], q[1], {n:String(i + 1).padStart(2, '0'), v:v.length <= 7 ? v : '', sw:q[1] === 'color', sm:1}); }); }
   else if (ui.s === 'fr') frRects(B);
   else if (ui.s === 'mod' && !isOwner){ modPeers().slice(0, 5).forEach((p, i) => { const y = 120 + i*58, id = p.peer, mu = muted.has(id); if (protectedPr(p.presence)) return; B(412, y, 92, 46, 'KICK', 'kick:' + id); B(512, y, 220, 46, mu ? 'UNMUTE' : 'SILENCE', 'mute:' + id, {pri:mu}); }); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'mod'){ modPeers().slice(0, 5).forEach((p, i) => { const y = 120 + i*58, id = p.peer, mu = muted.has(id); const md = isModPr(p.presence); B(300, y, 104, 46, md ? 'UNMOD' : 'MOD', 'mod:' + id, {pri:md}); B(412, y, 92, 46, 'KICK', 'kick:' + id); if (isOwner) B(512, y, 92, 46, 'BAN', 'ban:' + id); B(612, y, 120, 46, mu ? 'UNMUTE' : 'SILENCE', 'mute:' + id, {pri:mu}); }); B(36, 420, 130, 52, 'BACK', 'back', {n:'<'}); B(176, 420, 180, 52, 'PICK MONSTER', 'pick', {pri:true}); B(366, 420, 190, 52, 'MONSTER ACCESS', 'acc', {pri:true}); B(566, 420, 166, 52, 'HALL OF FAME', 'fame', {pri:true}); }
   else if (ui.s === 'acc'){ modPeers().slice(0, 6).forEach((p, i) => { const on = isTrustedPr(p.presence); B(500, 104 + i*50, 232, 42, on ? 'TAKE BACK' : 'GIVE ACCESS', 'ac:' + p.peer, {pri:!on}); }); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'pick'){ pickRows().slice(0, 6).forEach((r, i) => { const on = ownerPickId === r.id; B(520, 104 + i*50, 212, 42, on ? 'PICKED' : 'PICK', 'pk:' + r.id, {pri:on}); }); B(36, 420, 330, 52, 'BACK', 'back', {n:'<'}); B(378, 420, 354, 52, ownerPickId ? 'RANDOM INSTEAD' : 'RANDOM (NOW)', 'pk:', {pri:!ownerPickId}); }
-  else if (ui.s === 'snd'){ [['m', 'MUSIC'], ['e', 'EFFECTS'], ['v', 'VOICE']].forEach((q, i) => { const y = 122 + i*92; B(372, y, 80, 64, '-', 'vol-' + q[0]); B(652, y, 80, 64, '+', 'vol+' + q[0]); }); B(36, 376, 340, 38, 'MIC', 'micdev', {n:'04', v:micName()}); B(388, 376, 344, 38, 'GRAPHICS', 'gfx', {n:'05', v:GLOW ? 'LOW' : GQ ? 'HIGH' : 'NORMAL'}); B(36, 422, 696, 50, 'BACK', 'back', {n:'<'}); }
+  else if (ui.s === 'snd'){ [['m', 'MUSIC'], ['e', 'EFFECTS'], ['v', 'VOICE']].forEach((q, i) => { const y = 122 + i*92; B(372, y, 80, 64, '-', 'vol-' + q[0]); B(652, y, 80, 64, '+', 'vol+' + q[0]); }); B(36, 376, 340, 38, 'MIC', 'micdev', {n:'04', v:micName()}); B(388, 376, 344, 38, 'GRAPHICS', 'gfx', {n:'05', v:GLOW ? 'LOW' : GQ ? 'HIGH' : 'NORMAL'}); B(36, 422, 340, 50, 'BACK', 'back', {n:'<'}); B(388, 422, 344, 50, 'FLASHING', 'calm', {n:'06', v:CALM.on ? 'REDUCED' : 'ON'}); }
   else if (ui.s === 'bm'){ B(36, 348, 330, 52, 'KILL MODE', 'bs:km', {n:'00', v:'BY HAND'}); [['g', 'GHOST'], ['i', 'INVISIBLE'], ['w', 'WALL SEE'], ['f', 'FINISHER']].filter(q => q[0] === 'f' || isOwner || amMod()).forEach((q, i) => B(36, 100 + i*62, 330, 52, q[1], 'bk:' + q[0], {n:'0' + (i + 1), v:BMX.bind === q[0] ? '...' : keyName(BMS.keys[q[0]])}));
     [['esc', 'HEAD START', BMS.esc + 'S'], ['cdk', 'COOLDOWNS', BM_CDN[BMS.cdk]], ['ad', 'ABILITY TIME', BMS.ad + 'S'], ['rv', 'ROAR VOLUME', Math.round(BMS.rv*100) + '%'], ['rd', 'ROAR LENGTH', BMS.rd + 'S'], ['gore', 'GORE', BMS.gore ? 'ON' : 'OFF']].concat(isOwner || amMod() || amTrusted() ? [['mm', 'MY MONSTER', BMS.mm !== 0 ? (powerUser() ? 'OWNER' : 'MOD') : 'DEFAULT']] : []).forEach((q, i) => B(392, 96 + i*46, 340, 40, q[1], 'bs:' + q[0], {n:'0' + (i + 5), v:q[2]})); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'rep' || ui.s === 'repr' || ui.s === 'repd' || ui.s === 'reps' || ui.s === 'repv' || ui.s === 'bans') repRects(B);
@@ -1205,6 +1296,7 @@ function press(r){
   else if (r.a === 'unb'){ if (isOwner){ ui.s = 'unb'; ui.msg = ''; repLoad(); } }
   else if (r.a === 'roles'){ if (isOwner){ ui.s = 'roles'; ui.msg = ''; } }
   else if (r.a === 'pcam'){ ui.s = 'pcam'; }
+  else if (r.a === 'story'){ if (round || (typeof isHS === 'function' && (isHS() || isBM()))) deny('Finish the round first.'); else storyWarn(vr => { STM.warn = vr; storyStart(); }); }
   else if (r.a === 'pend'){ ui.s = 'pend'; ui.bp = 0; ui.msg = ''; }
   else if (r.a === 'pbn'){ ui.bp = ((ui.bp || 0) + 1) % Math.max(1, BPEND.length); ui.msg = ''; }
   else if (r.a === 'pbt'){ const b = BPEND[ui.bp || 0]; if (b){ ui.tbFor = 'ptime'; ui.s = 'tbr'; ui.txt = b.time || ''; } }
@@ -1260,6 +1352,7 @@ function press(r){
   else if (r.a === 'frpg'){ frPage = (frPage + 1) % Math.max(1, Math.ceil(frRows().length/5)); }
   else if (r.a.indexOf('fr:') === 0) frAct(r.a.slice(3));
   else if (r.a === 'micdev'){ micNext(); }
+  else if (r.a === 'calm'){ CALM.on = !CALM.on; try { localStorage.setItem('s09calm', CALM.on ? '1' : '0'); } catch(e){} ui.msg = CALM.on ? 'Flashing reduced: no strobes, screen flashes or flicker.' : 'Flashing lights on. Turn this back on if flashing bothers you.'; }
   else if (r.a === 'gfx'){ if (GLOW){ GLOW = false; GQ = 0; } else if (GQ){ GQ = 0; GLOW = true; } else GQ = 1; try { localStorage.setItem('s09Gfx', GLOW ? '-1' : String(GQ)); } catch(e){} gfxApply(); ui.msg = GLOW ? 'Low graphics: smoother on Chromebooks and older laptops.' : GQ ? 'High graphics. In VR it starts next time you enter.' : 'Normal graphics. Reload the page for smoother edges.'; }
   else if (r.a === 'bm'){ ui.s = 'bm'; BMX.bind = ''; }
   else if (r.a.indexOf('bk:') === 0) BMX.bind = r.a.slice(3);
@@ -2315,7 +2408,7 @@ function scareMake(tex, w, h, o){ o = o || {}; const g = new THREE.Group(), z = 
       const sh = .045*Math.max(0, 1 - u*1.4) + .007; g.position.set((Math.random() - .5)*sh, (Math.random() - .5)*sh, 0);
       if (performance.now() > S.twT){ S.twT = performance.now() + 60 + Math.random()*120; S.tw = (Math.random() - .5)*(u < .5 ? .3 : .16); } f.rotation.z += (S.tw - f.rotation.z)*.6;
       const sp = .014 + Math.random()*.02*(u < .6 ? 1 : .4); [r, c].forEach((m, i) => { m.scale.copy(f.scale); m.rotation.z = f.rotation.z; m.position.x = (i ? 1 : -1)*sp; m.position.y = (Math.random() - .5)*.008; m.material.opacity = .35 + Math.random()*.35; });
-      const q = Math.random(); if (u > .06 && q < .07){ f.visible = r.visible = c.visible = false; } else if (u > .06 && q < .16) f.material.color.setRGB(3.4, .25, .2); else f.material.color.setRGB(2.8, 2.8, 2.8); },
+      const q = Math.random(); if (!CALM.on && u > .06 && q < .07){ f.visible = r.visible = c.visible = false; } else if (!CALM.on && u > .06 && q < .16) f.material.color.setRGB(3.4, .25, .2); else f.material.color.setRGB(2.8, 2.8, 2.8); if (CALM.on){ r.visible = c.visible = false; } },
     kill(){ camera.remove(g); g.traverse(m => { if (m.material) m.material.dispose(); if (m.geometry) m.geometry.dispose(); }); } };
   S.tick(-1); return S; }
 function deathSting(sub, tex){ if (DJ){ DJ.S.kill(); DJ = null; } if (!tex) return; const D = .26;
@@ -2484,6 +2577,7 @@ function tally(){ const c = LV.map(() => 0); if (R) R.peers().forEach(p => { con
 const winVote = () => { const c = tally(); return c.indexOf(Math.max.apply(null, c)); };
 
 function enterLobby(m){
+  if (typeof STM !== 'undefined' && STM.on){ STM.on = false; try { sAmbStop(); if (STM.txt){ STM.txt.kill(); STM.txt = null; } if (STM.sc){ STM.sc.kill(); STM.sc = null; } STM.g.visible = false; STM.dead = false; BAKEK.value = 1; BAKETINT.value.setRGB(1, 1, 1); } catch(e){} }
   if (typeof VB !== 'undefined' && VB.on) vbStop();
   if (warmed < 2) setTimeout(() => { try { warmShaders(); } catch(e){} }, 300);
   try { muffle(false, 400); } catch(e){}
@@ -5022,7 +5116,7 @@ function bmEvent(dt, t, hw){
   /* failing lights: sparks and popping bulbs close to you */
   if (e < 5.5 && Math.random() < dt*2.2){ let x, y, z; const m = lvFlick.length ? lvFlick[(Math.random()*lvFlick.length)|0] : null; if (m){ m.getWorldPosition(fxV3); } if (m && fxV3.distanceTo(hw) < 14){ x = fxV3.x; y = fxV3.y - .08; z = fxV3.z; } else { x = hw.x + (Math.random() - .5)*9; y = CH - .2; z = hw.z + (Math.random() - .5)*9; }
     sparks(x, y, z, 14 + (Math.random()*12|0)); if (Math.random() < .35) playS('glass', {at:[x, y, z], vol:.7, rate:1 + Math.random()*.3}); else playS('ebox', {at:[x, y, z], vol:.5, rate:1.5 + Math.random()*.5}); }
-  if (e < 5.5) lvFlick.forEach((m, k) => { m.visible = qkHash(Math.floor(t*14) + k*3) < .45; });
+  if (e < 5.5) lvFlick.forEach((m, k) => { m.visible = CALM.on || qkHash(Math.floor(t*14) + k*3) < .45; });
 }
 function bmRoarFx(T, pos){
   if (BMX.roared) return; BMX.roared = true; BMX.evT = Date.now();
@@ -6273,14 +6367,257 @@ const PCFX = {title:document.title, vig:null, sh:0};
 function pcHit(ms){ if (renderer.xr.isPresenting) return; const el = renderer.domElement, t0 = performance.now(), end = t0 + (ms || 650); PCFX.sh++; const id = PCFX.sh;
   (function f(){ if (id !== PCFX.sh) return; const n = performance.now(); if (n > end){ el.style.transform = ''; el.style.filter = ''; return; } const k = 1 - (n - t0)/(end - t0), a = 26*k + 3;
     el.style.transform = 'translate(' + ((Math.random() - .5)*a|0) + 'px,' + ((Math.random() - .5)*a|0) + 'px) rotate(' + ((Math.random() - .5)*k*2).toFixed(2) + 'deg) scale(' + (1.02 + .05*k).toFixed(3) + ')';
-    el.style.filter = n - t0 < 45 ? 'brightness(4) contrast(3)' : Math.random() < .12 ? 'invert(1)' : 'contrast(' + (1.3 + k).toFixed(2) + ') saturate(' + (1.2 + k).toFixed(2) + ')'; requestAnimationFrame(f); })(); }
+    el.style.filter = CALM.on ? '' : n - t0 < 45 ? 'brightness(4) contrast(3)' : Math.random() < .12 ? 'invert(1)' : 'contrast(' + (1.3 + k).toFixed(2) + ') saturate(' + (1.2 + k).toFixed(2) + ')'; if (CALM.on) el.style.transform = 'translate(' + ((Math.random() - .5)*a*.4|0) + 'px,' + ((Math.random() - .5)*a*.4|0) + 'px)'; requestAnimationFrame(f); })(); }
 function pcfxTick(){ if (!PCFX.vig){ const v = document.createElement('div'); v.id = 's09vig'; v.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:50;opacity:0;transition:opacity .6s;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 38%,rgba(0,0,0,.94) 100%)'; document.body.appendChild(v); PCFX.vig = v; }
-  const vr = renderer.xr.isPresenting, rp = RARE.ph, w = vr ? 0 : rp === 'face' || rp === 'gone' || rp === 'behind' ? .95 : PALEM.ph === 'chase' || PALEM.ph === 'peek' || PALEM.ph === 'stare' ? .75 : TALL.ph ? .6 : STALK.on ? .4 : dead ? .5 : 0;
+  const vr = renderer.xr.isPresenting, rp = RARE.ph, w = vr ? 0 : state === 'story' ? (STM.chase ? .85 : STM.ph === 'loop' && STM.loops >= 3 ? .8 : .55) : rp === 'face' || rp === 'gone' || rp === 'behind' ? .95 : PALEM.ph === 'chase' || PALEM.ph === 'peek' || PALEM.ph === 'stare' ? .75 : TALL.ph ? .6 : STALK.on ? .4 : dead ? .5 : 0;
   if (PCFX.vig.style.opacity !== String(w)) PCFX.vig.style.opacity = w;
   const want = rp === 'crash' || RARE.frozen ? 'Subject09 (Not Responding)' : rp === 'behind' ? 'turn around' : rp === 'gone' ? '​' : rp === 'face' ? '. . .' : rp ? 'Subject 09' : document.hidden && state === 'level' ? 'it is still here' : PCFX.title;
   if (document.title !== want) document.title = want; }
 document.addEventListener('visibilitychange', () => { if (document.hidden){ if (state === 'level' && !round) document.title = 'it is still here'; return; }
   if (state === 'level' && !round && !dead && !RARE.ph && ac){ const hw = headW(); camera.getWorldDirection(fxV1); setTimeout(() => playS('whisper', {at:[hw.x - fxV1.x*.7, hw.y, hw.z - fxV1.z*.7], vol:.9, rate:.8}), 600); } });
+/* =======================================================================================================
+   STORY MODE. CHAPTER 1: INTAKE
+   one handmade map far from everything else: the observation room, a hallway that loops back on itself, Mia's room,
+   the cafeteria, the dark ward and the elevator. single player, with its own checkpoints.
+   what it leans on (from research on fear): the dark, being trapped (a corridor that never ends), something always just
+   behind you, faces that are almost human, children and mannequins where they should not be, a hidden murder story
+   pieced together slowly, a low rumble under the sound, and long silences before anything happens.
+   ======================================================================================================= */
+const STM = {g:null, built:false, on:false, cp:'start', ph:'', t0:0, loops:0, boxes:null, doors:{}, fig:{}, snd:{}, seen:{}, txt:null, lines:[], li:0, lt:0, sc:null, dead:false, deadT:0};
+const SBX = 400, SBZ = 0, SCH = 2.9;
+const sO = k => [SBX - 4*(k + 1), SBZ - 11.2*(k + 1)];
+const SMIA = {x0:SBX - 24, x1:SBX - 16, z0:SBZ - 56, z1:SBZ - 63}, SCAF = {x0:SBX - 26, x1:SBX - 14, z0:SBZ - 63, z1:SBZ - 77}, SWRD = {x0:SBX - 21.3, x1:SBX - 18.7, z0:SBZ - 77, z1:SBZ - 111}, SELV = {x0:SBX - 21.5, x1:SBX - 18.5, z0:SBZ - 111, z1:SBZ - 114.2};
+const SCP = {start:[SBX - 1.4, SBZ + .6, 0], loop:[SBX, SBZ - 4, 0], mia:[SBX - 20, SBZ - 57.3, 0], cafe:[SBX - 20, SBZ - 64.5, 0], ward:[SBX - 20, SBZ - 78.5, 0]};
+function sHash(s){ let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000)/10000; }; }
+
+/* ---------- pictures drawn for the chapter ---------- */
+function sDrawing(kind, seed){ const R = sHash('d' + kind + seed), c = cv(256, 320), g = c.getContext('2d'); g.fillStyle = '#efe9da'; g.fillRect(0, 0, 256, 320);
+  const cray = (col, w) => { g.strokeStyle = col; g.lineWidth = w || 5; g.lineCap = 'round'; g.lineJoin = 'round'; }, wob = (x, y) => [x + (R() - .5)*4, y + (R() - .5)*4];
+  const stick = (x, y, s, col, tall) => { cray(col, 5); g.beginPath(); g.arc(x, y, 14*s, 0, 7); g.stroke(); const h = (tall ? 110 : 50)*s; g.beginPath(); g.moveTo(...wob(x, y + 14*s)); g.lineTo(...wob(x, y + 14*s + h)); g.moveTo(...wob(x - 26*s, y + 30*s)); g.lineTo(...wob(x, y + 24*s)); g.lineTo(...wob(x + 26*s, y + 30*s)); g.moveTo(...wob(x, y + 14*s + h)); g.lineTo(...wob(x - 16*s, y + 14*s + h + 34*s)); g.moveTo(...wob(x, y + 14*s + h)); g.lineTo(...wob(x + 16*s, y + 14*s + h + 34*s)); g.stroke(); };
+  g.font = 'bold 30px "Comic Sans MS", "Chalkboard SE", cursive'; g.textAlign = 'center';
+  if (kind === 0){ cray('#d23a2a'); g.beginPath(); g.moveTo(60, 150); g.lineTo(128, 90); g.lineTo(196, 150); g.stroke(); cray('#3a6ad0'); g.strokeRect(70, 150, 116, 90); cray('#e0b020', 6); g.beginPath(); g.arc(220, 46, 20, 0, 7); g.stroke(); stick(105, 200, .55, '#202020'); stick(150, 205, .4, '#c03080'); g.fillStyle = '#3a6ad0'; g.fillText('ME AND DAD', 128, 296); }
+  else if (kind === 1){ stick(128, 70, 1, '#202020'); g.fillStyle = '#d23a2a'; g.fillText('DAD COME', 128, 270); g.fillText('HOME', 128, 302); }
+  else if (kind === 2){ cray('#5a5a5a', 4); g.strokeRect(30, 40, 196, 220); for (let i = 0; i < 7; i++){ g.beginPath(); g.moveTo(40 + i*28, 40); g.lineTo(40 + i*28, 260); g.stroke(); } stick(128, 110, .6, '#202020'); g.fillStyle = '#202020'; g.font = 'bold 24px "Comic Sans MS", cursive'; g.fillText('WHY CANT I', 128, 288); g.fillText('SEE YOU', 128, 312); }
+  else if (kind === 3){ stick(80, 150, .5, '#202020'); g.fillStyle = '#0a0a0a'; g.fillRect(150, 30, 34, 240); g.beginPath(); g.arc(167, 40, 26, 0, 7); g.fill(); g.fillStyle = '#efe9da'; g.fillRect(155, 34, 6, 6); g.fillRect(172, 34, 6, 6); g.fillStyle = '#d23a2a'; g.font = 'bold 22px "Comic Sans MS", cursive'; g.fillText('HE IS TALLER NOW', 128, 300); }
+  else if (kind === 4){ g.fillStyle = '#d23a2a'; g.font = 'bold 34px "Comic Sans MS", cursive'; for (let i = 0; i < 9; i++){ g.save(); g.translate(128 + (R() - .5)*30, 40 + i*32); g.rotate((R() - .5)*.3); g.fillText(i % 3 === 2 ? 'LOOK AT ME' : 'DAD', 0, 0); g.restore(); } }
+  else { g.fillStyle = '#121212'; g.fillRect(0, 0, 256, 320); stick(128, 60, 1, '#efe9da', true); g.fillStyle = '#efe9da'; g.font = 'bold 26px "Comic Sans MS", cursive'; g.fillText('TURN AROUND', 128, 300); }
+  g.globalAlpha = .15; g.fillStyle = '#6a5a3a'; for (let i = 0; i < 400; i++) g.fillRect(R()*256, R()*320, 1, 1); g.globalAlpha = 1; return new THREE.CanvasTexture(c); }
+function sSackTex(){ const c = cv(256, 256), g = c.getContext('2d'); g.fillStyle = '#8a7a5a'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++){ g.fillStyle = 'rgba(' + (40 + Math.random()*60|0) + ',' + (30 + Math.random()*40|0) + ',20,.35)'; g.fillRect(Math.random()*256, Math.random()*256, 1 + Math.random()*3, 1); }
+  g.strokeStyle = '#1a1008'; g.lineWidth = 4; [[88, 108], [168, 104]].forEach(e => { g.fillStyle = '#050302'; g.beginPath(); g.ellipse(e[0], e[1], 13, 9, 0, 0, 7); g.fill(); for (let k = -2; k <= 2; k++){ g.beginPath(); g.moveTo(e[0] + k*8, e[1] - 16); g.lineTo(e[0] + k*8 + 2, e[1] + 16); g.stroke(); } });
+  g.beginPath(); g.moveTo(70, 180); g.quadraticCurveTo(128, 214, 190, 174); g.stroke(); for (let k = 0; k < 9; k++){ g.beginPath(); g.moveTo(76 + k*14, 176 + Math.sin(k)*4); g.lineTo(80 + k*14, 198 + Math.sin(k)*4); g.stroke(); }
+  g.fillStyle = 'rgba(90,6,4,.75)'; g.beginPath(); g.ellipse(150, 200, 30, 16, .4, 0, 7); g.fill(); g.fillRect(150, 200, 5, 50); return new THREE.CanvasTexture(c); }
+function sDollFace(){ const c = cv(512, 640), g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 512, 640); const gr = g.createRadialGradient(256, 300, 40, 256, 320, 250); gr.addColorStop(0, '#efe4d6'); gr.addColorStop(.8, '#b9ab98'); gr.addColorStop(1, '#2a241e'); g.fillStyle = gr; g.beginPath(); g.ellipse(256, 320, 210, 270, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(60,40,30,.5)'; g.beginPath(); g.ellipse(180, 270, 46, 20, 0, 0, 7); g.ellipse(332, 270, 46, 20, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(40,20,10,.6)'; g.lineWidth = 3; g.beginPath(); g.moveTo(200, 430); g.quadraticCurveTo(256, 446, 312, 430); g.stroke();
+  g.strokeStyle = 'rgba(30,20,15,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(300, 120); g.lineTo(280, 230); g.lineTo(310, 300); g.lineTo(290, 380); g.stroke(); return new THREE.CanvasTexture(c); }
+function sWallpaper(){ return mkTex(256, 256, g => { g.fillStyle = '#c9a6ac'; g.fillRect(0, 0, 256, 256); g.fillStyle = 'rgba(255,240,200,.55)'; for (let i = 0; i < 18; i++){ const x = (i*53) % 256, y = (i*97) % 256; g.save(); g.translate(x, y); g.beginPath(); for (let k = 0; k < 10; k++){ const a = k*Math.PI/5, r = k % 2 ? 5 : 12; g.lineTo(Math.cos(a)*r, Math.sin(a)*r); } g.fill(); g.restore(); } g.fillStyle = 'rgba(40,20,20,.12)'; for (let i = 0; i < 900; i++) g.fillRect(Math.random()*256, Math.random()*256, 2, 2); }); }
+
+/* ---------- people: one builder for the orderly, the mannequin child, the crying woman and the thing on the monitor ---------- */
+function sPerson(o){ const g = new THREE.Group(), H = o.h || 1.8, sk = o.skin, cl = o.cloth, P = {g};
+  const seg = (len, r, m) => { const p = new THREE.Group(), mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r*.85, len, 8), m); mesh.position.y = -len/2; p.add(mesh); return p; };
+  const hip = new THREE.Group(); hip.position.y = H*.5; g.add(hip); P.hip = hip;
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(H*.21, H*.32, H*.12), cl); torso.position.y = H*.17; hip.add(torso); P.torso = torso;
+  const chest = new THREE.Group(); chest.position.y = H*.33; hip.add(chest); P.chest = chest;
+  const neck = new THREE.Group(); neck.position.y = H*.04; chest.add(neck); P.neck = neck;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(H*.07, 14, 10), o.headM || sk); head.scale.set(1, 1.18, 1.05); head.position.y = H*.075; neck.add(head); P.head = head;
+  ['L', 'R'].forEach((s, i) => { const sg = i ? 1 : -1, sh = new THREE.Group(); sh.position.set(sg*H*.13, 0, 0); chest.add(sh); const up = seg(H*.19*(o.arm || 1), H*.028, sk); sh.add(up); const el = new THREE.Group(); el.position.y = -H*.19*(o.arm || 1); up.add(el); const lo = seg(H*.18*(o.arm || 1), H*.024, sk); el.add(lo); P['sh' + s] = up; P['el' + s] = el;
+    const hp = new THREE.Group(); hp.position.set(sg*H*.06, 0, 0); hip.add(hp); const th = seg(H*.25, H*.04, o.leg || cl); hp.add(th); const kn = new THREE.Group(); kn.position.y = -H*.25; th.add(kn); const sn = seg(H*.25, H*.032, o.leg || sk); kn.add(sn); P['th' + s] = th; P['kn' + s] = kn; });
+  if (o.hair){ for (let i = 0; i < 26; i++){ const a = (i/26)*Math.PI*1.4 + Math.PI*.8, s = new THREE.Mesh(new THREE.BoxGeometry(.016, H*(.16 + Math.random()*.12), .016), o.hair); s.position.set(Math.cos(a)*H*.06, H*.02 - H*.07, Math.sin(a)*H*.06); head.add(s); } }
+  P.walk = (ph, amp) => { amp = amp || .55; P.thL.rotation.x = Math.sin(ph)*amp; P.thR.rotation.x = -Math.sin(ph)*amp; P.knL.rotation.x = Math.max(0, -Math.sin(ph + .9))*amp*1.3; P.knR.rotation.x = Math.max(0, Math.sin(ph + .9))*amp*1.3; P.shL.rotation.x = -Math.sin(ph)*amp*.8; P.shR.rotation.x = Math.sin(ph)*amp*.8; P.elL.rotation.x = -.3; P.elR.rotation.x = -.3; hip.position.y = H*.5 + Math.abs(Math.cos(ph))*H*.02; };
+  P.sit = () => { P.thL.rotation.x = P.thR.rotation.x = -1.5; P.knL.rotation.x = P.knR.rotation.x = 1.5; hip.position.y = H*.27; };
+  return P; }
+
+/* ---------- building the map ---------- */
+function storyBuild(){ if (STM.built) return; STM.built = true; const gp = new THREE.Group(); STM.g = gp; scene.add(gp); gp.visible = false;
+  const pal = Object.assign({}, LVT[1], {wall:0x7f8282, floor:0x55585a, ceil:0x6a6c6c}), K = kit(pal), CB = [], L = [], T = .2;
+  const wall = (x1, z1, x2, z2, B, h) => { B = B || K.wall; h = h || SCH; const cx = (x1 + x2)/2, cz = (z1 + z2)/2, w = Math.abs(x2 - x1) || T, d = Math.abs(z2 - z1) || T; sbox(B, cx, h/2, cz, w + (x1 === x2 ? 0 : T), h, d + (z1 === z2 ? 0 : T)); CB.push({min:V(cx - w/2 - T/2, 0, cz - d/2 - T/2), max:V(cx + w/2 + T/2, h, cz + d/2 + T/2)}); };
+  const area = (x0, z0, x1, z1, F, C) => { const cx = (x0 + x1)/2, cz = (z0 + z1)/2, w = Math.abs(x1 - x0), d = Math.abs(z1 - z0); fplane(F || K.floor, cx, 0, cz, w, d, true); fplane(C || K.ceil, cx, SCH, cz, w, d, false); };
+  const lamp = (x, z, r, k) => { L.push({x, y:SCH - .1, z, rad:r || 7, r:(k || 1)*.9, g:(k || 1)*.92, b:(k || 1)*1, room:0}); box(K.glow, x, SCH - .02, z, 1.1, .04, .22); };
+  /* observation room */
+  { const x0 = SBX - 3, x1 = SBX + 3, z0 = SBZ + 3, z1 = SBZ - 3; area(x0, z0, x1, z1); wall(x0, z0, x1, z0); wall(x0, z0, x0, z1); wall(x1, z0, x1, z1); wall(x0, z1, SBX - .7, z1); wall(SBX + .7, z1, x1, z1); sbox(K.wall, SBX, SCH - .3, z1, 1.4, .6, T); lamp(SBX, SBZ + .5, 6, .7);
+    const o = {x:SBX, z:SBZ + 1.9, ry:0}; pb(K.metal, o, 0, .45, 0, 1, .08, 2.05); pb(K.plast, o, 0, .56, 0, .92, .14, 1.95); pb(K.plast, o, 0, .66, -.8, .8, .12, .34); [[-.45, -.95], [.45, -.95], [-.45, .95], [.45, .95]].forEach(q => pb(K.metal, o, q[0], .22, q[1], .05, .45, .05)); pcol(CB, o, 0, 0, 1.05, 2.1, 0, .7);
+    pb(K.metal, {x:SBX + 1, z:SBZ + 2.4, ry:0}, 0, .9, 0, .03, 1.8, .03); pb(K.glass, {x:SBX + 1, z:SBZ + 2.4, ry:0}, 0, 1.65, .06, .12, .2, .05);
+    decal(K.decal, 4, SBX - 2.2, .01, SBZ - 1, 1.4, 1.4, 0, 1, 0, .3); decal(K.decal, 3, x0 + .02, 1.2, SBZ + .3, .9, 1.2, 1, 0, 0); }
+  /* the loop: segment k is a straight hall, then a left turn, then the next segment. segment -1 starts at the observation room door */
+  for (let k = -1; k <= 3; k++){ const [ox, oz] = sO(k), zs = k === -1 ? oz - 3 : oz; area(ox - 1.1, zs, ox + 1.1, oz - 9); area(ox - 5.1, oz - 9, ox + 1.1, oz - 11.2);
+    wall(ox - 1.1, zs, ox - 1.1, oz - 9); wall(ox + 1.1, zs, ox + 1.1, oz - 11.2); wall(ox - 2.9, oz - 11.2, ox + 1.1, oz - 11.2); wall(ox - 5.1, oz - 9, ox - 1.1, oz - 9); wall(ox - 5.1, oz - 9, ox - 5.1, oz - 11.2);
+    [oz - 2.5, oz - 7].forEach(z => lamp(ox, z, 6.5, .85)); lamp(ox - 3, oz - 10.1, 5, .7);
+    decal(K.decal, 4, ox + .4, .01, oz - 5, 1.6, 2.2, 0, 1, 0, .2); }
+  /* Mia's room: a little girl's bedroom that should not be here */
+  const WP = newB(bakedMat(sWallpaper(), 0xffffff), 1.2, 1.2), CAR = newB(bakedMat(TX.floor, 0x6a4a5a), 1.5);
+  { const M = SMIA; area(M.x0, M.z0, M.x1, M.z1, CAR); wall(M.x0, M.z0, SBX - 21.1, M.z0, WP); wall(SBX - 18.9, M.z0, M.x1, M.z0, WP); wall(M.x0, M.z0, M.x0, M.z1, WP); wall(M.x1, M.z0, M.x1, M.z1, WP); wall(M.x0, M.z1, SBX - 20.6, M.z1, WP); wall(SBX - 19.4, M.z1, M.x1, M.z1, WP);
+    sbox(K.wall, SBX - 20, SCH - .35, M.z0, 2.2, .7, T); sbox(WP, SBX - 20, SCH - .4, M.z1, 1.2, .8, T); lamp(SBX - 20, SBZ - 59.5, 7, 1.3); lamp(SBX - 22.5, SBZ - 61, 4, .6);
+    const bed = {x:SBX - 22.6, z:SBZ - 61.2, ry:Math.PI/2}; pb(K.plast, bed, 0, .3, 0, .9, .3, 1.8); pb(newBRef(K, 0xd890a8), bed, 0, .48, .1, .86, .08, 1.5); pb(K.plast, bed, 0, .52, -.72, .6, .1, .28); pb(K.plast, bed, 0, .6, -.92, .9, .6, .06); pcol(CB, bed, 0, 0, .95, 1.9, 0, .6);
+    const box2 = {x:SBX - 17, z:SBZ - 61.8, ry:0}; pb(newBRef(K, 0x5a8ac0), box2, 0, .25, 0, .8, .5, .5); pcol(CB, box2, 0, 0, .8, .5, 0, .5);
+    const desk = {x:SBX - 17.2, z:SBZ - 57.4, ry:-Math.PI/2}; pb(K.plast, desk, 0, .55, 0, 1, .05, .5); [[-.45, -.2], [.45, -.2], [-.45, .2], [.45, .2]].forEach(q => pb(K.plast, desk, q[0], .27, q[1], .04, .54, .04)); pcol(CB, desk, 0, 0, 1, .5, 0, .6);
+    decal(K.decal, 2, M.x1 - .02, 1.1, SBZ - 59.4, .5, .5, -1, 0, 0); }
+  /* the cafeteria */
+  { const C = SCAF; area(C.x0, C.z0, C.x1, C.z1); wall(C.x0, C.z0, SBX - 20.6, C.z0); wall(SBX - 19.4, C.z0, C.x1, C.z0); wall(C.x0, C.z0, C.x0, C.z1); wall(C.x1, C.z0, C.x1, C.z1); wall(C.x0, C.z1, SBX - 21.1, C.z1); wall(SBX - 18.9, C.z1, C.x1, C.z1); sbox(K.wall, SBX - 20, SCH - .4, C.z1, 2.2, .8, T);
+    [[-23, -66], [-17, -66], [-23, -71], [-17, -71], [-20, -74.5]].forEach(q => lamp(SBX + q[0], SBZ + q[1], 6.5, 1.15));
+    [[-23.5, -66.5], [-16.5, -66.5], [-23.5, -71], [-16.5, -71]].forEach(q => { const o = {x:SBX + q[0], z:SBZ + q[1], ry:0}; pb(K.metal, o, 0, .74, 0, 1.6, .05, 3); [[-.7, -1.3], [.7, -1.3], [-.7, 1.3], [.7, 1.3]].forEach(l => pb(K.metal, o, l[0], .36, l[1], .05, .72, .05)); pb(K.plast, o, -1.05, .45, 0, .35, .05, 2.8); pb(K.plast, o, 1.05, .45, 0, .35, .05, 2.8); pcol(CB, o, 0, 0, 1.7, 3.1, 0, .78); pb(K.dark, o, .3, .78, .6, .32, .03, .24); pb(K.dark, o, -.4, .78, -.8, .32, .03, .24); });
+    const ctr = {x:SBX - 25.4, z:SBZ - 70, ry:Math.PI/2}; pb(K.metal, ctr, 0, .5, 0, 8, 1, .8); pcol(CB, ctr, 0, 0, 8, .8, 0, 1);
+    /* blood trails dragged toward the freezer */
+    for (let i = 0; i < 14; i++) decal(K.decal, i % 3 === 0 ? 0 : 1, SBX - 20 + Math.sin(i*.7)*.6, .012, SBZ - 64.5 - i*.9, .7, .9, 0, 1, 0, i*.4);
+    decal(K.decal, 2, SBX - 21.1 + .02, 1.1, SBZ - 76.2, .7, .7, 1, 0, 0); decal(K.decal, 0, SBX - 23.4, .012, SBZ - 68.6, 1.4, 1.4, 0, 1, 0, 1); decal(K.decal, 0, SBX - 16.4, .012, SBZ - 73.2, 1.2, 1.2, 0, 1, 0, 2); }
+  /* the ward: a long dark corridor with rooms off it */
+  { const W0 = SWRD; area(W0.x0, W0.z0, W0.x1, W0.z1); const rooms = [-82, -89, -96, -103];
+    let zl = W0.z0, zr = W0.z0; rooms.forEach((rz, i) => { const z = SBZ + rz, side = i % 2 ? 1 : -1, wx = side < 0 ? W0.x0 : W0.x1, rx = wx + side*3.2;
+      if (side < 0){ wall(wx, zl, wx, z + .7); zl = z - .7; } else { wall(wx, zr, wx, z + .7); zr = z - .7; }
+      area(Math.min(wx, rx), z + 1.6, Math.max(wx, rx), z - 1.6); wall(wx, z + 1.6, rx, z + 1.6); wall(wx, z - 1.6, rx, z - 1.6); wall(rx, z + 1.6, rx, z - 1.6);
+      const o = {x:wx + side*1.9, z:z, ry:Math.PI/2}; pb(K.metal, o, 0, .5, 0, 1.9, .08, .9); pb(K.plast, o, 0, .58, 0, 1.8, .1, .85); [[-.8, -.4], [.8, -.4], [-.8, .4], [.8, .4]].forEach(q => pb(K.metal, o, q[0], .25, q[1], .04, .5, .04)); pb(K.dark, o, .2, .66, 0, .06, .02, .95); pb(K.dark, o, -.5, .66, 0, .06, .02, .95); pcol(CB, o, 0, 0, 1.9, .9, 0, .62); });
+    wall(W0.x0, zl, W0.x0, W0.z1); wall(W0.x1, zr, W0.x1, W0.z1);
+    [-80, -86, -92, -98, -104, -109].forEach(z => lamp(SBX - 20, SBZ + z, 5.5, .32));
+    [[-21, -85.5], [-19, -93], [-21, -100], [-19, -106.5]].forEach((q, i) => { const o = {x:SBX + q[0], z:SBZ + q[1], ry:(i % 2 ? .25 : -.2)}; pb(K.metal, o, 0, .6, 0, .55, .06, 1.7); pb(K.plast, o, 0, .66, 0, .5, .06, 1.6); [[-.22, -.7], [.22, -.7], [-.22, .7], [.22, .7]].forEach(l => pb(K.metal, o, l[0], .3, l[1], .03, .6, .03)); pcol(CB, o, 0, 0, .55, 1.7, 0, .7); });
+    for (let i = 0; i < 8; i++) decal(K.decal, i % 2 ? 1 : 3, (i % 2 ? W0.x1 - .02 : W0.x0 + .02), .9 + (i % 3)*.3, SBZ - 80 - i*3.9, .7, .9, i % 2 ? -1 : 1, 0, 0); }
+  /* the elevator */
+  { const E = SELV; area(E.x0, E.z0, E.x1, E.z1, K.metal, K.metal); wall(E.x0, E.z0, E.x0, E.z1, K.metal); wall(E.x1, E.z0, E.x1, E.z1, K.metal); wall(E.x0, E.z1, E.x1, E.z1, K.metal); lamp(SBX - 20, SBZ - 112.6, 3.5, .9); }
+  finishKit(K, gp, makeBake(L, () => 0, () => true, pal.amb, SCH)); finishB(WP, gp, makeBake(L, () => 0, () => true, pal.amb, SCH)); finishB(CAR, gp, makeBake(L, () => 0, () => true, pal.amb, SCH)); if (K.xtra) K.xtra.forEach(B => finishB(B, gp, makeBake(L, () => 0, () => true, pal.amb, SCH)));
+  STM.boxes = CB;
+  /* doors that open and close: [x, z, width, along x?] */
+  const dM = new THREE.MeshStandardMaterial({color:0x5a5f62, roughness:.5, metalness:.4}), wd = new THREE.MeshStandardMaterial({color:0xe6d8d0, roughness:.7});
+  const door = (k, x, z, w, alongX, m) => { const d = new THREE.Mesh(new THREE.BoxGeometry(alongX ? w : .08, SCH - .7, alongX ? .08 : w), m || dM); d.position.set(x, (SCH - .7)/2, z); gp.add(d); STM.doors[k] = {m:d, x, z, w, ax:alongX, open:0, want:0, box:{min:V(x - (alongX ? w/2 : .1), 0, z - (alongX ? .1 : w/2)), max:V(x + (alongX ? w/2 : .1), SCH, z + (alongX ? .1 : w/2))}}; };
+  door('obs', SBX, SBZ - 3, 1.4, true); door('mia', SBX - 20, SBZ - 63, 1.2, true, wd); door('frz', SBX - 20, SBZ - 77, 2.2, true); door('elv', SBX - 20, SBZ - 111, 3, true);
+  /* the drawings along the loop: six pictures per segment, a different set for each lap */
+  const dg = new THREE.PlaneGeometry(.42, .52); STM.draw = []; for (let st = 0; st < 4; st++){ const grp = new THREE.Group(); gp.add(grp); STM.draw.push(grp); const tex = [0, 1, 2, 3, 4, 5].map(i => sDrawing(st === 0 ? [0, 1, 0, 2, 1, 0][i] : st === 1 ? [1, 2, 1, 2, 3, 1][i] : st === 2 ? [3, 4, 3, 2, 4, 3][i] : [5, 4, 5, 5, 4, 5][i], st*10 + i)).map(t => new THREE.MeshBasicMaterial({map:t, color:new THREE.Color(.85, .85, .85)}));
+    for (let k = -1; k <= 3; k++){ const [ox, oz] = sO(k); [[-1, -1.8], [1, -3.4], [-1, -4.9], [1, -6.2], [-1, -7.6], [1, -8.4]].forEach((q, i) => { if (k === -1 && i < 2) return; const m = new THREE.Mesh(dg, tex[i]); m.position.set(ox + q[0]*1.08, 1.45 + (i % 2)*.12, oz + q[1]); m.rotation.y = q[0] < 0 ? Math.PI/2 : -Math.PI/2; m.rotation.z = (i - 2.5)*.05; grp.add(m); }); }
+    grp.visible = st === 0; }
+  /* people */
+  const gown = new THREE.MeshStandardMaterial({color:0x8a98a0, roughness:.9}), skin = new THREE.MeshStandardMaterial({color:0xb8a898, roughness:.8}), dark = new THREE.MeshStandardMaterial({color:0x050505, roughness:1}), plastic = new THREE.MeshStandardMaterial({color:0xd8cfc2, roughness:.35, metalness:.05}), apron = new THREE.MeshStandardMaterial({color:0x6a6a5e, roughness:.9}), sack = new THREE.MeshStandardMaterial({map:sSackTex(), roughness:1}), hair = new THREE.MeshStandardMaterial({color:0x0c0a09, roughness:.8});
+  const ord = sPerson({h:2.3, skin:new THREE.MeshStandardMaterial({color:0x8a7f74, roughness:.8}), cloth:apron, headM:sack, arm:1.3}); ord.g.visible = false; gp.add(ord.g); STM.fig.ord = ord;
+  const kid = sPerson({h:1.15, skin:plastic, cloth:plastic}); kid.g.visible = false; gp.add(kid.g); STM.fig.kid = kid;
+  const wom = sPerson({h:1.7, skin, cloth:gown, hair}); wom.sit(); wom.g.visible = false; gp.add(wom.g); STM.fig.wom = wom;
+  const ghost = sPerson({h:2.05, skin:dark, cloth:dark, headM:dark, arm:1.25}); ghost.g.visible = false; gp.add(ghost.g); STM.fig.ghost = ghost;
+  /* bodies under sheets in the cafeteria */
+  const sheet = new THREE.MeshStandardMaterial({color:0xd6d2c8, roughness:.95}), stain = new THREE.MeshBasicMaterial({color:0x4a0604, transparent:true, opacity:.8, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2}); STM.bodies = [];
+  [[-23.5, -66.5, .1], [-16.5, -71, -.2], [-21.5, -73.6, 1.4], [-18.2, -68.4, 1.2], [-25, -74.5, .3]].forEach((q, i) => { const b = new THREE.Group(), onT = i < 2, y = onT ? .79 : 0; const tr = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, 1.6, 10), sheet); tr.rotation.z = Math.PI/2; tr.scale.set(1, 1, .6); tr.position.y = y + .14; b.add(tr);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 8), sheet); hd.position.set(.95, y + .14, 0); b.add(hd); const ft = new THREE.Mesh(new THREE.BoxGeometry(.12, .22, .3), sheet); ft.position.set(-.95, y + .2, 0); b.add(ft);
+    const st2 = new THREE.Mesh(new THREE.CircleGeometry(.22 + Math.random()*.15, 14), stain); st2.position.set(.1 + Math.random()*.4, y + .27, .02); st2.rotation.x = -Math.PI/2; b.add(st2); b.position.set(SBX + q[0], 0, SBZ + q[1]); b.rotation.y = q[2]; gp.add(b); STM.bodies.push(b); });
+  /* the monitor in the observation room: it shows the room from behind you */
+  STM.mon = {rt:new THREE.WebGLRenderTarget(256, 192), cam:new THREE.PerspectiveCamera(70, 4/3, .05, 30)}; STM.mon.cam.position.set(SBX - 2.6, 2.6, SBZ + 2.8); STM.mon.cam.lookAt(SBX + .3, 1.1, SBZ - .8);
+  const mm = new THREE.Mesh(new THREE.PlaneGeometry(.64, .48), new THREE.MeshBasicMaterial({map:STM.mon.rt.texture, color:new THREE.Color(.8, .85, .8)})); mm.position.set(SBX + 2.88, 2.1, SBZ - .4); mm.rotation.y = -Math.PI/2; gp.add(mm); STM.mon.m = mm;
+  const mf = new THREE.Mesh(new THREE.BoxGeometry(.06, .56, .72), new THREE.MeshStandardMaterial({color:0x1a1c1e})); mf.position.set(SBX + 2.93, 2.1, SBZ - .4); gp.add(mf);
+  /* the music box */
+  const mb = new THREE.Group(); const mbb = new THREE.Mesh(new THREE.BoxGeometry(.18, .1, .13), new THREE.MeshStandardMaterial({color:0x8a4a6a, roughness:.5})); mb.add(mbb); const bal = new THREE.Mesh(new THREE.ConeGeometry(.03, .09, 8), plastic); bal.position.y = .1; mb.add(bal); mb.position.set(SBX - 17.2, .63, SBZ - 57.4); gp.add(mb); STM.mb = {g:mb, bal};
+  const tp = new THREE.Group(), tpb = new THREE.Mesh(new THREE.BoxGeometry(.2, .06, .12), new THREE.MeshStandardMaterial({color:0x26282a, roughness:.6})); tp.add(tpb); [-.045, .045].forEach(x => { const r = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .01, 12), new THREE.MeshStandardMaterial({color:0xc8c2b0})); r.position.set(x, .032, 0); tp.add(r); }); tp.position.set(SBX - 17.3, .61, SBZ - 56.95); tp.rotation.y = .3; gp.add(tp); STM.tape = tp;
+}
+function newBRef(K, col){ const B = newB(bakedMat(TX.plast, col), 1); (K.xtra = K.xtra || []).push(B); return B; }
+
+/* ---------- sound for the chapter ---------- */
+function sAmbStart(){ if (!ac || STM.snd.amb) return; const out = ac.createGain(); out.gain.value = 0; out.connect(sfxBus()); out.gain.linearRampToValueAtTime(.55, ac.currentTime + 4);
+  /* a rumble you feel more than hear (people near very low sound report dread and sadness), with a slow wobble */
+  const os = [[19, .9, 'sine'], [38, .35, 'sine'], [57, .1, 'triangle']].map(q => { const o = ac.createOscillator(), g = ac.createGain(); o.type = q[2]; o.frequency.value = q[0]; g.gain.value = q[1]; o.connect(g); g.connect(out); o.start(); return o; });
+  const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = .07; lg.gain.value = .25; lfo.connect(lg); lg.connect(out.gain); lfo.start(); STM.snd.amb = {out, stop(){ try { os.concat([lfo]).forEach(o => o.stop()); out.disconnect(); } catch(e){} }};
+  STM.snd.room = playS('room', {loop:true, vol:.5, rv:0}); STM.snd.hum = playS('hum', {loop:true, vol:.25, rv:0, rate:.8}); }
+function sAmbStop(){ ['amb', 'flies', 'mbx', 'sob'].forEach(k => { const s = STM.snd[k]; if (s && s.stop) s.stop(); STM.snd[k] = null; }); ['room', 'hum'].forEach(k => { const s = STM.snd[k]; if (s){ try { s.src.stop(); } catch(e){} } STM.snd[k] = null; }); }
+/* a music box tune, made up for this, in a minor key, slowing down as it winds down */
+function sMusicBox(x, y, z){ if (!ac) return null; const d = sfxAt(x, y, z); if (!d) return null; const N = [76, 79, 83, 81, 79, 76, 74, 76, 72, 74, 76, 71, 0, 76, 79, 83, 84, 83, 79, 81, 76, 0, 72, 71, 69, 0], f = m => 440*Math.pow(2, (m - 69)/12); let i = 0, on = true, slow = 1, tm = 0;
+  const step = () => { if (!on) return; const m = N[i % N.length]; i++; if (m){ const t = ac.currentTime, o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o2.type = 'sine'; o.frequency.value = f(m)*(1 - (slow - 1)*.02); o2.frequency.value = f(m)*2.01; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .005); g.gain.exponentialRampToValueAtTime(.0008, t + 1.6); o.connect(g); o2.connect(g); g.connect(d); o.start(t); o2.start(t); o.stop(t + 1.7); o2.stop(t + 1.7); }
+    tm = setTimeout(step, 330*slow + (Math.random() < .08 ? 120 : 0)); };
+  step(); return {slow(k){ slow = k; }, stop(){ on = false; clearTimeout(tm); }}; }
+function sFlies(x, y, z){ if (!ac) return null; const d = sfxAt(x, y, z); if (!d) return null; const out = ac.createGain(); out.gain.value = .5; out.connect(d); const os = [];
+  for (let i = 0; i < 4; i++){ const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = 170 + i*23; l.frequency.value = 3 + i*1.7; lg.gain.value = 30; l.connect(lg); lg.connect(o.frequency); const a = ac.createOscillator(), ag = ac.createGain(); a.frequency.value = .3 + i*.21; ag.gain.value = .03; a.connect(ag); ag.connect(g.gain); g.gain.value = .035; o.connect(g); g.connect(out); [o, l, a].forEach(q => { q.start(); os.push(q); }); }
+  const bp = ac.createBiquadFilter(); return {stop(){ try { os.forEach(o => o.stop()); out.disconnect(); } catch(e){} }}; }
+/* quiet crying: short broken breaths and a voice that keeps catching */
+function sSob(x, y, z){ if (!ac) return null; let on = true, tm = 0; const go = () => { if (!on) return; const d = sfxAt(x, y, z); if (d){ const n = 2 + (Math.random()*3|0); for (let k = 0; k < n; k++) playS('breath', {at:[x, y, z], vol:.5, rate:1.35 + Math.random()*.2, delay:k*.22});
+    if (Math.random() < .6) toneAt(d, 520 + Math.random()*60, .7, 'triangle', .05, 330, n*.22); } tm = setTimeout(go, 1200 + Math.random()*1600); }; go(); return {stop(){ on = false; clearTimeout(tm); }}; }
+/* tape hiss under a recorded voice */
+function sTape(sec){ if (!ac) return; const d = sfxAt(SBX - 17.3, .7, SBZ - 56.95); if (!d) return; const n = ac.sampleRate*sec|0, b = ac.createBuffer(1, n, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = (Math.random()*2 - 1)*(.5 + .5*Math.sin(i/ac.sampleRate*1.3));
+  const src = ac.createBufferSource(), hp = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = b; hp.type = 'bandpass'; hp.frequency.value = 3200; hp.Q.value = .5; g.gain.value = .12; src.connect(hp); hp.connect(g); g.connect(d); src.start(); playS('tick', {at:[SBX - 17.3, .7, SBZ - 56.95], vol:1.2, rate:.5}); }
+function sIntercom(t){ playS('tick', {vol:.8, rate:.6}); say(t, 6.5); }
+
+/* ---------- going in and coming out ---------- */
+function storyProg(){ try { return +localStorage.getItem('s09story') || 0; } catch(e){ return 0; } }
+function storyWarn(go){ if (renderer.xr.isPresenting){ go(true); return; } try { document.exitPointerLock && document.exitPointerLock(); } catch(e){}
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:9500;background:#000;color:#e8dcd8;display:flex;align-items:center;justify-content:center;padding:16px;font:16px/1.5 "Courier New",monospace;text-align:center';
+  d.innerHTML = '<div style="max-width:640px"><div style="color:#ff3a2a;font-size:clamp(30px,7vw,54px);font-weight:700;letter-spacing:.2em;margin-bottom:14px">STORY MODE</div><div style="border:3px solid #ff3a2a;padding:14px;margin-bottom:14px;color:#fff;font-size:clamp(15px,2.6vw,19px)"><b style="color:#ffd23a">FLASHING LIGHTS AND VERY LOUD JUMPSCARES.</b><br>This chapter shows murder, dead bodies, the death of a child, grief and a parent who never comes home. It is made to frighten and upset you.</div><div style="margin-bottom:18px">You can leave at any moment: press <b>R</b>, or hold <b>B</b> in VR. Your place is saved.</div><button id="stGo" style="font:700 18px \'Courier New\',monospace;padding:12px 26px;background:#2a0a06;color:#fff;border:2px solid #ff3a2a;cursor:pointer;margin:6px">BEGIN</button><button id="stNo" style="font:700 18px \'Courier New\',monospace;padding:12px 26px;background:#111;color:#aaa;border:2px solid #444;cursor:pointer;margin:6px">GO BACK</button></div>';
+  document.body.appendChild(d); d.querySelector('#stGo').onclick = () => { d.remove(); go(false); }; d.querySelector('#stNo').onclick = () => d.remove(); }
+function storyStart(cp){ storyBuild(); try { clearMonsters(); } catch(e){} try { walkEnd(); } catch(e){} lobbyG.visible = false; if (lvGroup) lvGroup.visible = false; arenaG.visible = false; if (typeof ES !== 'undefined' && ES.g) ES.g.visible = false; STM.g.visible = true;
+  state = 'story'; round = null; amMon = false; dead = false; zone = 'S' + (Math.random()*1e6|0); STM.on = true; terrain = null; lampOn = false; moonL.intensity = 0; hemi.intensity = .04; scene.fog.color.setRGB(.01, .01, .012); scene.fog.density = .06; try { esShadows(false); } catch(e){}
+  STM.bk0 = BAKEK.value; STM.loops = 0; STM.seen = {}; Object.values(STM.doors).forEach(d => { d.open = d.want = 0; }); STM.draw.forEach((g, i) => { g.visible = i === 0; }); Object.values(STM.fig).forEach(f => { f.g.visible = false; }); storyDoorsBoxes();
+  sAmbStart(); storyGo(cp || storyCp()); pub(); setTimeout(() => { if (STM.on) say(renderer.xr.isPresenting ? 'Story mode. Hold B for two seconds to leave. Your place is saved.' : 'Story mode. Press R to leave. Your place is saved.', 5); }, 1500); }
+function storyGo(cp){ STM.cp = cp; try { localStorage.setItem('s09storycp', cp); } catch(e){} const p = SCP[cp]; rig.position.set(p[0], 0, p[1]); rig.rotation.y = 0; vel.set(0, 0, 0); hist.length = 0; if (!renderer.xr.isPresenting){ yaw = p[2]; pitch = 0; camera.rotation.set(0, yaw, 0); } else { const hw = headW(); rig.position.x += p[0] - hw.x; rig.position.z += p[1] - hw.z; }
+  STM.ph = cp; STM.t0 = performance.now(); STM.dead = false; dead = false; if (STM.sc){ STM.sc.kill(); STM.sc = null; } if (DJ){ DJ.S.kill(); DJ = null; }
+  const D = STM.doors; const W0 = STM.warn ? ['WARNING', 'flashing lights. loud jumpscares.', 'murder. grief. the death of a child.', 'hold B for two seconds to leave at any time.'] : []; STM.warn = false; if (W0.length) STM.t0 = performance.now() + 14000;
+  if (cp === 'start'){ D.obs.want = 0; storyText(W0.concat(['', '. . .', 'Subject 09.', 'Intake begins now.', 'Please do not be afraid.'])); } else if (W0.length) storyText(W0);
+  if (cp === 'loop'){ D.obs.want = 0; D.obs.open = 0; }
+  if (cp === 'mia'){ STM.loops = 4; D.mia.want = 0; D.mia.open = 0; STM.kidStep = 0; ['kidEnd', 'kidHit', 'tape'].forEach(k => { delete STM.seen[k]; }); if (STM.snd.mbx){ STM.snd.mbx.stop(); STM.snd.mbx = null; } STM.fig.kid.g.visible = false; }
+  if (cp === 'cafe'){ STM.loops = 4; D.mia.want = 1; D.frz.want = 0; D.frz.open = 0; ['tw', 'pg'].forEach(k => { delete STM.seen[k]; }); if (STM.snd.flies){ STM.snd.flies.stop(); STM.snd.flies = null; } }
+  if (cp === 'ward'){ STM.loops = 4; D.frz.want = 0; D.frz.open = 0; D.elv.want = 1; STM.chase = null; STM.fig.ord.g.visible = false; ['wom', 'turn', 'crk', 'elv', 'voice', 'endT', 'end'].forEach(k => { delete STM.seen[k]; }); STM.fig.wom.neck.rotation.y = 0; if (STM.snd.sob){ STM.snd.sob.stop(); STM.snd.sob = null; } }
+  storyDoorsBoxes(); }
+function storySave(cp){ try { localStorage.setItem('s09storycp', cp); } catch(e){} }
+function storyCp(){ try { const c = localStorage.getItem('s09storycp'); return SCP[c] ? c : 'start'; } catch(e){ return 'start'; } }
+function storyLeave(m){ if (!STM.on) return; STM.on = false; sAmbStop(); if (STM.txt){ STM.txt.kill(); STM.txt = null; } if (STM.sc){ STM.sc.kill(); STM.sc = null; } STM.g.visible = false; BAKEK.value = 1; BAKETINT.value.setRGB(1, 1, 1); enterLobby(m || 'You left the story. Your place is saved.'); }
+addEventListener('keydown', e => { if (STM.on && state === 'story' && e.code === 'KeyR' && !e.repeat && !STM.dead) storyLeave(); });
+function storyDoorsBoxes(){ setBoxes(STM.boxes.concat(Object.values(STM.doors).filter(d => d.open < .8).map(d => d.box))); }
+/* lines that type themselves in the middle of your view, one after another */
+function storyText(lines, cb){ if (STM.txt){ STM.txt.kill(); STM.txt = null; } STM.lines = lines; STM.li = 0; STM.lt = performance.now(); STM.tcb = cb || null; STM.txt = paleTextMake(); }
+function storyTextTick(now){ if (!STM.txt) return; const s = STM.lines[STM.li] || '', el = (now - STM.lt)/1000, tT = s.length*.06, hold = 1.6 + s.length*.03;
+  const shown = el < tT ? s.slice(0, Math.floor(el/.06)) : s, a = el > tT + hold ? Math.max(0, 1 - (el - tT - hold)/.6) : 1; STM.txt.draw(shown, '#e8e8e8', 'rgba(255,255,255,.2)', a, el < tT + hold && Math.floor(now/450) % 2 === 0);
+  if (a <= 0){ STM.li++; STM.lt = now; if (STM.li >= STM.lines.length){ STM.txt.kill(); STM.txt = null; const cb = STM.tcb; STM.tcb = null; if (cb) cb(); } } }
+/* dying in the story: the hit, then you wake at the last checkpoint */
+function storyDie(tex, line){ if (STM.dead) return; STM.dead = true; STM.deadT = performance.now(); dead = true; vel.set(0, 0, 0); deathSting('', tex); STM.deathLine = line; }
+const sInView = (p, cosA) => { camera.getWorldDirection(fxV1); const hw = headW(); fxV2.subVectors(p, hw); const d = fxV2.length(); fxV2.divideScalar(d || 1); return fxV1.dot(fxV2) > (cosA || .76) && !pathBlocked(hw, p); };
+
+/* ---------- the chapter, beat by beat ---------- */
+function storyTick(dt, t, hw){ if (!STM.on) return; const now = performance.now(), el = (now - STM.t0)/1000, D = STM.doors, F = STM.fig;
+  storyTextTick(now); if (renderer.xr.isPresenting){ const gp = gps.find((g, i) => conn[i] && hnd[i] === 'right'), b = !!(gp && gp.buttons && gp.buttons[5] && gp.buttons[5].pressed); STM.bHold = b ? (STM.bHold || 0) + dt : 0; if (STM.bHold > 2){ STM.bHold = 0; storyLeave(); return; } }
+  /* doors slide */
+  let moved = false; Object.values(D).forEach(d => { const o0 = d.open; d.open += Math.sign(d.want - d.open)*Math.min(Math.abs(d.want - d.open), dt*.8); if (d.open !== o0){ moved = true; d.m.position.y = (SCH - .7)/2 + d.open*(SCH - .6); } }); if (moved) storyDoorsBoxes();
+  /* death and waking up again */
+  if (STM.dead){ if (now - STM.deadT > 2600){ const cp = STM.cp; storyGo(cp); say(STM.deathLine || '"Again."', 5); } return; }
+  /* the light: the bake dims and flickers with the scene; the lamp is yours */
+  let bk = 1, red = 0; const P = STM.ph;
+  /* where you are decides the beat */
+  if (P === 'start'){ lampOn = false; bk = Math.min(1, el/6)*.8; if (el < 3){ vel.set(0, 0, 0); }
+    /* the monitor shows the room from behind you. someone is standing there. it is not there when you look */
+    if (STM.mon && !STM.seen.monOff && (frameN % 3 === 0)){ const G = F.ghost; G.g.visible = el > 12; G.g.position.set(hw.x - .55, 0, hw.z + .9); G.g.rotation.y = Math.atan2(hw.x - G.g.position.x, hw.z - G.g.position.z); const xr = renderer.xr.enabled, prev = renderer.getRenderTarget(); renderer.xr.enabled = false; STM.mon.m.visible = false; renderer.setRenderTarget(STM.mon.rt); renderer.render(scene, STM.mon.cam); renderer.setRenderTarget(prev); renderer.xr.enabled = xr; STM.mon.m.visible = true; G.g.visible = false; }
+    if (el > 12 && !STM.seen.mon && sInView(STM.mon.m.position, .9)){ STM.seen.mon = now; playS('strings', {vol:.9, rate:.7}); }
+    if (STM.seen.mon && now - STM.seen.mon > 3500 && !STM.seen.monOff){ STM.seen.monOff = 1; STM.mon.m.material.color.setRGB(.05, .05, .05); noiseBurst(.4, .25, 3000); thud(.6); sIntercom('"Please do not look at the monitor."'); }
+    if (el > 9 && !STM.seen.door){ STM.seen.door = 1; D.obs.want = 1; playS('dooropen', {at:[SBX, 1.5, SBZ - 3], vol:1.2, rate:.8}); sIntercom('"Subject 09, please walk to the end of the hallway."'); }
+    if (hw.z < SBZ - 4){ STM.ph = 'loop'; STM.cp = 'loop'; storySave('loop'); STM.t0 = now; D.obs.want = 0; playS('doorclose', {at:[SBX, 1.5, SBZ - 3], vol:1.4, rate:.7}); thud(.5); } }
+  else if (P === 'loop'){ lampOn = STM.loops >= 3; const st = Math.min(3, STM.loops); bk = [.85, .7, .5, .06][st]; red = st >= 2 ? .5 : 0; if (st === 1 && Math.random() < .01 && calmFlash()) bk = .2; if (st === 2 && Math.random() < .03 && calmFlash()) bk = .05;
+    /* the hallway loops: walking into the third segment puts you back in the second without a seam */
+    const [x2, z2] = sO(2), lz = hw.z - z2, lx = hw.x - x2; if (STM.loops < 4 && lz < -1.6 && lz > -8 && Math.abs(lx) < 1.1){ rig.position.x += 4; rig.position.z += 11.2; hist.length = 0; STM.loops++; const n = STM.loops; STM.draw.forEach((g, i) => { g.visible = i === Math.min(3, n); });
+      if (n === 1) sIntercom('"Subject 09, please walk to the end of the hallway."'); if (n === 2){ sIntercom('"Subject 09. Please. Walk. To the end."'); playS('amb', {at:[hw.x + 4, 1.5, hw.z + 6], vol:1.4}); } if (n === 3){ playS('whisper', {vol:1.1, rate:.75}); STM.seen.fig3 = 0; } if (n === 4){ playS('poweroff', {vol:1.2}); sIntercom('"Thank you, Subject 09."'); } }
+    /* on the third lap something stands at the end of the hall, gone when the light blinks */
+    if (STM.loops === 3){ const G = F.ghost, [ox1, oz1] = sO(1), gp = V(ox1, 0, oz1 - 8.6); if (!STM.seen.fig3 && hw.z > oz1 - 5){ G.g.visible = true; G.g.position.copy(gp); G.g.rotation.y = 0; if (sInView(V(gp.x, 1.6, gp.z), .85)){ STM.seen.fig3 = now; } }
+      if (STM.seen.fig3 && now - STM.seen.fig3 > 1300){ if (G.g.visible){ G.g.visible = false; bk = 0; playS('crack', {vol:1.2}); thud(.7); } } }
+    else if (STM.loops !== 3) F.ghost.g.visible = false;
+    /* past the last turn: Mia's room */
+    if (hw.z < SMIA.z0 + .5){ STM.ph = 'mia'; STM.cp = 'mia'; storySave('mia'); STM.t0 = now; STM.kidStep = 0; F.ghost.g.visible = false; } }
+  else if (P === 'mia'){ lampOn = false; bk = .75; red = 0; const K2 = F.kid, poses = [[SBX - 22.6, SBZ - 61.6, -Math.PI/2, 'sit'], [SBX - 23.3, SBZ - 62.3, Math.PI*.25, 'stand'], [SBX - 17.6, SBZ - 62.4, -Math.PI*.2, 'stand'], [SBX - 20, SBZ - 57.8, 0, 'stand']];
+    if (!STM.snd.mbx && hw.z < SMIA.z0 - .5){ STM.snd.mbx = sMusicBox(SBX - 17.2, .7, SBZ - 57.4); K2.g.visible = true; STM.kidSeen = 0; STM.kidHid = now; storyText(['This is her room.', 'Every thing in it is exactly where she left it.']); }
+    if (STM.snd.mbx && !STM.seen.tape && Math.hypot(hw.x - (SBX - 17.3), hw.z - (SBZ - 56.95)) < 1.7){ STM.seen.tape = now; sTape(26); storyText(['[ a tape is in the recorder. it starts by itself ]', '"Hey, bug. It is Dad."', '"They said I can send you one tape. Just one."', '"I am going to be home before your birthday. I promise."', '"Be brave for me, okay? Keep the light on if you need to."', '"I love you all the way to the m-"', '[ the tape stops ]']); }
+    if (STM.snd.mbx){ const ps = poses[Math.min(STM.kidStep, poses.length - 1)]; K2.g.position.set(ps[0], 0, ps[1]); K2.g.rotation.y = ps[2]; if (ps[3] === 'sit'){ K2.sit(); K2.hip.position.y = .55; } else { K2.walk(0, 0); K2.hip.position.y = 1.15*.5; }
+      const kp = V(ps[0], .8, ps[1]), see = sInView(kp, .8); if (see){ STM.kidSeen = now; STM.kidHid = now; } else if (((STM.kidSeen && now - STM.kidSeen > 1400) || now - (STM.kidHid || now) > 7000) && STM.kidStep < poses.length - 1){ STM.kidHid = now; STM.kidStep++; STM.kidSeen = 0; playS('cloth', {at:[ps[0], .5, ps[1]], vol:.6}); STM.snd.mbx.slow(1 + STM.kidStep*.35); }
+      /* when it has come all the way, the music stops and the lights go. it is right in front of you */
+      if (STM.kidStep === poses.length - 1 && !STM.seen.kidEnd && el > 8 && (!STM.seen.tape || now - STM.seen.tape > 27000)){ STM.seen.kidEnd = now; STM.snd.mbx.stop(); }
+      if (STM.seen.kidEnd){ const k = (now - STM.seen.kidEnd)/1000; bk = k < 2.2 ? 0 : .75; if (k > 2.2 && !STM.seen.kidHit){ STM.seen.kidHit = 1; K2.g.visible = false; STM.sc = scareMake(sDollFace(), .5, .62, {size:.5}); STM.scT = now; if (ac) scareBoom(ac, sfxBus(), ac.currentTime, 1.1); playS('screech', {vol:1.6, rate:1.3}); [0, 1].forEach(i => pulse(i, 1, 600)); pcHit(500); }
+        if (STM.sc){ STM.sc.tick((now - STM.scT)/1000); if (now - STM.scT > 900){ STM.sc.kill(); STM.sc = null; D.mia.want = 1; playS('creak', {at:[SBX - 20, 1.4, SBZ - 63], vol:1.4}); storyText(['She is not in here anymore.']); } } } }
+    if (hw.z < SCAF.z0 - .6 && STM.seen.kidHit){ STM.ph = 'cafe'; STM.cp = 'cafe'; storySave('cafe'); STM.t0 = now; if (STM.snd.mbx){ STM.snd.mbx.stop(); STM.snd.mbx = null; } F.kid.g.visible = false; } }
+  else if (P === 'cafe'){ lampOn = false; bk = .7 + (Math.random() < .04 && calmFlash() ? -.6 : 0); if (!STM.snd.flies){ STM.snd.flies = sFlies(SBX - 20, .6, SBZ - 70); sIntercom('"Processing complete."'); setTimeout(() => { if (STM.ph === 'cafe') sIntercom('"Subject 04. Subject 05. Subject 06. Subject 07. Subject 08."'); }, 4200); setTimeout(() => { if (STM.ph === 'cafe') sIntercom('"Subject 09: in progress."'); }, 9800); }
+    /* one of the sheets moves when you walk past */
+    const b = STM.bodies[3]; if (!STM.seen.tw && hw.distanceTo(V(b.position.x, 1.6, b.position.z)) < 2.2){ STM.seen.tw = now; playS('squish', {at:[b.position.x, .3, b.position.z], vol:1.4}); playS('bones', {at:[b.position.x, .3, b.position.z], vol:.8}); }
+    if (STM.seen.tw){ const k = (now - STM.seen.tw)/1000; b.children[0].position.y = .14 + (k < 1.2 ? Math.abs(Math.sin(k*22))*.03*(1.2 - k) : 0); b.children[1].rotation.z = k < 1.5 ? Math.sin(k*9)*.25 : .25; }
+    if (el > 6 && !STM.seen.pg){ STM.seen.pg = 1; storyText(['A note is pinned to the freezer door.', '"Tell 04 his daughter is fine."', '"Do not tell him which room she is in."'], () => { D.frz.want = 1; playS('creak', {at:[SBX - 20, 1.4, SBZ - 77], vol:1.6, rate:.7}); }); }
+    if (hw.z < SWRD.z0 - .8){ STM.ph = 'ward'; STM.cp = 'ward'; storySave('ward'); STM.t0 = now; if (STM.snd.flies){ STM.snd.flies.stop(); STM.snd.flies = null; } D.frz.want = 0; playS('doorclose', {at:[SBX - 20, 1.5, SBZ - 77], vol:1.6, rate:.6}); } }
+  else if (P === 'ward'){ lampOn = true; bk = .12 + (Math.random() < .02 && calmFlash() ? .3 : 0); const W2 = F.wom, wp = V(SBX - 24.15, 0, SBZ - 97.2); W2.g.position.copy(wp); W2.g.rotation.y = -Math.PI/2;
+    if (!STM.seen.wom){ STM.seen.wom = 1; W2.g.visible = true; STM.snd.sob = sSob(wp.x, .9, wp.z); }
+    /* she stops crying when you get close. then her head turns all the way round */
+    if (W2.g.visible && !STM.seen.turn && Math.hypot(hw.x - wp.x, hw.z - wp.z) < 3){ STM.seen.turn = now; if (STM.snd.sob){ STM.snd.sob.stop(); STM.snd.sob = null; } }
+    if (STM.seen.turn){ const k = (now - STM.seen.turn)/1000; if (k > 1.4 && k < 3.2){ W2.neck.rotation.y = Math.min(Math.PI, (k - 1.4)*2.2); if (!STM.seen.crk){ STM.seen.crk = 1; playS('bones', {at:[wp.x, 1, wp.z], vol:1.4, rate:.7}); setTimeout(() => { if (STM.ph === 'ward') storyText(['"have you seen my little girl?"']); }, 700); } } if (k > 3.6 && W2.g.visible){ W2.g.visible = false; bk = 0; thud(.8); playS('whoosh', {vol:1.2}); } }
+    /* the orderly. it comes out of the freezer behind you */
+    if (!STM.chase && ((STM.seen.turn && now - STM.seen.turn > 4200) || hw.z < SBZ - 100) && hw.z < SBZ - 88){ STM.chase = {t0:now, p:V(SBX - 20, 0, SBZ - 78.2), ph:0}; D.frz.want = 1; D.frz.open = 1; storyDoorsBoxes(); F.ord.g.visible = true; playS('bigroar', {at:[SBX - 20, 2, SBZ - 78], vol:2, rate:.8}); playS('metal', {at:[SBX - 20, 1, SBZ - 77], vol:2}); thud(1); storyText(['RUN.']); }
+    if (STM.chase){ const C = STM.chase, O = F.ord, ce = (now - C.t0)/1000, sp = ce < 1.6 ? 0 : 5.1; const to = V(hw.x - C.p.x, 0, hw.z - C.p.z), d = to.length(); if (d > .01) C.p.addScaledVector(to.normalize(), Math.min(d, sp*dt));
+      O.g.position.copy(C.p); O.g.rotation.y = Math.atan2(hw.x - C.p.x, hw.z - C.p.z); C.ph += dt*sp*1.6; O.walk(C.ph, .8); O.chest.rotation.x = .35; O.neck.rotation.z = Math.sin(now/90)*.25;
+      C.st = (C.st || 0) - dt; if (C.st <= 0 && sp > 0){ C.st = .32; stepAt(C.p.x, .1, C.p.z, .5, true); } if (d < 1.05) storyDie(sSackTex(), '"You were not supposed to run."');
+    }
+    if (hw.z < SELV.z0 - .9 && !STM.seen.elv){ STM.seen.elv = now; D.elv.want = 0; STM.ph = 'elv'; STM.t0 = now; playS('doorclose', {at:[SBX - 20, 1.5, SBZ - 111], vol:1.6}); } }
+  else if (P === 'elv'){ lampOn = false; const k = el; bk = k < 3 ? .9 : k < 4 ? (Math.random() < .5 ? .9 : 0) : 0; if (STM.chase && F.ord.g.visible && k > 1.2){ F.ord.g.visible = false; STM.chase = null; playS('hit', {at:[SBX - 20, 1.5, SBZ - 111], vol:2.5}); thud(1); }
+    if (k > 4.5 && !STM.seen.voice){ STM.seen.voice = 1; storyText(['. . .', 'will you look at me?', 'nobody ever looks at me.', 'i have been down here since i was seven.', 'they told me my dad stopped looking for me.', 'they told him i was fine.', 'my name is Mia.', 'did he stop looking?'], () => { STM.seen.endT = performance.now(); }); }
+    if (STM.seen.endT && !STM.seen.end){ STM.seen.end = 1; try { if (storyProg() < 1) localStorage.setItem('s09story', '1'); } catch(e){} addCoins(25, 'Chapter 1 complete.', true); storyText(['CHAPTER 1: INTAKE', 'complete.', 'CHAPTER 2: THE CHAIR', 'coming soon.'], () => { storySave('start'); storyLeave('Chapter 1 complete. Chapter 2: THE CHAIR is coming.'); }); } }
+  BAKEK.value = bk; BAKETINT.value.setRGB(1, 1 - red*.6, 1 - red*.6); hemi.intensity = .03*bk;
+}
+
 const RARE = {ph:'', t0:0, lines:null, li:0, txt:null, face:null, ac:null, br:null, gl:null};
 const rareCanStart = () => state === 'level' && !round && !dead && !kill && !TALL.ph && !PALEM.ph && !RARE.ph;
 function rareLines(){ const vr = renderer.xr.isPresenting, nm = String(myName || '').replace(/[^\w .'-]/g, '').trim().slice(0, 18), d = new Date(), tm = d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
@@ -6358,9 +6695,9 @@ function rareStutter(){ if (!ac || !SB.rarescream) return null; const X = rareAC
 /* the screen breaks into stripes of noise and colour */
 function rareGlitch(){ const c = cv(256, 256), x = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.magFilter = THREE.NearestFilter; const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({map:tex, transparent:true, depthTest:false, depthWrite:false, fog:false})); m.position.z = -.3; m.renderOrder = 1006; camera.add(m);
   const cvs = renderer.domElement;
-  return {tick(el){ x.clearRect(0, 0, 256, 256); for (let i=0;i<26;i++){ const y = Math.random()*256, h = 2 + Math.random()*18; x.fillStyle = ['rgba(255,0,60,.8)', 'rgba(0,255,220,.7)', 'rgba(255,255,255,.9)', 'rgba(0,0,0,.95)', 'rgba(40,40,255,.7)'][Math.random()*5|0]; x.fillRect(Math.random()*-60, y, 120 + Math.random()*300, h); }
+  return {tick(el){ if (CALM.on){ if (CALM.g) return; CALM.g = 1; } x.clearRect(0, 0, 256, 256); for (let i=0;i<26;i++){ const y = Math.random()*256, h = 2 + Math.random()*18; x.fillStyle = ['rgba(255,0,60,.8)', 'rgba(0,255,220,.7)', 'rgba(255,255,255,.9)', 'rgba(0,0,0,.95)', 'rgba(40,40,255,.7)'][Math.random()*5|0]; x.fillRect(Math.random()*-60, y, 120 + Math.random()*300, h); }
       tex.needsUpdate = true; m.position.x = (Math.random() - .5)*.05; cvs.style.filter = Math.random() < .5 ? 'invert(1) hue-rotate(' + (Math.random()*360|0) + 'deg)' : 'contrast(3) saturate(6)'; cvs.style.transform = 'translate(' + ((Math.random() - .5)*40|0) + 'px,' + ((Math.random() - .5)*20|0) + 'px)'; },
-    kill(){ camera.remove(m); tex.dispose(); m.material.dispose(); cvs.style.filter = ''; cvs.style.transform = ''; } }; }
+    kill(){ CALM.g = 0; camera.remove(m); tex.dispose(); m.material.dispose(); cvs.style.filter = ''; cvs.style.transform = ''; } }; }
 /* the game "crashes": the picture freezes on garbage, everything goes silent, then the page restarts itself */
 function rareCrash(){ setTimeout(() => { if (RARE.stu){ RARE.stu.stop(); RARE.stu = null; } try { if (RARE.ctx) RARE.ctx.suspend(); if (ac) ac.suspend(); } catch(e){} }, 1000); RARE.frozen = true; const cvs = renderer.domElement; cvs.style.filter = 'contrast(4) saturate(0) brightness(.6)';
   const d = document.createElement('div'); d.id = 's09crash'; d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;color:#8a8a8a;font:15px "Courier New",monospace;display:flex;align-items:center;justify-content:center;text-align:center;cursor:none;opacity:0;transition:opacity .2s';
@@ -6717,7 +7054,7 @@ function vbTick(dt, t){
   if (VB.glitch > 0 && Math.random() < dt*6) noiseBurst(.05, .08, 2400);
   VB.scr.material.color.setScalar(VB.glitch > 0 && Math.random() < .3 ? .25 + Math.random()*.5 : .88 + Math.random()*.12);
   { const T = VB.title, gj = (VB.glitch > 0 || Math.random() < .03) && T.material.opacity > .05; T.position.x = gj ? (Math.random() - .5)*.05 : 0; T.position.y = 2.05 + (gj ? (Math.random() - .5)*.015 : 0); VB.tg.forEach((c, i) => { c.visible = gj; if (gj){ c.position.set(T.position.x + (i ? -.02 : .022) + (Math.random() - .5)*.03, T.position.y + (Math.random() - .5)*.01, T.position.z + .002); c.material.opacity = T.material.opacity*.7; } }); }
-  VB.lights.forEach((L, i) => { if (now > L.nx){ L.on = L.dead ? (Math.random() < .04 ? .6 : 0) : L.dying ? (Math.random() < .25 ? Math.random()*.5 : 1) : (Math.random() < .03 ? .4 : 1); L.nx = now + (L.dying ? 40 + Math.random()*400 : 80 + Math.random()*1500); } L.tube.material.color.setRGB(.91*L.on + .05, .94*L.on + .05, .88*L.on + .05); L.cone.material.opacity = .012*L.on; L.pool.material.opacity = .025*L.on; });
+  VB.lights.forEach((L, i) => { if (now > L.nx){ L.on = L.dead ? (Math.random() < .04 && calmFlash() ? .6 : 0) : L.dying ? (Math.random() < .25 ? Math.random()*.5 : 1) : (Math.random() < .03 ? .4 : 1); L.nx = now + (L.dying ? 40 + Math.random()*400 : 80 + Math.random()*1500); } L.tube.material.color.setRGB(.91*L.on + .05, .94*L.on + .05, .88*L.on + .05); L.cone.material.opacity = .012*L.on; L.pool.material.opacity = .025*L.on; });
   VB.led.visible = Math.floor(t*1.5)%2 === 0; VB.clk.visible = Math.floor(t)%2 === 0;
   /* it breathes; you can hear it */
   VB.breathT -= dt; if (VB.breathT <= 0){ VB.breathT = 3.4 + Math.random()*1.5; playS('breath', {at:[VBO.x + .4, 1.4, VBO.z - 25], vol:.9, rate:.55}); }
@@ -8524,7 +8861,7 @@ function esMatchTick(dt, t, hw){ const M = ES.match; if (!M) return; const el = 
   /* the introduction: shots of the store, the lights flickering, the PA */
   const ie = de - 8000, shots = [[44, -19.5, 0, 'YOUR SHIFT HAS BEGUN', ['SUBJECT 09', 'ENDLESS SHIFT', '']], [-60, -41, -Math.PI/2, '"Attention. All personnel must remain inside the facility."', ['', '', '']], [40, -150, Math.PI*.15, '"Your shift has officially begun."', ['', '', '']]];
   if (ie < S.intro - 6000){ const k = Math.min(2, Math.floor(ie/4000)), ks = 'shot' + k, lt = ie - k*4000; if (M.step !== ks){ M.step = ks; fadeBlk.material.opacity = 1; fadeK = 0; fadeIn(.6); const s = shots[k]; esPlace(s[0], s[1], s[2]); rig.position.y = esTerrain(s[0], s[1]); esOv.visible = true; esOverlay(s[4], s[3]); if (k === 1) paChime(); if (k === 0) playS('scrape', {vol:1.2, rate:.6}); if (k === 2) playS('slam', {vol:.8, rate:.5}); }
-    esOv.material.opacity = Math.min(1, lt/500, (4000 - lt)/400); esLight(Math.random() < .08 ? .7 : 0); vel.set(0, 0, 0); return; }
+    esOv.material.opacity = Math.min(1, lt/500, (4000 - lt)/400); esLight(Math.random() < .08 && calmFlash() ? .7 : 0); vel.set(0, 0, 0); return; }
   if (M.step !== 'in'){ M.step = 'in'; esOv.visible = false; esLight(0); fadeBlk.material.opacity = 1; fadeK = 0; fadeIn(.9); esPlace(-3 + M.R()*6, -22 - M.R()*2, 0);
     S.blast.slab.position.y = 2.65; S.blastBox.min.y = 0; S.blastBox.max.y = 5.3; setBoxes(ES.boxes); playS('slam', {at:[0, 2, -18], vol:2.8, rate:.6}); playS('punch', {at:[0, 2, -18], vol:2.4, rate:.4}); noiseBurst(.9, .6, 120); [0, 1].forEach(i => pulse(i, 1, 500));
     esOv.visible = true; esOverlay(['DAY 01', 'YOUR SHIFT', 'HAS BEGUN'], ''); esOv.material.opacity = 1; setTimeout(() => { esOv.visible = false; }, 3500); M.tS = M.t0 + S.brief + 8000 + S.intro - 6000; ES.where = 'match'; say('The door is sealed behind you.', 3); } }
@@ -8995,6 +9332,7 @@ function s09Frame(){
     const hw = headW();
     if (state === 'arena') arenaTick(dt, t, hw);
     if (state === 'es') esTick(dt, t, hw);
+    if (state === 'story') storyTick(dt, t, hw);
     if (state === 'lobby'){
       lobbyAnim(t, dt, hw); dpDoorTick(dt, hw);
       roomDoorTick(hw); cycleTick(dt, t, hw); backBlend(); esGateTick(dt, t, hw); esLobbyDoorTick(hw); if (modeRoom !== 'm') roomTick(dt, t, hw); cmSwTick();
@@ -9024,7 +9362,7 @@ function s09Frame(){
     rosterTick(); deathTick(); fxTick(dt, t, hw); bmTick(dt, t, hw); coinTick(); cosTick(dt, t, hw); gfxTick(); exitTick(dt, hw); ownerHandTick(dt); laserTick(); vrHandPose(); try { tipDotTick(); } catch(e){}
     if (dead){ renderFeeds(t); if (renderer.xr.isPresenting) for (let i=0;i<2;i++){ const grip = renderer.xr.getControllerGrip(i), h = hands[i]; h.has = !!(grip.visible && conn[i]); h.mesh.visible = h.has; if (h.has){ tmp.set(0, 0, -.04).applyMatrix4(grip.matrix); h.vis.copy(tmp).multiplyScalar(rig.scale.x).applyQuaternion(rig.quaternion).add(rig.position); h.mesh.position.copy(h.vis); } } retBtn.getWorldPosition(retWorld); if (near3(retWorld, .3)) leaveSpectate(); }
     portalFields.forEach((m, k) => { m.opacity = .3 + .14*Math.sin(t*3 + k); });
-    if (state === 'level') lvFlick.forEach((m, k) => { m.visible = Math.sin(t*(9 + k) + k*7)*Math.sin(t*2.3 + k) < .55 || Math.random() < .2; });
+    if (state === 'level') lvFlick.forEach((m, k) => { m.visible = CALM.on || Math.sin(t*(9 + k) + k*7)*Math.sin(t*2.3 + k) < .55 || Math.random() < .2; });
   }
   tagRule(); plTick(); levelWarmTick(); drsTick(rdt || dt); ownArmsTick(); vbTick(dt, t); lobbyMusicTick(); touchUiTick(); tallTick(dt); paleTick(dt); rareTick(dt); try { stalkTick(dt); } catch(e){} try { pgTick(); pcfxTick(); } catch(e){} scareTick(); ownMonTick(dt); crawlTick(dt, t); amRecvTick(dt); amMoveTick(dt); decorTick(t); lamp.intensity = lampOn && !opDark() ? 3.2 : 0; fillL.intensity = (state === 'lobby' ? .7 : lampOn ? .25 : .12)*(opDark() || TALL.blk ? 0 : 1); camRender();
 }
