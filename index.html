@@ -295,7 +295,13 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0x020306); s
 const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, .05, 260); camera.rotation.order = 'YXZ'; camera.position.set(0,1,0);
 const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
 const S09_PHONE = matchMedia('(pointer: coarse)').matches && !/OculusBrowser|Quest/i.test(navigator.userAgent);
-const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio, S09_PHONE ? 1.25 : 1.5)); renderer.setSize(innerWidth, innerHeight);
+/* weak graphics chips (Chromebooks, cheap laptops) start on LOW graphics unless you picked a setting yourself */
+const S09_GSAVE = (() => { try { return localStorage.getItem('s09Gfx'); } catch(e){ return null; } })();
+const S09_WEAK = (() => { const ua = navigator.userAgent; if (/OculusBrowser|Quest/i.test(ua)) return false; if (/CrOS/.test(ua)) return true;
+  try { const gl = document.createElement('canvas').getContext('webgl'), ex = gl && gl.getExtension('WEBGL_debug_renderer_info'), r = ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : ''; if (ex) gl.getExtension('WEBGL_lose_context') && gl.getExtension('WEBGL_lose_context').loseContext();
+    return /SwiftShader|llvmpipe|Mali|PowerVR|Adreno|Intel.*\b(HD|UHD) Graphics|Intel.*Celeron|Intel.*Pentium/i.test(r || ''); } catch(e){ return false; } })();
+let GLOW = S09_GSAVE === '-1' || (S09_GSAVE === null && S09_WEAK);
+const renderer = new THREE.WebGLRenderer({antialias:!GLOW, powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio, S09_PHONE ? 1.25 : 1.5)); renderer.setSize(innerWidth, innerHeight);
 renderer.xr.enabled = true; try { renderer.xr.setFoveation(1); renderer.xr.setFramebufferScaleFactor(.9); } catch(e){} document.body.appendChild(renderer.domElement);
 addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 const hemi = new THREE.HemisphereLight(0x8899ff, 0x080808, .9); scene.add(hemi);
@@ -851,7 +857,7 @@ function rects(){
   else if (ui.s === 'mod'){ modPeers().slice(0, 5).forEach((p, i) => { const y = 120 + i*58, id = p.peer, mu = muted.has(id); const md = isModPr(p.presence); B(300, y, 104, 46, md ? 'UNMOD' : 'MOD', 'mod:' + id, {pri:md}); B(412, y, 92, 46, 'KICK', 'kick:' + id); if (isOwner) B(512, y, 92, 46, 'BAN', 'ban:' + id); B(612, y, 120, 46, mu ? 'UNMUTE' : 'SILENCE', 'mute:' + id, {pri:mu}); }); B(36, 420, 130, 52, 'BACK', 'back', {n:'<'}); B(176, 420, 180, 52, 'PICK MONSTER', 'pick', {pri:true}); B(366, 420, 190, 52, 'MONSTER ACCESS', 'acc', {pri:true}); B(566, 420, 166, 52, 'HALL OF FAME', 'fame', {pri:true}); }
   else if (ui.s === 'acc'){ modPeers().slice(0, 6).forEach((p, i) => { const on = isTrustedPr(p.presence); B(500, 104 + i*50, 232, 42, on ? 'TAKE BACK' : 'GIVE ACCESS', 'ac:' + p.peer, {pri:!on}); }); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'pick'){ pickRows().slice(0, 6).forEach((r, i) => { const on = ownerPickId === r.id; B(520, 104 + i*50, 212, 42, on ? 'PICKED' : 'PICK', 'pk:' + r.id, {pri:on}); }); B(36, 420, 330, 52, 'BACK', 'back', {n:'<'}); B(378, 420, 354, 52, ownerPickId ? 'RANDOM INSTEAD' : 'RANDOM (NOW)', 'pk:', {pri:!ownerPickId}); }
-  else if (ui.s === 'snd'){ [['m', 'MUSIC'], ['e', 'EFFECTS'], ['v', 'VOICE']].forEach((q, i) => { const y = 122 + i*92; B(372, y, 80, 64, '-', 'vol-' + q[0]); B(652, y, 80, 64, '+', 'vol+' + q[0]); }); B(36, 376, 340, 38, 'MIC', 'micdev', {n:'04', v:micName()}); B(388, 376, 344, 38, 'GRAPHICS', 'gfx', {n:'05', v:GQ ? 'HIGH' : 'NORMAL'}); B(36, 422, 696, 50, 'BACK', 'back', {n:'<'}); }
+  else if (ui.s === 'snd'){ [['m', 'MUSIC'], ['e', 'EFFECTS'], ['v', 'VOICE']].forEach((q, i) => { const y = 122 + i*92; B(372, y, 80, 64, '-', 'vol-' + q[0]); B(652, y, 80, 64, '+', 'vol+' + q[0]); }); B(36, 376, 340, 38, 'MIC', 'micdev', {n:'04', v:micName()}); B(388, 376, 344, 38, 'GRAPHICS', 'gfx', {n:'05', v:GLOW ? 'LOW' : GQ ? 'HIGH' : 'NORMAL'}); B(36, 422, 696, 50, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'bm'){ B(36, 348, 330, 52, 'KILL MODE', 'bs:km', {n:'00', v:'BY HAND'}); [['g', 'GHOST'], ['i', 'INVISIBLE'], ['w', 'WALL SEE'], ['f', 'FINISHER']].filter(q => q[0] === 'f' || isOwner || amMod()).forEach((q, i) => B(36, 100 + i*62, 330, 52, q[1], 'bk:' + q[0], {n:'0' + (i + 1), v:BMX.bind === q[0] ? '...' : keyName(BMS.keys[q[0]])}));
     [['esc', 'HEAD START', BMS.esc + 'S'], ['cdk', 'COOLDOWNS', BM_CDN[BMS.cdk]], ['ad', 'ABILITY TIME', BMS.ad + 'S'], ['rv', 'ROAR VOLUME', Math.round(BMS.rv*100) + '%'], ['rd', 'ROAR LENGTH', BMS.rd + 'S'], ['gore', 'GORE', BMS.gore ? 'ON' : 'OFF']].concat(isOwner || amMod() || amTrusted() ? [['mm', 'MY MONSTER', BMS.mm !== 0 ? (powerUser() ? 'OWNER' : 'MOD') : 'DEFAULT']] : []).forEach((q, i) => B(392, 96 + i*46, 340, 40, q[1], 'bs:' + q[0], {n:'0' + (i + 5), v:q[2]})); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'rep' || ui.s === 'repr' || ui.s === 'repd' || ui.s === 'reps' || ui.s === 'repv' || ui.s === 'bans') repRects(B);
@@ -1254,7 +1260,7 @@ function press(r){
   else if (r.a === 'frpg'){ frPage = (frPage + 1) % Math.max(1, Math.ceil(frRows().length/5)); }
   else if (r.a.indexOf('fr:') === 0) frAct(r.a.slice(3));
   else if (r.a === 'micdev'){ micNext(); }
-  else if (r.a === 'gfx'){ GQ = GQ ? 0 : 1; try { localStorage.setItem('s09Gfx', String(GQ)); } catch(e){} gfxApply(); ui.msg = GQ ? 'High graphics. In VR it starts next time you enter.' : 'Normal graphics.'; }
+  else if (r.a === 'gfx'){ if (GLOW){ GLOW = false; GQ = 0; } else if (GQ){ GQ = 0; GLOW = true; } else GQ = 1; try { localStorage.setItem('s09Gfx', GLOW ? '-1' : String(GQ)); } catch(e){} gfxApply(); ui.msg = GLOW ? 'Low graphics: smoother on Chromebooks and older laptops.' : GQ ? 'High graphics. In VR it starts next time you enter.' : 'Normal graphics. Reload the page for smoother edges.'; }
   else if (r.a === 'bm'){ ui.s = 'bm'; BMX.bind = ''; }
   else if (r.a.indexOf('bk:') === 0) BMX.bind = r.a.slice(3);
   else if (r.a.indexOf('bs:') === 0){ const k = r.a.slice(3), cyc = (L, v) => L[(L.indexOf(v) + 1) % L.length];
@@ -6323,7 +6329,8 @@ function ownArmsTick(){
 const DRS = {t:0, n:0, acc:0, low:0, pr:renderer.getPixelRatio(), min:Math.min(renderer.getPixelRatio(), 1), max:renderer.getPixelRatio()};
 function drsTick(dt){ if (renderer.xr.isPresenting || (typeof GQ !== 'undefined' && GQ) || state === 'menu') return; DRS.acc += dt; DRS.n++; if (DRS.acc < 4) return; const fps = DRS.n/DRS.acc; DRS.acc = 0; DRS.n = 0; let pr = DRS.pr;
   /* only steps when it has been slow for a while, never below the screen's real pixels, so it never goes blurry or hitches */
-  DRS.low = fps < 45 ? DRS.low + 1 : 0; if (DRS.low >= 2 && pr > DRS.min){ pr = Math.max(DRS.min, pr - .25); DRS.low = 0; } else if (fps > 58 && pr < DRS.max) pr = Math.min(DRS.max, pr + .25);
+  if (!GLOW && S09_GSAVE === null && !DRS.auto && pr <= DRS.min + .001 && fps < 28){ DRS.slow = (DRS.slow || 0) + 1; if (DRS.slow >= 2){ DRS.auto = true; GLOW = true; gfxApply(); say('Switched to LOW graphics so the game runs smoother. You can change it in Settings.', 6); return; } } else DRS.slow = 0;
+  DRS.low = fps < (GLOW ? 40 : 45) ? DRS.low + 1 : 0; if (DRS.low >= 2 && pr > DRS.min){ pr = Math.max(DRS.min, pr - .25); DRS.low = 0; } else if (fps > 58 && pr < DRS.max) pr = Math.min(DRS.max, pr + .25);
   if (Math.abs(pr - DRS.pr) > .001){ DRS.pr = pr; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } }
 /* the first time a room or monster appears its shaders compile, which froze the game for a moment. compile everything up front while the loading screen is up */
 let warmed = 0;
@@ -7307,7 +7314,7 @@ function coinTick(){
 }
 
 /* ======================= GRAPHICS: soft room reflections on players, monsters and metal; a HIGH quality option ======================= */
-let GQ = 0; try { GQ = +localStorage.getItem('s09Gfx') || 0; } catch(e){}
+let GQ = S09_GSAVE === '1' ? 1 : 0;
 const basePR = renderer.getPixelRatio();
 function envTex(k){
   const es = new THREE.Scene(), C = (r, g, b) => new THREE.Color(r*k, g*k, b*k);
@@ -7317,10 +7324,17 @@ function envTex(k){
   const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(es, .04).texture; pm.dispose(); return t;
 }
 let ENV = null, ENVD = null; try { ENV = envTex(1); ENVD = envTex(.28); } catch(e){}
-function gfxTick(){ const want = state === 'lobby' || state === 'arena' || state === 'menu' ? ENV : GQ ? ENVD : null; if (scene.environment !== want) scene.environment = want; }
+/* LOW graphics: every lit surface is shaded per corner instead of per pixel (the same materials, just a much cheaper lighting model), no reflections, no shadows, lower resolution */
+const LOWG = {n:0};
+function lowMatSet(m, on){ if (!m || !m.isMaterial) return; if (on){ if (m.userData.lowC || !(m.isMeshStandardMaterial) || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return;
+    m.userData.lowC = true; m.type = 'MeshLambertMaterial'; m.isMeshLambertMaterial = true; m.isMeshStandardMaterial = false; m.isMeshPhysicalMaterial = false; m.combine = THREE.MultiplyOperation; m.reflectivity = 0; m.refractionRatio = .98; m.needsUpdate = true; }
+  else if (m.userData.lowC){ delete m.userData.lowC; ['type', 'isMeshLambertMaterial', 'isMeshStandardMaterial', 'isMeshPhysicalMaterial', 'combine', 'reflectivity', 'refractionRatio'].forEach(k => { delete m[k]; }); m.needsUpdate = true; } }
+function lowMatPass(on){ scene.traverse(o => { const m = o.material; if (!m) return; if (Array.isArray(m)) m.forEach(x => lowMatSet(x, on)); else lowMatSet(m, on); }); }
+function gfxTick(){ if (GLOW && !renderer.xr.isPresenting && ++LOWG.n % 45 === 0) lowMatPass(true); const want = GLOW && !renderer.xr.isPresenting ? null : state === 'lobby' || state === 'arena' || state === 'menu' ? ENV : GQ ? ENVD : null; if (scene.environment !== want) scene.environment = want; }
 function gfxApply(){
   try { if (!renderer.xr.isPresenting){ renderer.xr.setFramebufferScaleFactor(GQ ? 1.25 : .9); renderer.xr.setFoveation(GQ ? .35 : 1); } } catch(e){}
-  try { renderer.setPixelRatio(GQ ? Math.min(devicePixelRatio, 2.5) : basePR); renderer.setSize(innerWidth, innerHeight); } catch(e){}
+  try { const pr = GQ ? Math.min(devicePixelRatio, 2.5) : GLOW ? Math.min(devicePixelRatio, 1)*.8 : basePR; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); DRS.pr = DRS.max = pr; DRS.min = GLOW ? .5 : Math.min(pr, 1); DRS.low = 0; } catch(e){}
+  try { lowMatPass(GLOW && !renderer.xr.isPresenting); if (GLOW && renderer.shadowMap.enabled) esShadows(false); } catch(e){}
   try { const mx = renderer.capabilities.getMaxAnisotropy(); scene.traverse(o => { const m = o.material; if (m && m.map && m.map.anisotropy !== undefined && !(m.map.image && m.map.image.depth !== undefined && !m.map.image.data)){ const a = GQ ? Math.min(16, mx) : 4; if (m.map.anisotropy !== a){ m.map.anisotropy = a; m.map.needsUpdate = true; } } }); } catch(e){}
 }
 gfxApply();
@@ -8487,7 +8501,7 @@ function esLight(k){ ES.night = k; const M = esMats(); ES.sun.intensity = .95*(1
 function esEnterFacility(x, z, ry){ esBuild(); clearMonsters(); rosterReset(); walkEnd(); lobbyG.visible = false; if (lvGroup) lvGroup.visible = false; arenaG.visible = false; ES.g.visible = true;
   state = 'es'; round = null; amMon = false; dead = false; zone = 'E'; setBoxes(ES.boxes); terrain = esTerrain; esShadows(true); lampOn = false; moonL.intensity = 0; hemi.intensity = .05; esLight(0);
   rig.position.set(x, 0, z); rig.rotation.y = 0; vel.set(0, 0, 0); hist.length = 0; if (!renderer.xr.isPresenting){ yaw = ry || 0; camera.rotation.set(0, yaw, 0); } }
-function esShadows(on){ if (renderer.shadowMap.enabled !== on){ renderer.shadowMap.enabled = on; renderer.shadowMap.type = THREE.PCFSoftShadowMap; } lamp.castShadow = on; if (on){ const vrq = renderer.xr.isPresenting && !GQ; lamp.shadow.mapSize.set(vrq ? 512 : 1024, vrq ? 512 : 1024); if (lamp.shadow.map){ lamp.shadow.map.dispose(); lamp.shadow.map = null; } lamp.shadow.camera.near = .25; lamp.shadow.camera.far = vrq ? 16 : 26; lamp.shadow.bias = -.0006; lamp.shadow.radius = 3; } }
+function esShadows(on){ if (on && GLOW && !renderer.xr.isPresenting) on = false; if (renderer.shadowMap.enabled !== on){ renderer.shadowMap.enabled = on; renderer.shadowMap.type = THREE.PCFSoftShadowMap; } lamp.castShadow = on; if (on){ const vrq = renderer.xr.isPresenting && !GQ; lamp.shadow.mapSize.set(vrq ? 512 : 1024, vrq ? 512 : 1024); if (lamp.shadow.map){ lamp.shadow.map.dispose(); lamp.shadow.map = null; } lamp.shadow.camera.near = .25; lamp.shadow.camera.far = vrq ? 16 : 26; lamp.shadow.bias = -.0006; lamp.shadow.radius = 3; } }
 function esTick(dt, t, hw){ esMainTick(dt, t, hw); /* the emergency lights nearest to you are real lights at night */
   if (ES.night > .05){ const near = ES.emerg.slice().sort((a, b) => a.distanceToSquared(hw) - b.distanceToSquared(hw)); ES.red.forEach((l, i) => { const p = near[i]; l.position.set(p.x, p.y - .3, p.z); l.intensity = ES.night*(1.6 + Math.sin(t*3 + i)*.15); }); } else ES.red.forEach(l => { l.intensity = 0; }); }
 
@@ -8840,7 +8854,7 @@ function pcamAfter(){ { const n = performance.now(), dt = Math.min(.05, (n - (PC
   if (now - (PCAM.uiT || 0) > 250){ PCAM.uiT = now; pcamUI(); } }
 renderer.xr.addEventListener('sessionstart', () => { if (PCAM.rec) pcamVideo(); pcamUI(); });
 [['pcamP', () => pcamPhoto()], ['pcamV', () => pcamVideo()], ['pcamW', () => pcamNextMode()]].forEach(q => { const b = $(q[0]); if (!b) return; ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => b.addEventListener(ev, e => e.stopPropagation(), {passive:true})); b.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); initAudio(); q[1](); }); });
-renderer.xr.addEventListener('sessionend', () => { if (PCAM.rec) pcamVideo(); if (PCAM.held) PCAM.held.visible = false; TAB.free = false; if (PCAM.on) pcamMode(PCAM.mode, true); pcamUI(); });
+renderer.xr.addEventListener('sessionend', () => { try { gfxApply(); } catch(e){} if (PCAM.rec) pcamVideo(); if (PCAM.held) PCAM.held.visible = false; TAB.free = false; if (PCAM.on) pcamMode(PCAM.mode, true); pcamUI(); });
 addEventListener('keydown', e => { if (!PCAM.on || e.repeat || state === 'menu' || (state === 'lobby' && /^(name|code|famadd|tbr)$/.test(ui.s))) return; if (e.code === 'KeyO') pcamPhoto(); else if (e.code === 'KeyI') pcamVideo(); else if (e.code === 'KeyN') pcamNextPlayer(); else if (e.code === 'KeyB' && PCAM.mode === 'drop') pcamDrop(); });
 
 function camCycle(){ if (PCAM.on){ pcamNextMode(); return; } CAMM = (CAMM + 1)%3; camXInit = false; say('Camera: ' + CAM_NAMES[CAMM].toLowerCase() + '.  V to change.', 1.6); }
