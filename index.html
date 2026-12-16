@@ -2413,13 +2413,51 @@ function scareMake(tex, w, h, o){ o = o || {}; const g = new THREE.Group(), z = 
       const q = Math.random(); if (!CALM.on && u > .06 && q < .07){ f.visible = r.visible = c.visible = false; } else if (!CALM.on && u > .06 && q < .16) f.material.color.setRGB(3.4, .25, .2); else f.material.color.setRGB(2.8, 2.8, 2.8); if (CALM.on){ r.visible = c.visible = false; } },
     kill(){ camera.remove(g); g.traverse(m => { if (m.material) m.material.dispose(); if (m.geometry) m.geometry.dispose(); }); } };
   S.tick(-1); return S; }
-function deathSting(sub, tex){ if (DJ){ DJ.S.kill(); DJ = null; } if (!tex) return; const D = .26; msg = ''; msgT = 0; try { drawHud(); } catch(e){}
-  DJ = {S:scare3D({t0:performance.now() + D*1000, tex, bg:true}), t0:performance.now() + D*1000};
-  if (AU.master && ac){ const t = ac.currentTime; AU.master.gain.cancelScheduledValues(t); AU.master.gain.setValueAtTime(0, t); AU.master.gain.setValueAtTime(1, t + D); }
-  playS('scream', {vol:2, rate:.7, rv:0, delay:D}); playS('growl', {vol:2.4, rate:.55, rv:0, delay:D}); playS('bigroar', {vol:1.3, rate:1.2, delay:D}); playS('screech', {vol:1.4, rate:.9, delay:D + .02});
-  if (ac){ scareBoom(ac, AU.master || ac.destination, ac.currentTime + D, 1.3); scareStinger(ac, AU.master || ac.destination, ac.currentTime + D, 1); } setTimeout(() => { [0, 1].forEach(i => pulse(i, 1, 900)); pcHit(750); }, D*1000); }
+/* the scare director: never the same death twice in a row. hardened players learn a pattern, so there isn't one.
+   0 lunge: black and silence for a blink, then it is on you
+   1 stare: it is already there in the dark, a metre away, perfectly still, breathing. you wait. it twitches. then it comes
+   2 fake-out: nothing. it is over. you breathe out. then it hits
+   3 static: dead channel hiss with its face buried in the snow, then it tears out of the screen
+   then, sometimes: it lets go, everything goes black and silent, and it hits you again, closer. and sometimes the game seems to freeze mid-scream */
+const SCV = {last:-1, n:0};
+function hapt(p){ try { if (navigator.vibrate) navigator.vibrate(p); } catch(e){} }
+function scareHeart(X, t, n, gap, v){ if (!X) return; for (let i = 0; i < n; i++){ const tt = t + i*gap; [0, .17].forEach((d, k) => { const o = X.createOscillator(), g = X.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(58, tt + d); o.frequency.exponentialRampToValueAtTime(34, tt + d + .14); g.gain.setValueAtTime(0, tt + d); g.gain.linearRampToValueAtTime((k ? .55 : .8)*v*(.6 + i/n*.6), tt + d + .012); g.gain.exponentialRampToValueAtTime(.001, tt + d + .22); o.connect(g); g.connect(X.destination); o.start(tt + d); o.stop(tt + d + .25); }); } }
+function scareBreath(X, t, dur, v){ if (!X) return; try { const n = X.sampleRate*dur|0, b = X.createBuffer(2, n, X.sampleRate); for (let c = 0; c < 2; c++){ const d = b.getChannelData(c); for (let k = 0; k < n; k++){ const ph = (k/X.sampleRate) % 1.7, env = ph < .9 ? Math.sin(ph/.9*Math.PI)*.8 : Math.sin((ph - .9)/.8*Math.PI)*.55; d[k] = (Math.random()*2 - 1)*env*(c ? .9 : 1); } }
+  const s = X.createBufferSource(), bp = X.createBiquadFilter(), g = X.createGain(); s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = .7; g.gain.value = .5*v; s.connect(bp); bp.connect(g); g.connect(X.destination); s.start(t); } catch(e){} }
+function scareHiss(X, t, dur, v){ if (!X) return; try { const n = X.sampleRate*dur|0, b = X.createBuffer(1, n, X.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random()*2 - 1)*(Math.random() < .002 ? 3 : 1);
+  const s = X.createBufferSource(), hp = X.createBiquadFilter(), g = X.createGain(); s.buffer = b; hp.type = 'highpass'; hp.frequency.value = 1800; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22*v, t + .05); g.gain.setValueAtTime(.22*v, t + dur - .02); g.gain.linearRampToValueAtTime(0, t + dur); s.connect(hp); hp.connect(g); g.connect(X.destination); s.start(t); } catch(e){} }
+/* the hit itself: a sub drop you feel, a detuned brass cluster through distortion, a shrieking formant sweep, and bones cracking */
+function scareHit(X, dest, t, v, pre){ if (!X || !dest) return; v = v || 1; try {
+  if (pre){ const n = X.sampleRate*pre|0, b = X.createBuffer(1, n, X.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random()*2 - 1)*Math.pow(k/n, 3); const s = X.createBufferSource(), hp = X.createBiquadFilter(), g = X.createGain(); s.buffer = b; hp.type = 'highpass'; hp.frequency.setValueAtTime(300, t - pre); hp.frequency.exponentialRampToValueAtTime(5000, t); g.gain.value = .5*v; s.connect(hp); hp.connect(g); g.connect(X.destination); s.start(t - pre); }
+  const sub = X.createOscillator(), sg = X.createGain(); sub.type = 'sine'; sub.frequency.setValueAtTime(64, t); sub.frequency.exponentialRampToValueAtTime(24, t + 1.6); sg.gain.setValueAtTime(0, t); sg.gain.linearRampToValueAtTime(1.1*v, t + .01); sg.gain.exponentialRampToValueAtTime(.001, t + 2); sub.connect(sg); sg.connect(dest); sub.start(t); sub.stop(t + 2.1);
+  const ws = X.createWaveShaper(), cu = new Float32Array(1024); for (let k = 0; k < 1024; k++){ const x = k/512 - 1; cu[k] = Math.tanh(x*8); } ws.curve = cu; const lp = X.createBiquadFilter(), cg = X.createGain(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(600, t); lp.frequency.exponentialRampToValueAtTime(5200, t + .06); lp.frequency.exponentialRampToValueAtTime(900, t + 1.4);
+  cg.gain.setValueAtTime(0, t); cg.gain.linearRampToValueAtTime(.45*v, t + .01); cg.gain.setValueAtTime(.45*v, t + .6); cg.gain.exponentialRampToValueAtTime(.001, t + 1.7); ws.connect(lp); lp.connect(cg); cg.connect(dest);
+  [98, 103.8, 138.6, 146.8, 207.7, 220].forEach(f => { const o = X.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f*1.06, t); o.frequency.exponentialRampToValueAtTime(f*.94, t + 1.6); o.connect(ws); o.start(t); o.stop(t + 1.75); });
+  const n = X.sampleRate*1.3|0, b = X.createBuffer(1, n, X.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random()*2 - 1)*Math.min(1, k/200)*Math.pow(1 - k/n, 1.5);
+  [[2800, 900, 9], [1100, 2600, 7]].forEach(q => { const s = X.createBufferSource(), bp = X.createBiquadFilter(), g = X.createGain(); s.buffer = b; bp.type = 'bandpass'; bp.Q.value = q[2]; bp.frequency.setValueAtTime(q[0], t); bp.frequency.exponentialRampToValueAtTime(q[1], t + .5); bp.frequency.exponentialRampToValueAtTime(q[0]*.7, t + 1.2); g.gain.value = 2.2*v; s.connect(bp); bp.connect(g); g.connect(dest); s.start(t); });
+  for (let k = 0; k < 5; k++){ const tt = t + .03 + k*(.05 + Math.random()*.09), m = X.sampleRate*.03|0, cb = X.createBuffer(1, m, X.sampleRate), cd = cb.getChannelData(0); for (let q = 0; q < m; q++) cd[q] = (Math.random()*2 - 1)*Math.pow(1 - q/m, 6); const s = X.createBufferSource(), bp = X.createBiquadFilter(), g = X.createGain(); s.buffer = cb; bp.type = 'bandpass'; bp.frequency.value = 1400 + Math.random()*1800; bp.Q.value = 2; g.gain.value = 1.4*v; s.connect(bp); bp.connect(g); g.connect(dest); s.start(tt); }
+  } catch(e){} }
+function scareCrack(X, t, v){ if (!X) return; try { for (let k = 0; k < 3; k++){ const tt = t + k*.035, m = X.sampleRate*.025|0, cb = X.createBuffer(1, m, X.sampleRate), cd = cb.getChannelData(0); for (let q = 0; q < m; q++) cd[q] = (Math.random()*2 - 1)*Math.pow(1 - q/m, 8); const s = X.createBufferSource(), bp = X.createBiquadFilter(), g = X.createGain(); s.buffer = cb; bp.type = 'bandpass'; bp.frequency.value = 2200 + k*500; bp.Q.value = 3; g.gain.value = 1.6*(v || 1); s.connect(bp); bp.connect(g); g.connect(X.destination); s.start(tt); } } catch(e){} }
+function deathSting(sub, tex){ if (DJ){ DJ.S.kill(); DJ = null; } if (!tex) return 0; msg = ''; msgT = 0; try { drawHud(); } catch(e){}
+  let v = SCV.n === 0 ? 1 : Math.random()*4|0; if (v === SCV.last) v = (v + 1 + (Math.random()*3|0)) % 4; if (SCV.force != null) v = SCV.force; SCV.last = v; SCV.n++;
+  const D = v === 0 ? .26 : v === 1 ? 1.1 + Math.random()*1.3 : v === 2 ? 1.5 + Math.random()*1.1 : .9 + Math.random()*.7;
+  const dbl = SCV.fdbl != null ? SCV.fdbl : SCV.n > 1 && Math.random() < .4, gap = .7 + Math.random()*.7, dt = dbl ? 1.05 + gap : 0, frz = Math.random() < .5 ? .34 + Math.random()*.14 : 0, now = performance.now();
+  DJ = {S:scare3D({t0:now + D*1000, tex, bg:true, pre:v === 1 ? 'stare' : v === 3 ? 'static' : '', preT:now, dt, frz}), t0:now + D*1000};
+  const dur = D + (dbl ? dt + 1.1 : 1.15); DJ.dur = dur - D;
+  const hit = (at, k, r) => { playS('scream', {vol:2*k, rate:.7*r, rv:0, delay:at}); playS('growl', {vol:2.4*k, rate:.55*r, rv:0, delay:at}); playS('bigroar', {vol:1.3*k, rate:1.2*r, delay:at}); playS('screech', {vol:1.4*k, rate:.9*r, delay:at + .02});
+    if (ac){ const t = ac.currentTime + at, dst = AU.master || ac.destination; scareBoom(ac, dst, t, 1.3*k); scareStinger(ac, dst, t, k); scareHit(ac, dst, t, k, v === 0 && at === D ? .24 : 0); }
+    setTimeout(() => { [0, 1].forEach(i => pulse(i, 1, 900)); pcHit(750); hapt([380, 50, 160, 50, 600]); }, at*1000); };
+  if (AU.master && ac){ const t = ac.currentTime, G = AU.master.gain; G.cancelScheduledValues(t); G.setValueAtTime(0, t); G.setValueAtTime(1, t + D);
+    if (frz){ G.setValueAtTime(0, t + D + frz); G.setValueAtTime(1, t + D + frz + .22); }
+    if (dbl){ G.setValueAtTime(0, t + D + 1.05); G.setValueAtTime(1, t + D + dt); } }
+  hit(D, 1, 1); if (dbl) hit(D + dt, 1.15, 1.25);
+  if (ac){ const t = ac.currentTime;
+    if (v === 1){ scareHeart(ac, t + .15, Math.max(2, (D - .3)/.75|0), .75, 1); scareBreath(ac, t, D, 1); scareCrack(ac, t + D - .2, 1); setTimeout(() => hapt([60, 130, 60, 560, 60, 130, 60]), 100); }
+    if (v === 2){ scareBreath(ac, t + .3, .9, .25); }
+    if (v === 3) scareHiss(ac, t, D, 1); }
+  return dur; }
 function djTick(){ if (!DJ) return; const u = (performance.now() - DJ.t0)/1000; DJ.S.tick(u);
-  DJ.n = (DJ.n || 0) + 1; if ((u > 1.15 && DJ.n > 12) || !dead){ DJ.S.kill(); DJ = null; } }
+  DJ.n = (DJ.n || 0) + 1; if ((u > (DJ.dur || 1.15) && DJ.n > 12) || !dead){ DJ.S.kill(); DJ = null; } }
 function deathTick(){
   djTick(); if (deathT0 < 0) return;
   const td = (performance.now() - deathT0)/1000, M = dStatic.material.uniforms; M.time.value = td;
@@ -4727,7 +4765,7 @@ let mtT = 0, mtK = '', stam = 1, stamLock = false;
 let hudQ = false;
 function meterTick(dt, hw){
   /* while the faced monsters are on you there is no meter and no message box: nothing tells you anything */
-  const quiet = !!(PALEM.ph || RARE.ph || TALL.ph); if (quiet){ hudM.visible = false; hudQ = true; } else if (hudQ){ hudQ = false; hudM.visible = !VB.on; }
+  const quiet = !!(PALEM.ph || RARE.ph || TALL.ph || DJ); if (quiet){ hudM.visible = false; hudQ = true; } else if (hudQ){ hudQ = false; hudM.visible = !VB.on; }
   const rnd = isBM() || isHS(), showD = (state === 'level' || state === 'arena') && !dead && !quiet && !(round && round.mon === myId()), showS = rnd && state === 'level' && !dead && !quiet;
   /* stamina for sprinting in the round modes */
   const moving = renderer.xr.isPresenting ? vel.length() > 1.2 || Math.hypot(...(stickVec || [0, 0])) > .2 : (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight || TM.mv);
@@ -6549,9 +6587,24 @@ function scareStinger(X, dest, t, v){ if (!X || !dest) return; v = v || 1; try {
 function scare3D(o){ o = o || {}; const C = sCreature(), g = C.g; camera.add(g); camera.add(C.flat); g.visible = false; C.flat.material.map = o.tex || null; C.flat.material.needsUpdate = true;
   const S = {t0:o.t0 || performance.now(), fov0:camera.fov, jt:0, jx:0, jz:0, sub:[.22 + Math.random()*.05, .48 + Math.random()*.08, .8]};
   if (o.bg){ S.bg = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({color:0x000000, depthTest:false, depthWrite:false, fog:false})); S.bg.position.z = -2.8; S.bg.renderOrder = 997; camera.add(S.bg); }
-  S.tick = () => { const u = (performance.now() - S.t0)/1000; if (u < 0){ g.visible = false; C.flat.visible = false; return; } g.visible = true;
+  if (!C.mats){ C.mats = []; g.traverse(m => { if (m.material && m.material.color && m.material.color.getHex() !== 0) C.mats.push([m.material, m.material.color.clone()]); }); }
+  const dim = k => C.mats.forEach(q => { q[0].color.copy(q[1]).multiplyScalar(k); });
+  if (o.pre === 'static'){ const cvs = cv(256, 256), cx = cvs.getContext('2d'), id = cx.createImageData(256, 256); for (let k = 0; k < id.data.length; k += 4){ const q = Math.random()*255; id.data[k] = id.data[k + 1] = id.data[k + 2] = q; id.data[k + 3] = 255; } cx.putImageData(id, 0, 0); const tx = new THREE.CanvasTexture(cvs); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(3, 3);
+    S.st = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({map:tx, color:0x8a8a8a, depthTest:false, depthWrite:false, fog:false})); S.st.position.z = -2.7; S.st.renderOrder = 997.5; S.st.visible = false; camera.add(S.st); }
+  S.tick = () => { const now = performance.now(); let u = (now - S.t0)/1000;
+    if (u < 0){ C.flat.visible = false; if (S.st) S.st.visible = false;
+      if (o.pre === 'stare' && now >= o.preT){ /* it is already there. still. barely lit. breathing */ const p = (now - o.preT)/(S.t0 - o.preT); g.visible = true; dim(.14 + p*.3); C.arms.forEach(A => { A.a.visible = false; }); if (SC3.real) SC3.real.open(.02); g.position.set(0, -.02 + Math.sin(now/600)*.004, -.95 + p*.12); C.head.rotation.set(0, 0, 0); C.arms.forEach(A => { A.a.rotation.y = -A.s*1.1; });
+        if (u > -.22){ C.head.rotation.z = .42; C.head.rotation.x = -.15; } if (!renderer.xr.isPresenting){ camera.fov = S.fov0; camera.updateProjectionMatrix(); } return; }
+      if (o.pre === 'static' && now >= o.preT){ g.visible = false; S.st.visible = true; S.sf = (S.sf || 0) + 1; if (!CALM.on || S.sf % 8 === 0) S.st.material.map.offset.set(Math.random(), Math.random()); const fl = o.tex && Math.random() < .06; C.flat.visible = fl; if (fl){ C.flat.position.set((Math.random() - .5)*.1, (Math.random() - .5)*.06, -.5); C.flat.scale.setScalar(.5 + Math.random()*.3); C.flat.material.color.setRGB(.35, .35, .35); } return; }
+      g.visible = false; return; }
+    dim(1); C.arms.forEach(A => { A.a.visible = true; }); if (S.st){ camera.remove(S.st); S.st.material.map.dispose(); S.st.material.dispose(); S.st = null; }
+    /* the freeze: everything locks mid-scream for a moment, as if the game hung */
+    if (o.frz && u > o.frz && u < o.frz + .22) return;
+    /* the double tap: it lets go, black, silence... then it is back, closer */
+    let close = 0; if (o.dt && u >= 1.05){ if (u < o.dt){ g.visible = false; C.flat.visible = false; if (!renderer.xr.isPresenting){ camera.fov = S.fov0; camera.updateProjectionMatrix(); } return; } u = .13 + (u - o.dt); close = .09; }
+    g.visible = true;
     /* the lunge: from the dark into your face in a tenth of a second, then it holds there, shaking */
-    const L = u < .11 ? Math.pow(u/.11, 3) : 1, z = -2.6 + L*(SC3.real ? 2.12 : 2.36) + (u > .11 ? Math.min(.05, (u - .11)*.5) : 0); g.position.set(0, (SC3.real ? -.02 : -.04) + (1 - L)*-.2, z); const sk = .03*Math.max(.2, 1 - u*.8);
+    const z0 = o.pre === 'stare' ? -.83 : -2.6, L = u < (o.pre === 'stare' ? .07 : .11) ? Math.pow(u/(o.pre === 'stare' ? .07 : .11), 3) : 1, z = z0 + L*((SC3.real ? -.48 : -.24) - z0) + (u > .11 ? Math.min(.05, (u - .11)*.5) : 0); g.position.set(0, (SC3.real ? -.02 : -.04) + (1 - L)*-.2, z + close); const sk = .03*Math.max(.2, 1 - u*.8);
     if (performance.now() > S.jt){ S.jt = performance.now() + 45 + Math.random()*70; S.jx = (Math.random() - .5)*.5; S.jz = (Math.random() - .5)*.7; } C.head.rotation.z += (S.jz - C.head.rotation.z)*.7; C.head.rotation.x += (S.jx*.4 - C.head.rotation.x)*.7; g.position.x += (Math.random() - .5)*sk; g.position.y += (Math.random() - .5)*sk;
     const jo = Math.min(1, Math.max(0, (u - .04)/.12)); if (SC3.real && C.realM){ const th = jo*.42 + Math.sin(u*70)*.025*jo; SC3.real.open(th); if (C.lowJaw) C.lowJaw.rotation.x = th; if (C.tongue) C.tongue.rotation.x = Math.sin(u*25)*.25; C.head.scale.y = 1 + jo*.03; } else { C.jaw.rotation.x = jo*1.15 + Math.sin(u*70)*.06*jo; C.mouth.scale.y = .4 + jo*1.3; C.head.scale.y = 1 + jo*.12; }
     C.pup.forEach(p => { p.scale.setScalar(1 + Math.sin(u*40)*.3); });
@@ -6562,7 +6615,7 @@ function scare3D(o){ o = o || {}; const C = sCreature(), g = C.g; camera.add(g);
     /* the subliminal frames */
     const fl = o.tex && S.sub.some(s => u > s && u < s + .045); C.flat.visible = !!fl; if (fl){ C.flat.position.set((Math.random() - .5)*.04, 0, -.3); C.flat.scale.setScalar(.75 + Math.random()*.2); C.flat.material.color.setRGB(Math.random() < .5 ? 3 : 2.6, Math.random() < .5 ? .3 : 2.6, Math.random() < .5 ? .3 : 2.6); g.visible = false; }
     if (o.mask && C.mask) C.mask.visible = true; };
-  S.kill = () => { if (SC3.real) SC3.real.open(0); if (S.bg){ camera.remove(S.bg); S.bg.material.dispose(); } camera.remove(g); camera.remove(C.flat); g.visible = false; C.flat.visible = false; if (!renderer.xr.isPresenting){ camera.fov = S.fov0; camera.updateProjectionMatrix(); } };
+  S.kill = () => { if (C.mats) dim(1); C.arms.forEach(A => { A.a.visible = true; }); if (S.st){ camera.remove(S.st); S.st.material.dispose(); S.st = null; } if (SC3.real) SC3.real.open(0); if (S.bg){ camera.remove(S.bg); S.bg.material.dispose(); } camera.remove(g); camera.remove(C.flat); g.visible = false; C.flat.visible = false; if (!renderer.xr.isPresenting){ camera.fov = S.fov0; camera.updateProjectionMatrix(); } };
   S.tick(); return S; }
 /* ---------- the real head: a photo-scanned face, repainted, with the mouth cut open and a jaw that unhinges ---------- */
 function sHeadLoad(){ if (SC3.hl || !THREE.GLTFLoader) return; SC3.hl = 1; const tl = new THREE.TextureLoader(), col = tl.load('models/scare/head_col.jpg'), nrm = tl.load('models/scare/head_nrm.jpg'); col.userData = nrm.userData = {keep:true};
@@ -6780,7 +6833,7 @@ function storyTextTick(now){ if (!STM.txt) return; const s = STM.lines[STM.li] |
   const shown = el < tT ? s.slice(0, Math.floor(el/.06)) : s, a = el > tT + hold ? Math.max(0, 1 - (el - tT - hold)/.6) : 1; STM.txt.draw(shown, '#e8e8e8', 'rgba(255,255,255,.2)', a, el < tT + hold && Math.floor(now/450) % 2 === 0);
   if (a <= 0){ STM.li++; STM.lt = now; if (STM.li >= STM.lines.length){ STM.txt.kill(); STM.txt = null; const cb = STM.tcb; STM.tcb = null; if (cb) cb(); } } }
 /* dying in the story: the hit, then you wake at the last checkpoint */
-function storyDie(tex, line){ if (STM.dead) return; STM.dead = true; STM.deadT = performance.now(); dead = true; vel.set(0, 0, 0); deathSting('', tex); STM.deathLine = line; }
+function storyDie(tex, line){ if (STM.dead) return; STM.dead = true; STM.deadT = performance.now(); dead = true; vel.set(0, 0, 0); STM.deadW = Math.max(2600, (deathSting('', tex) || 0)*1000 + 800); STM.deathLine = line; }
 const sInView = (p, cosA) => { camera.getWorldDirection(fxV1); const hw = headW(); fxV2.subVectors(p, hw); const d = fxV2.length(); fxV2.divideScalar(d || 1); return fxV1.dot(fxV2) > (cosA || .76) && !pathBlocked(hw, p); };
 
 /* ---------- the chapter, beat by beat ---------- */
@@ -6789,7 +6842,7 @@ function storyTick(dt, t, hw){ if (!STM.on) return; if (STM.ch === 2) return c2T
   /* doors slide */
   let moved = false; Object.values(D).forEach(d => { const o0 = d.open; d.open += Math.sign(d.want - d.open)*Math.min(Math.abs(d.want - d.open), dt*.8); if (d.open !== o0){ moved = true; d.m.position.y = (SCH - .7)/2 + d.open*(SCH - .6); } }); if (moved) storyDoorsBoxes();
   /* death and waking up again */
-  if (STM.dead){ if (now - STM.deadT > 2600){ const cp = STM.cp; storyGo(cp); say(STM.deathLine || '"Again."', 5); } return; }
+  if (STM.dead){ if (now - STM.deadT > (STM.deadW || 2600)){ const cp = STM.cp; storyGo(cp); say(STM.deathLine || '"Again."', 5); } return; }
   /* the light: the bake dims and flickers with the scene; the lamp is yours */
   let bk = 1, red = 0; const P = STM.ph;
   /* where you are decides the beat */
@@ -7012,7 +7065,7 @@ function c2Tick(dt, t, hw){ const now = performance.now(), el = (now - SC2.t0)/1
   storyTextTick(now); sUseTick();
   if (renderer.xr.isPresenting){ const gp = gps.find((g, i) => conn[i] && hnd[i] === 'right'), b = !!(gp && gp.buttons && gp.buttons[5] && gp.buttons[5].pressed); STM.bHold = b ? (STM.bHold || 0) + dt : 0; if (STM.bHold > 2){ STM.bHold = 0; storyLeave(); return; } }
   let moved = false; Object.values(D).forEach(d => { const o0 = d.open; d.open += Math.sign(d.want - d.open)*Math.min(Math.abs(d.want - d.open), dt*(d === D.gate ? 3 : .7)); if (d.open !== o0){ moved = true; d.m.position.y = (d === D.gate ? 0 : d.h/2) + d.open*(d.h + .1); } }); if (moved) c2Boxes();
-  if (STM.dead){ if (now - STM.deadT > 2600){ c2Go(SC2.cp); say(STM.deathLine || '"Again."', 5); } return; }
+  if (STM.dead){ if (now - STM.deadT > (STM.deadW || 2600)){ c2Go(SC2.cp); say(STM.deathLine || '"Again."', 5); } return; }
   /* the audience turns to watch you. when a code is wrong they all snap round at once */
   { const jerk = SC2.audJerk && now - SC2.audJerk < 600; for (let i = (frameN % 3); i < SC2.aud.length; i += 3){ const a = SC2.aud[i], p = a.g.position, want = Math.atan2(hw.x - p.x, hw.z - p.z) - a.ry; const w = Math.atan2(Math.sin(want), Math.cos(want)); a.h.rotation.y += (Math.max(-1.6, Math.min(1.6, w)) - a.h.rotation.y)*(jerk ? 1 : .03); a.h.rotation.z = jerk ? (Math.random() - .5)*.6 : a.h.rotation.z*.95; } }
   let bk = 1, P = SC2.ph;
@@ -7122,16 +7175,23 @@ function rareTick(dt){
   /* breathing right behind you. turn around, or wait */
   if (RARE.ph === 'behind'){ camera.getWorldDirection(fxV1); fxV1.y = 0; fxV1.normalize(); fxV2.subVectors(RARE.bh, hw); fxV2.y = 0; fxV2.normalize();
     const cr = fxV1.x*fxV2.z - fxV1.z*fxV2.x, dt2 = fxV1.dot(fxV2); if (RARE.br){ RARE.br.pan(cr); RARE.br.out.gain.value = Math.min(1.5, .2 + el*.25); }
-    if (dt2 > .55 || el > 6.5){ if (RARE.br){ RARE.br.stop(); RARE.br = null; } RARE.ph = 'scare'; RARE.t0 = now + 180; RARE.s3 = scare3D({t0:now + 180, tex:RARETEX}); RARE.sc = scareMake(RARETEX, .5, .5*RARE_AR, {size:.62, z:-.34}); rareScreech(.18); try { scareStinger(rareAC(), rareAC().destination, rareAC().currentTime + .18, 1.2); } catch(e){} setTimeout(() => { [0, 1].forEach(i => pulse(i, 1, 1500)); pcHit(650); }, 180); }
+    if (dt2 > .55){ if (RARE.br){ RARE.br.stop(); RARE.br = null; } RARE.ph = 'empty'; RARE.t0 = now; RARE.fw = fxV2.clone().negate(); RARE.ew = .9 + Math.random()*1.6; }
+    else if (el > 6.5) rareHit();
     return; }
-  if (RARE.ph === 'scare'){ if (RARE.s3){ RARE.s3.tick(); if (el > .75){ RARE.s3.kill(); RARE.s3 = null; } } RARE.sc.tick(el < .75 ? -1 : el - .75); if (el < .75) return;
+  /* you turned around and there is nothing. the breathing stopped. turn back... */
+  if (RARE.ph === 'empty'){ camera.getWorldDirection(fxV1); fxV1.y = 0; fxV1.normalize(); if ((el > .45 && fxV1.dot(RARE.fw) > .35) || el > RARE.ew + 2.2) rareHit(); return; }
+  if (RARE.ph === 'scare'){ RARE.sc.tick(el); if (el < .95) return;
     /* then the picture tears apart */
-    if (el > .7){ if (!RARE.gl){ RARE.gl = rareGlitch(); if (RARE.scr){ RARE.scr.stop(); RARE.scr = null; } RARE.stu = rareStutter(); RARE.hopT = 0; } RARE.gl.tick(el); RARE.sc.f.position.x = (Math.random() - .5)*.15; RARE.sc.f.scale.x *= 1 + (Math.random() - .5)*.8; RARE.sc.f.material.color.setRGB(Math.random()*3, Math.random()*2, Math.random()*3);
+    if (el > .95){ if (!RARE.gl){ RARE.gl = rareGlitch(); if (RARE.scr){ RARE.scr.stop(); RARE.scr = null; } RARE.stu = rareStutter(); RARE.hopT = 0; } RARE.gl.tick(el); RARE.sc.f.position.x = (Math.random() - .5)*.15; RARE.sc.f.scale.x *= 1 + (Math.random() - .5)*.8; RARE.sc.f.material.color.setRGB(Math.random()*3, Math.random()*2, Math.random()*3);
       /* like real lag: the sound skips and the picture freezes for a moment, again and again */
       RARE.hopT -= dt; if (RARE.hopT <= 0){ RARE.hopT = .08 + Math.random()*.14; if (RARE.stu) RARE.stu.hop(); if (Math.random() < .45) RARE.hitch = now + 90 + Math.random()*260; } }
-    if (el > 2.4){ RARE.ph = 'crash'; RARE.t0 = now; if (RARE.stu) RARE.stu.stick(); RARE.hitch = now + 1e9; rareCrash(); }
+    if (el > 2.6){ RARE.ph = 'crash'; RARE.t0 = now; if (RARE.stu) RARE.stu.stick(); RARE.hitch = now + 1e9; rareCrash(); }
     return; }
 }
+/* their picture, right in your face, with no warning frame at all */
+function rareHit(){ if (RARE.br){ RARE.br.stop(); RARE.br = null; } const now = performance.now(); RARE.ph = 'scare'; RARE.t0 = now; RARE.sc = scareMake(RARETEX, .5, .5*RARE_AR, {size:.62, z:-.34}); RARE.sc.tick(0); rareScreech(0);
+  try { const X = rareAC(); scareStinger(X, X.destination, X.currentTime, 1.2); scareHit(X, X.destination, X.currentTime, 1.1); scareBoom(X, X.destination, X.currentTime, 1.3); } catch(e){}
+  [0, 1].forEach(i => pulse(i, 1, 1500)); pcHit(800); hapt([500, 60, 250, 60, 900]); }
 function rareStop(){ RARE.hitch = 0; rareHush(false); if (RARE.stu){ RARE.stu.stop(); RARE.stu = null; } if (RARE.scr){ RARE.scr.stop(); RARE.scr = null; } if (RARE.txt){ RARE.txt.kill(); RARE.txt = null; } if (RARE.face){ camera.remove(RARE.face); RARE.face = null; } if (RARE.sc){ RARE.sc.kill(); RARE.sc = null; } if (RARE.s3){ RARE.s3.kill(); RARE.s3 = null; } if (RARE.ac){ RARE.ac.stop(); RARE.ac = null; } if (RARE.br){ RARE.br.stop(); RARE.br = null; }
   if (RARE.gl){ RARE.gl.kill(); RARE.gl = null; } tallHide(false); rareVoid(false); if (!VB.on) hudM.visible = true; if (RARE.hemi0 != null && !dead) hemi.intensity = RARE.hemi0; paleVol(1, .3); RARE.ph = ''; }
 /* the sound "lags": tiny pieces of the scream repeat and skip like a frozen game, then one piece sticks */
