@@ -2662,7 +2662,7 @@ function voiceTick(dt){
     if (pr && (pr.mx || (pr.d && !dead) || (pr.td && pr.z === 'TR' && zone === 'TR' && !tbDeadMe()) || (zone === 'TR' && pr.z === 'TR' && tbPlaying(myId()) && !tbPlaying(id)))){ v.vol = 0; try { v.el.volume = 0; } catch(e){} return; }
     if (pr && pr.p && !muted.has(id) && pr.z === zone){
       const d = Math.hypot(pr.p[0] - h.x, pr.p[1] - h.y, pr.p[2] - h.z);
-      vol = dead ? .9 : d > 32 ? 0 : Math.min(1, 2/Math.max(2, d));
+      vol = dead ? .9 : d > 32 ? 0 : Math.min(1, 2/Math.max(2, d)); if (zone === 'TR' && typeof tbPlaying === 'function' && tbPlaying(id) && !tbPlaying(myId())) vol = Math.max(vol, .8);
     }
     vol *= SV.v; v.vol += (vol - v.vol)*Math.min(1, dt*8); try { v.el.volume = Math.max(0, Math.min(1, v.vol)); } catch(e){}
   });
@@ -9097,7 +9097,7 @@ function modTick(dt, t, hw){
    a round wooden table under one hanging bulb, six chairs, and nothing else: the room around it is black.
    one player's game (the host: the lowest id in the room) runs the rules and shares them; everyone else shows what it says.
    bots fill empty chairs so it works with one person too. dead players watch from a place the living can't see or hear */
-const TBC = V(-72, 0, -40), TBR = 1.75, TBL = {g:null, in:false, st:null, host:false, done:{}, lastEv:0, phKey:'', phAt:0, bots:[], corpses:{}, marks:[], trPrev:false, eP:false, qP:false, aimSeat:-1, myN:0, fog0:null, said:'', reload:0};
+const TBC = V(-72, 0, -40), TWR = V(-72, 0, -62), TBR = 1.75, TBL = {g:null, in:false, st:null, host:false, done:{}, lastEv:0, phKey:'', phAt:0, bots:[], corpses:{}, marks:[], trPrev:false, eP:false, qP:false, aimSeat:-1, myN:0, fog0:null, said:'', reload:0};
 /* the table changes with the players: small and round for a few, bigger, then a long oval for up to ten */
 const TBMAX = 10;
 function tbLay(n){ n = Math.max(2, Math.min(TBMAX, n || 4)); const ax = n <= 4 ? .8 + n*.06 : n <= 6 ? .95 + n*.06 : .8 + n*.13, az = n <= 6 ? ax : .95 + n*.03; return {n, ax, az, sx:ax + .55, sz:az + .55}; }
@@ -9120,8 +9120,8 @@ function tbBuild(){ if (TBL.g) return; const G = new THREE.Group(); scene.add(G)
   TBL.fill = new THREE.PointLight(0xff9a50, .35, 5, 2); TBL.fill.position.set(TBC.x, 1.2, TBC.z); G.add(TBL.fill);
   TBL.brass = brass;
   /* the way out: a door frame glowing faintly, 7 m behind the rail */
-  TBL.exit = V(TBC.x, 0, TBC.z - 7.5); const ex = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.2), new THREE.MeshBasicMaterial({color:0x1a0303})); ex.position.set(TBL.exit.x, 1.1, TBL.exit.z); G.add(ex); termAdd(G, TBC.x - 3, 1.5, TBC.z - 7.4, 0);
-  const es = new THREE.Mesh(new THREE.PlaneGeometry(1, .26), new THREE.MeshBasicMaterial({map:labelTex('EXIT', '#ff3020', 512, 128, 80), transparent:true, fog:false})); es.position.set(TBL.exit.x, 2.45, TBL.exit.z + .01); G.add(es);
+  TBL.exit = V(TBC.x, 0, TBC.z - 7.5); const ex = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.2), new THREE.MeshBasicMaterial({color:0x1a0303})); ex.position.set(TBL.exit.x, 1.1, TBL.exit.z); G.add(ex); tbWatchBuild(G);
+  const es = new THREE.Mesh(new THREE.PlaneGeometry(1, .26), new THREE.MeshBasicMaterial({map:labelTex('WAITING ROOM', '#ff3020', 768, 128, 70), transparent:true, fog:false})); es.position.set(TBL.exit.x, 2.45, TBL.exit.z + .01); es.scale.x = 1.5; G.add(es);
   /* the console by the rail: game mode and play */
   TBL.cons = new THREE.Group(); TBL.cons.position.set(TBC.x + 1.4, 0, TBC.z - 4.1); TBL.cons.rotation.y = Math.PI; G.add(TBL.cons); const ped = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.05, .4), dwood); ped.position.y = .52; TBL.cons.add(ped);
   TBL.btn = {}; [['mode', -.35], ['play', .35]].forEach(q => { const t = cv(256, 128), gx = t.getContext('2d'), tx = new THREE.CanvasTexture(t), b = new THREE.Mesh(new THREE.BoxGeometry(.6, .05, .3), new THREE.MeshBasicMaterial({map:tx, fog:false})); b.position.set(q[1], 1.07, 0); TBL.cons.add(b); TBL.btn[q[0]] = {m:b, g:gx, t:tx, k:''}; });
@@ -9187,8 +9187,41 @@ function tbGore(at, dir, seat, quiet){ if (!quiet) gunshot(at.x, at.y, at.z); pl
 function tbFx(dt){ TBL.marks.forEach(k => { k.t += dt; if (k.t < 8) k.m.scale.setScalar(.05 + Math.min(1, k.t/6)*k.grow); if (k.drip && k.t < 14 && goreOn() && Math.random() < dt*6) grDrop(k.drip.clone().add(V(0, -.05, 0)), V((Math.random() - .5)*.1, -.3, (Math.random() - .5)*.1), false); }); }
 function tbClearFx(){ TBL.marks.forEach(k => { TBL.g.remove(k.m); k.m.material.dispose(); }); TBL.marks.length = 0; TBL.bots.forEach(b => b && scene.remove(b.g)); TBL.bots = []; Object.values(TBL.corpses).forEach(c => scene.remove(c.g)); TBL.corpses = {}; avs.forEach(a => { if (a.tbHole){ a.tbHole.forEach(h => h.parent && h.parent.remove(h)); a.tbHole = null; } }); if (TBL.myHole){ TBL.myHole = null; } }
 /* in and out */
-function tbEnter(){ tbBuild(); if (modeRoom) leaveModeRoom(true); zone = 'TR'; TBL.in = true; TBL.g.visible = true; rig.position.set(TBC.x, 0, TBC.z - 6); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = Math.PI; camera.rotation.set(0, yaw, 0); } vel.set(0, 0, 0); hist.length = 0; TBL.myN = 0; TBL.done = {}; TBL.st = null; TBL.myTs = -1; TBL.myTa = null; TBL.lastEv = 0; TBL.hemiC = hemi.color.getHex(); TBL.hemiI = hemi.intensity;
-  if (TBL.fog0 == null) TBL.fog0 = {c:scene.fog.color.getHex(), d:scene.fog.density, bg:scene.background}; pub({z:zone, ts:-1, ta:null, tb:null, td:0}); playS('doorclose', {vol:1}); say('THE TABLE. Sit in a chair (E, click or trigger on it), then press PLAY on the console. Bots fill empty chairs.', 8); }
+/* the waiting room: everyone arrives here and watches the table live on a big screen; when a game ends, everyone in here
+   is moved to the table for the next one */
+function tbWatchBuild(G){ const C = TWR, W = 12, D = 10, H = 3.4, wm = new THREE.MeshStandardMaterial({color:0x2a2422, roughness:.85}), fm = new THREE.MeshStandardMaterial({map:TBL.mats.dwood.map, roughness:.8}), cm = new THREE.MeshStandardMaterial({color:0x151313, roughness:1});
+  const box = (m, x, y, z, w, h, d, col) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); G.add(o); if (col) lobbyBoxes.push({min:V(x - w/2, y - h/2, z - d/2), max:V(x + w/2, y + h/2, z + d/2)}); return o; };
+  box(fm, C.x, -.05, C.z, W, .1, D); box(cm, C.x, H + .05, C.z, W, .1, D);
+  box(wm, C.x, H/2, C.z - D/2, W, H, .2, true); box(wm, C.x + W/2, H/2, C.z, .2, H, D, true);
+  /* front wall with the door to the table; left wall with the way back to the lobby */
+  box(wm, C.x - 3.6, H/2, C.z + D/2, W/2 - 1.2 + 1.2, H, .2, true); box(wm, C.x + 3.6, H/2, C.z + D/2, W/2 - 1.2 + 1.2, H, .2, true); box(wm, C.x, (2.4 + H)/2, C.z + D/2, 1.2 + 1.2, H - 2.4, .2, true);
+  box(wm, C.x - W/2, H/2, C.z - 3, .2, H, 4, true); box(wm, C.x - W/2, H/2, C.z + 3, .2, H, 4, true); box(wm, C.x - W/2, (2.4 + H)/2, C.z, .2, H - 2.4, 2, true);
+  TBL.wDoor = V(C.x, 0, C.z + D/2); TBL.wOut = V(C.x - W/2, 0, C.z);
+  const dm = new THREE.MeshBasicMaterial({color:0x080404}); const d1 = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.4), dm); d1.position.set(C.x, 1.2, C.z + D/2 - .02); d1.rotation.y = Math.PI; G.add(d1);
+  const d2 = new THREE.Mesh(new THREE.PlaneGeometry(2, 2.4), dm); d2.position.set(C.x - W/2 + .02, 1.2, C.z); d2.rotation.y = Math.PI/2; G.add(d2);
+  const l1 = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .3), new THREE.MeshBasicMaterial({map:labelTex('TO THE TABLE', '#e8c070', 768, 128, 64), transparent:true})); l1.position.set(C.x, 2.65, C.z + D/2 - .12); l1.rotation.y = Math.PI; G.add(l1); TBL.wDoorSign = l1;
+  const l2 = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .3), new THREE.MeshBasicMaterial({map:labelTex('EXIT TO LOBBY', '#ff3020', 768, 128, 64), transparent:true})); l2.position.set(C.x - W/2 + .12, 2.65, C.z); l2.rotation.y = Math.PI/2; G.add(l2);
+  /* the screen: a live camera on the table */
+  TBL.rt = new THREE.WebGLRenderTarget(768, 432); TBL.cam = new THREE.PerspectiveCamera(46, 16/9, .1, 30);
+  const fr = box(new THREE.MeshStandardMaterial({color:0x0a0a0a, roughness:.4, metalness:.5}), C.x, 1.95, C.z - D/2 + .14, 5.1, 2.98, .08);
+  const sc = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 2.7), new THREE.MeshBasicMaterial({map:TBL.rt.texture, fog:false})); sc.position.set(C.x, 1.95, C.z - D/2 + .19); G.add(sc); TBL.screen = sc;
+  const cs = cv(1024, 96); TBL.capG = cs.getContext('2d'); TBL.capT = new THREE.CanvasTexture(cs); const cap = new THREE.Mesh(new THREE.PlaneGeometry(4.8, .45), new THREE.MeshBasicMaterial({map:TBL.capT, transparent:true, fog:false})); cap.position.set(C.x, .32, C.z - D/2 + .19); G.add(cap);
+  /* benches, a couple of dim lamps, the computer */
+  const bm = TBL.mats.dwood; [-2.2, .4].forEach(z => [-3, 0, 3].forEach(x => { box(bm, C.x + x, .45, C.z + z, 2.2, .08, .5); box(bm, C.x + x - .9, .22, C.z + z, .08, .44, .4); box(bm, C.x + x + .9, .22, C.z + z, .08, .44, .4); }));
+  [[-3.5, 1.5], [3.5, 1.5], [0, -1]].forEach(q => { const L = new THREE.PointLight(0xffb070, 1.8, 10, 1.6); L.position.set(C.x + q[0], H - .3, C.z + q[1]); G.add(L); const b = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshBasicMaterial({color:0xffd8a0})); b.position.copy(L.position); G.add(b); });
+  termAdd(G, C.x + W/2 - .12, 1.5, C.z + 1.5, -Math.PI/2); }
+const tbInWatch = hw => Math.abs(hw.x - TWR.x) < 6.2 && Math.abs(hw.z - TWR.z) < 5.2;
+function tbToWatch(){ rig.position.set(TWR.x + (Math.random() - .5)*3, 0, TWR.z + 2.6); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = 0; pitch = 0; camera.rotation.set(0, 0, 0); } vel.set(0, 0, 0); hist.length = 0; TBL.sat = 0; }
+function tbToTable(){ const a = Math.random()*Math.PI*.6 - Math.PI*.3, L = TBL.lay || tbLay(4); rig.position.set(TBC.x + Math.sin(a)*(L.sx + .9), 0, TBC.z - Math.cos(a)*(L.sz + .9)); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = Math.PI; pitch = 0; camera.rotation.set(0, yaw, 0); } vel.set(0, 0, 0); hist.length = 0; }
+/* the camera over the table, drawn into the screen a few times a second while someone is watching */
+function tbScreenTick(hw, S, dark){ if (!TBL.rt || !tbInWatch(hw)) return; TBL.scrF = (TBL.scrF || 0) + 1; if (TBL.scrF % 3) return;
+  const t = performance.now()/1000, a = Math.sin(t*.07)*.5; const L = TBL.lay || tbLay(4), R0 = Math.max(L.sx, L.sz) + 1.4; TBL.cam.position.set(TBC.x + Math.sin(a)*R0, 2.7, TBC.z - Math.cos(a)*R0); TBL.cam.lookAt(TBC.x, .7, TBC.z);
+  const hi = hemi.intensity, fd = scene.fog.density, xr = renderer.xr.enabled, prev = renderer.getRenderTarget(); hemi.intensity = dark ? 0 : .05; scene.fog.density = .07; TBL.screen.visible = false;
+  renderer.xr.enabled = false; renderer.setRenderTarget(TBL.rt); renderer.render(scene, TBL.cam); renderer.setRenderTarget(prev); renderer.xr.enabled = xr; TBL.screen.visible = true; hemi.intensity = hi; scene.fog.density = fd;
+  const ck = (S ? (S.m === 'rr' ? 'RUSSIAN ROULETTE' : 'IMPOSTER') + '   ' + (S.ph === 'wait' ? 'WAITING FOR PLAYERS. GO THROUGH THE DOOR TO SIT DOWN.' : S.ph === 'over' ? 'GAME OVER. ' + (S.msg || '') : (S.msg || '')) : '').toUpperCase().slice(0, 90);
+  if (ck !== TBL.capK){ TBL.capK = ck; const g = TBL.capG; g.clearRect(0, 0, 1024, 96); g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(0, 0, 1024, 96); g.fillStyle = '#ff3030'; g.beginPath(); g.arc(34, 48, 10, 0, 7); g.fill(); g.font = '600 26px ' + FM; g.fillStyle = '#e8e0d0'; g.textBaseline = 'middle'; g.fillText('LIVE   ' + ck, 56, 48); TBL.capT.needsUpdate = true; } }
+function tbEnter(){ tbBuild(); if (modeRoom) leaveModeRoom(true); zone = 'TR'; TBL.in = true; TBL.g.visible = true; tbToWatch(); TBL.myN = 0; TBL.done = {}; TBL.st = null; TBL.myTs = -1; TBL.myTa = null; TBL.lastEv = 0; TBL.hemiC = hemi.color.getHex(); TBL.hemiI = hemi.intensity;
+  if (TBL.fog0 == null) TBL.fog0 = {c:scene.fog.color.getHex(), d:scene.fog.density, bg:scene.background}; pub({z:zone, ts:-1, ta:null, tb:null, td:0}); playS('doorclose', {vol:1}); say('THE TABLE. You are in the waiting room. Watch the table on the screen, or go through the door to sit down. You need at least 2 players.', 8); }
 function tbLeave(quiet){ if (!TBL.in) return; TBL.in = false; TBL.g.visible = false; tbClearFx(); TBL.st = null; TBL.myTs = -1; if (TBL.hemiC != null){ hemi.color.setHex(TBL.hemiC); hemi.intensity = TBL.hemiI; } if (TBL.fog0){ scene.fog.color.setHex(TBL.fog0.c); scene.fog.density = TBL.fog0.d; scene.background = TBL.fog0.bg; } if (!quiet){ zone = 'L'; rig.position.set(0, 0, -11); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = Math.PI; camera.rotation.set(0, yaw, 0); } vel.set(0, 0, 0); } pub({z:zone, ts:null, ta:null, tb:null, td:0}); }
 function tbPlaying(id){ const S = TBL.st; if (!S || !S.seats || S.ph === 'wait' || S.ph === 'over') return false; const i = S.seats.findIndex(s => s && s.p === id); return i >= 0 && S.al[i] !== false; }
 const tbDeadMe = () => { const S = TBL.st; if (!S || !S.seats) return false; const i = S.seats.findIndex(s => s && s.p === myId()); return i >= 0 && S.al && S.al[i] === false; };
@@ -9234,8 +9267,9 @@ function tbTally(S){ const n = {}; Object.values(S.vt).forEach(t => { n[t] = (n[
 function tbHostAct(S, id, a){ const me = S.seats.findIndex(s => s && s.p === id), al = tbAlive(S);
   if (a.k === 'mode' && S.ph === 'wait'){ S.m = S.m === 'rr' ? 'imp' : 'rr'; TBL.dirty = true; return; }
   if (a.k === 'play' && S.ph === 'wait'){ const real = S.seats.filter(Boolean); if (!real.length) return;
-    if (real.length >= 2 && S.m === 'imp' && real.length < 3){ S.msg = 'Imposter needs at least 3 players.'; S.t0 = Date.now(); TBL.dirty = true; return; }
-    let list = real.slice(); const cols = COLORS.slice().sort(() => Math.random() - .5); if (real.length === 1){ const need = S.m === 'imp' ? 5 : 4; while (list.length < need) list.push({p:'bot:' + list.length, n:'Subject ' + (100 + Math.random()*899|0), c:cols[list.length]}); }
+    if (S.m === 'imp' && real.length < 3){ S.msg = 'Imposter needs at least 3 players.'; S.t0 = Date.now(); TBL.dirty = true; return; }
+    if (real.length < 2){ S.msg = 'You need at least 2 players to start.'; S.t0 = Date.now(); TBL.dirty = true; return; }
+    let list = real.slice();
     list = list.slice(0, TBMAX); S.n = Math.max(2, list.length); S.seats = new Array(TBMAX).fill(null); list.forEach((x, i) => { S.seats[i] = x; });
     S.al = S.seats.map(s => !!s); S.rnd++; TBL.dirty = true; if (S.m === 'rr'){ S.bu = Math.random()*6|0; S.ch = 0; tbSpin(S); } else { const al2 = tbAlive(S); S.imp = al2[Math.random()*al2.length|0]; tbPh(S, 'intro', 'One of you is the imposter. When the lights go out, it can see.'); } return; }
   if (me < 0 || !S.al[me]) return;
@@ -9246,10 +9280,11 @@ function tbHostAct(S, id, a){ const me = S.seats.findIndex(s => s && s.p === id)
 /* ---------- every player: show what the host says, and let you do your part ---------- */
 function tbTick(dt, t, hw){ if (!TBL.in) return; if (state !== 'lobby' || zone !== 'TR'){ tbLeave(true); return; }
   scene.background = new THREE.Color(0x000000); scene.fog.color.setHex(0x000000); scene.fog.density = .16; hemi.intensity = .02; lampOn = false;
+  if (tbInWatch(hw)){ scene.fog.density = .015; hemi.intensity = .45; }
   const ps = zonePeers(), ids = [myId()].concat(ps.map(p => p.peer)).sort(); TBL.host = ids[0] === myId();
   if (TBL.host) tbHostTick(); else { const hp = ps.find(p => p.peer === ids[0]); if (hp && hp.presence.tb) TBL.st = hp.presence.tb; }
   const S = TBL.st; if (!S) return; tbTable(S.n || 4); const me = S.seats.findIndex(s => s && s.p === myId()), meAlive = me >= 0 && S.al[me], inGame = S.ph !== 'wait' && S.ph !== 'over';
-  const key = S.id + ':' + S.ph + ':' + S.t0; if (key !== TBL.phKey){ TBL.phKey = key; TBL.phAt = performance.now(); if (S.msg) say(S.msg, 4); if (S.ph === 'intro' && me === S.imp) setTimeout(() => say('YOU ARE THE IMPOSTER. In the dark you can see. Point the gun at someone and pull the trigger, or press Q / B to let them live.', 7), 1200); if (S.ph === 'wait'){ tbClearFx(); } }
+  const key = S.id + ':' + S.ph + ':' + S.t0; if (key !== TBL.phKey){ TBL.phKey = key; TBL.phAt = performance.now(); if (S.msg) say(S.msg, 4); if (S.ph === 'intro' && me === S.imp) setTimeout(() => say('YOU ARE THE IMPOSTER. In the dark you can see. Point the gun at someone and pull the trigger, or press Q / B to let them live.', 7), 1200); if (S.ph === 'wait'){ tbClearFx(); if (TBL.prevPh === 'over' && tbInWatch(headW())){ tbToTable(); flash.material.color.setHex(0x000000); flash.material.opacity = 1; playS('doorclose', {vol:1}); say('The game is over. You were brought to the table. Sit down for the next one.', 5); } } TBL.prevPh = S.ph; }
   const pel = (performance.now() - TBL.phAt)/1000; if (me >= 0 && TBL.myTs !== me && S.ph !== 'wait') TBL.myTs = me;
   /* bots and the dead */
   S.seats.forEach((s, i) => { const isBot = s && s.p.indexOf('bot:') === 0; if (isBot && !TBL.bots[i]) TBL.bots[i] = tbBotMake(i, s.c || '#777777', s.n); if (!isBot && TBL.bots[i]){ scene.remove(TBL.bots[i].g); TBL.bots[i] = null; }
@@ -9269,8 +9304,8 @@ function tbTick(dt, t, hw){ if (!TBL.in) return; if (state !== 'lobby' || zone !
       if (k === 'play' && me < 0){ const free = [...Array(S.n || 4).keys()].find(i => !S.seats[i]); if (free != null){ TBL.myTs = free; pub({ts:free}); } setTimeout(() => tbAct('play'), 900); } else tbAct(k); } });
   /* where I am: in my chair, or watching from the dark if I died */
   const iDead = me >= 0 && !S.al[me] && (inGame || S.ph === 'over');
-  if (iDead !== !!TBL.wasDead){ TBL.wasDead = iDead; pub({td:iDead ? 1 : 0}); if (iDead){ flash.material.color.setHex(0x8a0000); flash.material.opacity = 1; setTimeout(() => say('You are dead. You are watching from the dark. The living cannot see or hear you.', 6), 900); } }
-  if (iDead){ const sp = TBL.spec; rig.position.set(sp.x, sp.y - 1.4, sp.z); vel.set(0, 0, 0); if (!TBL.specYaw){ TBL.specYaw = 1; if (!renderer.xr.isPresenting){ yaw = 0; pitch = -.45; camera.rotation.set(pitch, yaw, 0); } } }
+  if (iDead !== !!TBL.wasDead){ TBL.wasDead = iDead; pub({td:iDead ? 1 : 0}); if (iDead){ flash.material.color.setHex(0x8a0000); flash.material.opacity = 1; setTimeout(() => { tbToWatch(); say('You are dead. Watch the rest on the screen. The players cannot see or hear you.', 6); }, 1400); } }
+  if (iDead){ if (TBL.sat){ TBL.sat = 0; rig.position.y = 0; } }
   else if (me >= 0 && S.ph !== 'wait' || (S.ph === 'wait' && TBL.myTs >= 0 && me >= 0)){ const p = tbSeatPos(me), far = Math.hypot(p.x - hw.x, p.z - hw.z) > .6, k = far ? 1 : Math.min(1, dt*8); if (renderer.xr.isPresenting){ if (far){ rig.position.x += p.x - hw.x; rig.position.z += p.z - hw.z; } else if (Math.hypot(p.x - hw.x, p.z - hw.z) > .35){ rig.position.x += (p.x - hw.x)*Math.min(1, dt*4); rig.position.z += (p.z - hw.z)*Math.min(1, dt*4); } } else { rig.position.x += (p.x - hw.x)*k; rig.position.z += (p.z - hw.z)*k; } rig.position.y = 1.15 - camera.position.y*rig.scale.x; vel.set(0, 0, 0); TBL.sat = 1; if (!TBL.seatedAt || TBL.seatedAt !== S.id + ':' + me){ TBL.seatedAt = S.id + ':' + me; if (!renderer.xr.isPresenting){ yaw = tbSeatYaw(me); pitch = -.25; camera.rotation.set(pitch, yaw, 0); } } }
   else { TBL.seatedAt = ''; if (TBL.sat && !iDead){ TBL.sat = 0; rig.position.y = 0; } }
   if (iDead) TBL.myTs = -1; else TBL.specYaw = 0;
@@ -9298,9 +9333,9 @@ function tbTick(dt, t, hw){ if (!TBL.in) return; if (state !== 'lobby' || zone !
   /* imposter: the lights */
   const dark = S.m === 'imp' && S.ph === 'dark'; const nv = dark && me === S.imp && meAlive;
   TBL.light.intensity = dark ? (nv ? 0 : 0) : 3.2*(.94 + Math.sin(t*23)*.02 + (Math.random() < .01 ? -.6 : 0)); TBL.fill.intensity = dark ? 0 : .35; TBL.bulb.visible = !dark;
-  if (nv){ hemi.intensity = 1.4; hemi.color.setHex(0x40ff60); scene.fog.density = .05; flash.material.color.setHex(0x003a08); flash.material.opacity = .28; } else { hemi.color.setHex(0xffffff); if (dark && !iDead){ hemi.intensity = 0; } }
+  if (nv){ hemi.intensity = 1.4; hemi.color.setHex(0x40ff60); scene.fog.density = .05; flash.material.color.setHex(0x003a08); flash.material.opacity = .28; } else { hemi.color.setHex(0xffffff); if (dark && !iDead && !tbInWatch(hw)){ hemi.intensity = 0; } }
   if (iDead && dark){ hemi.intensity = .4; }
-  if (dark && !nv && !iDead){ flash.material.color.setHex(0x000000); flash.material.opacity = .985; } else if (TBL.wasDark && !nv){ flash.material.opacity = 0; flash.material.color.setHex(0xdadddf); } TBL.wasDark = dark;
+  if (dark && !nv && !iDead && !tbInWatch(hw)){ flash.material.color.setHex(0x000000); flash.material.opacity = .985; } else if (TBL.wasDark && !nv){ flash.material.opacity = 0; flash.material.color.setHex(0xdadddf); } TBL.wasDark = dark;
   TBL.lamp.rotation.z = Math.sin(t*.7)*.03; TBL.lamp.rotation.x = Math.sin(t*.53)*.025;
   /* the sign and the name plates */
   const sk = S.ph + ':' + (S.msg || '') + ':' + S.m; if (sk !== TBL.said){ TBL.said = sk; const g = TBL.signG; g.clearRect(0, 0, 1024, 192); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#e8d8b0'; g.font = '700 54px ' + FS; g.fillText(S.m === 'rr' ? 'RUSSIAN ROULETTE' : 'IMPOSTER', 512, 52); g.font = '400 34px ' + FS; g.fillStyle = '#b0a080'; g.fillText(S.ph === 'wait' ? 'Sit down, then press PLAY.' : String(S.msg || '').slice(0, 60), 512, 132); TBL.signT.needsUpdate = true; }
@@ -9309,7 +9344,10 @@ function tbTick(dt, t, hw){ if (!TBL.in) return; if (state !== 'lobby' || zone !
   for (let i = 0; i < TBMAX; i++) if (i >= (S.n || 4)) TBL.tags[i].s.visible = false;
   tbFx(dt);
   /* leaving */
-  if (!iDead && !(me >= 0 && inGame) && Math.hypot(hw.x - TBL.exit.x, hw.z - TBL.exit.z) < .9){ if (TBL.myTs >= 0){ TBL.myTs = -1; pub({ts:-1}); } tbLeave(); }
+  tbScreenTick(hw, S, dark);
+  if (!(me >= 0 && inGame && !iDead) && Math.hypot(hw.x - TBL.exit.x, hw.z - TBL.exit.z) < .9){ if (TBL.myTs >= 0){ TBL.myTs = -1; pub({ts:-1}); } tbToWatch(); }
+  if (tbInWatch(hw) && Math.hypot(hw.x - TBL.wDoor.x, hw.z - TBL.wDoor.z) < .9 && performance.now() > (TBL.doorLock || 0)){ TBL.doorLock = performance.now() + 1500; if (inGame){ deny('A game is on. Watch it on the screen; you go in when it ends.'); rig.position.z -= .8; } else { tbToTable(); playS('doorclose', {vol:1}); } }
+  if (tbInWatch(hw) && Math.hypot(hw.x - TBL.wOut.x, hw.z - TBL.wOut.z) < 1){ if (TBL.myTs >= 0){ TBL.myTs = -1; pub({ts:-1}); } tbLeave(); }
   if (iDead && keys.KeyX){ tbLeave(); } }
 function tbHeadPos(i, S){ const s = S && S.seats[i]; if (s && s.p.indexOf('bot:') !== 0){ if (s.p === myId()) return headW(); const pr = (zonePeers().find(p => p.peer === s.p) || {}).presence; if (pr && Array.isArray(pr.p)) return V(pr.p[0], pr.p[1], pr.p[2]); }
   const b = TBL.bots[i] || TBL.corpses[i]; if (b){ return b.head.getWorldPosition(V()); } return tbSeatPos(i).setY(1.2); }
