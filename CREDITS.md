@@ -1,5 +1,9 @@
 # Credits
 
+**Subject 09 is made by BADGORILLA, owner of Veltrix Studios**: creator, director and lead designer; game design, story and
+writing; every game mode; monsters, faces and jumpscares; maps and levels; art direction, sound direction and music;
+programming, multiplayer and VR; testing and community.
+
 ## Sound effects
 
 Most sound effects in `sfx/` come from **"Oculus Audio Pack 01"** by Oculus VR, LLC
@@ -14,6 +18,15 @@ Creature growls, roars, grunts and breaths (`growl*`, `roar*`, `grunt*`, `breath
 `bigroar.mp3` is a new mix made for this game: an Oculus Audio Pack giant scream layered with
 rubberduck roars and growls, pitched down, mixed together and faded out. `rumble1.mp3` is a cut of
 the Oculus Audio Pack subway sound.
+
+## Recorded sound effects (FilmCow)
+
+Gunshots, dry fire, revolver handling, knocks, glitches, key and button clicks, gore, stabs, heartbeats, thuds, static,
+hiss, the glass ding (also used for the music box), mouth sounds (muffled talking), the old phone ring and the ventilation
+hum (`gunshot*`, `dryfire*`, `gunmove*`, `knock*`, `glitch*`, `key*`, `gore*`, `stab*`, `heart1`, `thud*`, `static1`,
+`hiss1`, `ding1`, `mouth*`, `phonering1`, `vent1`) are recordings from the **FilmCow Royalty Free Sound Effects Library**
+(https://filmcow.itch.io/filmcow-sfx), cut, layered and converted to mono MP3 for this game. The gunshots are new mixes of
+FilmCow recordings (a pop and a heavy body fall, pitched down, with echo).
 
 ## Music
 

@@ -426,8 +426,10 @@ const SV = {m:.7, e:1, v:1}; try { Object.assign(SV, JSON.parse(localStorage.get
 function saveVol(){ try { localStorage.setItem('s09Vol', JSON.stringify(SV)); } catch(e){} if (sfxG) sfxG.gain.value = SV.e; }
 function sfxBus(){ if (!sfxG){ sfxG = ac.createGain(); sfxG.gain.value = SV.e; sfxG.connect(auMaster()); sfxG.connect(AU.rev); } return sfxG; }
 const MEDIA = new Set(); { const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function(){ MEDIA.add(this); return pl.apply(this, arguments); }; }
-function beep(f, d, type, v, delay){ if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + (delay||0); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v||.1, t); g.gain.exponentialRampToValueAtTime(.0001, t+d); o.connect(g); g.connect(sfxBus()); o.start(t); o.stop(t+d); }
-function initAudio(){ if (!ac){ ac = new (window.AudioContext || window.webkitAudioContext)(); [46, 69.5].forEach(f => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = .012; o.connect(g); g.connect(sfxBus()); o.start(); }); loadSfx(); } if (ac.state === 'suspended') ac.resume(); }
+/* every little sound is a real recording now: a pitched glass ding for tones, a pitched button click for buzzes */
+function sbPlay(X, g, t, vol, rate, dest, loop){ X = X || ac; if (!X || typeof SG === 'undefined') return null; const list = (SG[g] || []).filter(n => SB[n]); if (!list.length) return null; try { const s = X.createBufferSource(), gn = X.createGain(); s.buffer = SB[list[Math.random()*list.length|0]]; s.loop = !!loop; s.playbackRate.value = rate || 1; gn.gain.value = vol == null ? 1 : vol; s.connect(gn); gn.connect(dest || (X === ac ? sfxBus() : X.destination)); s.start(Math.max(X.currentTime, t == null ? X.currentTime : t)); return s; } catch(e){ return null; } }
+function beep(f, d, type, v, delay){ if (!ac) return; const sq = type === 'square' || type === 'sawtooth', r = Math.max(.25, Math.min(3, f/(sq ? 900 : 1400))); sbPlay(ac, sq ? 'key' : 'ding', ac.currentTime + (delay || 0), Math.min(1.4, (v || .1)*(sq ? 7 : 5)), r); }
+function initAudio(){ if (!ac){ ac = new (window.AudioContext || window.webkitAudioContext)(); loadSfx(); } if (ac.state === 'suspended') ac.resume(); }
 const gps = [], conn = [], hnd = [];
 /* which controller slot holds the left hand: the headset can swap slots after its system menu */
 const HL = () => hnd[1] === 'left' || hnd[0] === 'right' ? 1 : 0;
@@ -841,6 +843,12 @@ let myName = 'Subject ' + pad4(Math.random()*10000|0), myColor = COLORS[Math.ran
 try { const sn = localStorage.getItem('s09Name'); if (sn){ myName = sn; nameAuto = false; } const sc = localStorage.getItem('s09Color'); if (sc) myColor = sc; lastNameAt = +localStorage.getItem('s09NameAt') || 0; } catch(e){}
 const TW = 2.4, TH = 1.6, tcv = cv(768, 512), tg = tcv.getContext('2d'), tTex = new THREE.CanvasTexture(tcv);
 const term = new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshBasicMaterial({map:tTex, fog:false})); term.position.set(-11.78, 1.5, 2); term.rotation.y = Math.PI/2; lobbyG.add(term);
+/* copies of the lobby computer in every mode lobby; they all show the same screen */
+const TERMS = [term]; function termAdd(par, x, y, z, ry){ const t = new THREE.Mesh(term.geometry, term.material); t.position.set(x, y, z); t.rotation.y = ry || 0; par.add(t); TERMS.push(t);
+  const fr = new THREE.Mesh(new THREE.BoxGeometry(TW + .12, TH + .12, .06), new THREE.MeshStandardMaterial({color:0x1a1c1e, roughness:.6, metalness:.4})); fr.position.set(0, 0, -.04); t.add(fr); return t; }
+function wvis(o){ for (; o; o = o.parent) if (!o.visible) return false; return true; }
+const termsOn = () => TERMS.filter(wvis);
+const _ttp = new THREE.Vector3(); function termTouch(){ const tmp = _ttp; hands.forEach((h, hi) => { if (!h.has){ h.pr = false; return; } let any = false; termsOn().forEach(T => { tmp.copy(h.vis); T.worldToLocal(tmp); const inside = Math.abs(tmp.x) < TW/2 && Math.abs(tmp.y) < TH/2 && tmp.z < .09 && tmp.z > -.12; if (inside){ any = true; if (!h.pr){ termHit((tmp.x/TW + .5)*768, (.5 - tmp.y/TH)*512); pulse(hi, .35, 35); } } }); h.pr = any; }); }
 /* ---------- the update log on the lobby computer: every change since the first upload ---------- */
 const UPD = [
  ['UPDATE 19', 'DEC 9 2026', ['Something new walks the long dark hallways. If your lamp dies and you are told to turn around, do not stay where it can see you.', 'Dying to a normal monster no longer flashes the face of the tall one. Only the monsters that have that face show it.', 'There are rumours of something worse. Almost nobody has seen it.', 'A warnings and terms screen now shows before the game loads. Tick the box to stop it showing again.', 'Your lamp will not work while it is anywhere on your screen.', 'New sounds: a real air vent and breathing, a new scream for the rarest thing, and a shrieking scream when the hallway thing comes for you.', 'When the game breaks at the very end, the sound now skips and sticks like real lag.']],
@@ -943,10 +951,12 @@ function banNow(pid, ms, why){ const p = modPeers().find(q => q.presence && q.pr
 function rects(){
   if (banView()) return [];
   const r = [], B = (x, y, w, h, l, a, o) => r.push(Object.assign({x:x, y:y, w:w, h:h, l:l, a:a}, o || {}));
-  if (ui.s === 'home'){ const rows = [['STORY 1: INTAKE', 'story', storyProg() >= 1 ? 'DONE  ' + crGot().length + '/' + crAll() + ' CRANES' : storyCp() !== 'start' ? 'CONTINUE' : 'START HERE'], ['STORY 2: THE CHAIR', 'story2', storyProg() < 1 ? 'LOCKED' : storyProg() >= 2 ? 'DONE' : c2Cp() !== 'a0' ? 'CONTINUE' : 'NEW'], ['THE TABLE', 'table', 'ROULETTE / IMPOSTER'], ['CHANGE NAME', 'name', ''], ['COLOR', 'color', ''], ['PRIVATE CODE', 'code', ''], ['PUBLIC SERVER', 'pub', roomLabel === 'Public Server' ? 'CONNECTED' : ''], ['STICK MOVE', 'stk', stickMove ? 'ON' : 'OFF'], ['TURNING', 'trn', smoothTurn ? 'SMOOTH' : 'SNAP'], ['VOICE CHAT', 'mic', micLabel()], ...(BPEND.length ? [['FINISH BAN', 'pend', BPEND.length + ' PENDING']] : []), ['CAMERA', 'pcam', PCAM.on ? (PCAM.rec ? 'RECORDING' : 'ON') : 'OFF'], ['SOUND & GRAPHICS', 'snd', 'MUSIC ' + Math.round(SV.m*10) + '  FX ' + Math.round(SV.e*10) + '  VOICE ' + Math.round(SV.v*10)], ['FRIENDS', 'fr', (() => { const ids = new Set(modPeers().map(p => frOf(p.presence))), on = Object.keys(friends).filter(id => ids.has(id)).length, inc = modPeers().filter(p => frState(p.presence) === 'incoming').length; return Object.keys(friends).length + ' FRIENDS  ' + on + ' HERE' + (inc ? '  ' + inc + ' REQUEST' + (inc > 1 ? 'S' : '') : ''); })()], ['MONSTER MODE', 'bm', 'HEAD START ' + BMS.esc + 'S  GORE ' + (BMS.gore ? 'ON' : 'OFF')], ['UPDATE LOG', 'upd', 'LATEST ' + UPD[0][1]], ['REPORT A PLAYER', 'rep', ''], ['WEAPONS', 'wpn', (WPN.find(w => w.id === W8.eq) || {n:''}).n.split(' ')[0]], ['HEIGHT', 'hgt', 'X' + HCAL.toFixed(2)]]; if (isOwner) rows.push(['REPORTS', 'reps', REP.n ? REP.n + ' NEW' : '']); if (isOwner) rows.push(['ORDERS', 'ords', OWO.n ? OWO.n + ' NEW' : '']); if (isOwner) rows.push(['TEST BAN', 'tban', '']); if (isOwner) rows.push(['STAFF ROLES', 'roles', staffList().length + ' STAFF']); if (isOwner) rows.push(['UNBAN', 'unb', REP.bans && REP.bans.length ? REP.bans.length + ' BANNED' : '']); if (isOwner || amMod()) rows.push([isOwner ? 'OWNER CONTROLS' : 'MOD CONTROLS', 'mod', R ? (R.peers().length - 1) + ' PLAYERS' : 'OFFLINE']); const per = Math.ceil(rows.length/2), st = Math.floor(306/per), hh = st - 6; rows.forEach((q, i) => { const c = i >= per ? 1 : 0, v = String(q[2] || ''); B(36 + c*352, 196 + (i - c*per)*st, 344, hh, q[0], q[1], {n:String(i + 1).padStart(2, '0'), v:v.length <= 7 ? v : '', sw:q[1] === 'color', sm:1}); }); }
+  if (ui.s === 'home'){ const rows = [['STORY 1: INTAKE', 'story', storyProg() >= 1 ? 'DONE  ' + crGot().length + '/' + crAll() + ' CRANES' : storyCp() !== 'start' ? 'CONTINUE' : 'START HERE'], ['STORY 2: THE CHAIR', 'story2', storyProg() < 1 ? 'LOCKED' : storyProg() >= 2 ? 'DONE' : c2Cp() !== 'a0' ? 'CONTINUE' : 'NEW'], ['THE TABLE', 'table', 'ROULETTE / IMPOSTER'], ['CHANGE NAME', 'name', ''], ['COLOR', 'color', ''], ['PRIVATE CODE', 'code', ''], ['PUBLIC SERVER', 'pub', roomLabel === 'Public Server' ? 'CONNECTED' : ''], ['STICK MOVE', 'stk', stickMove ? 'ON' : 'OFF'], ['TURNING', 'trn', smoothTurn ? 'SMOOTH' : 'SNAP'], ['VOICE CHAT', 'mic', micLabel()], ...(BPEND.length ? [['FINISH BAN', 'pend', BPEND.length + ' PENDING']] : []), ['CAMERA', 'pcam', PCAM.on ? (PCAM.rec ? 'RECORDING' : 'ON') : 'OFF'], ['SOUND & GRAPHICS', 'snd', 'MUSIC ' + Math.round(SV.m*10) + '  FX ' + Math.round(SV.e*10) + '  VOICE ' + Math.round(SV.v*10)], ['FRIENDS', 'fr', (() => { const ids = new Set(modPeers().map(p => frOf(p.presence))), on = Object.keys(friends).filter(id => ids.has(id)).length, inc = modPeers().filter(p => frState(p.presence) === 'incoming').length; return Object.keys(friends).length + ' FRIENDS  ' + on + ' HERE' + (inc ? '  ' + inc + ' REQUEST' + (inc > 1 ? 'S' : '') : ''); })()], ['MONSTER MODE', 'bm', 'HEAD START ' + BMS.esc + 'S  GORE ' + (BMS.gore ? 'ON' : 'OFF')], ['UPDATE LOG', 'upd', 'LATEST ' + UPD[0][1]], ['CREDITS', 'cred', ''], ...(amRoomMaster() ? [['ROOM MASTER', 'rmst', 'KICK / BLOCK']] : []), ['REPORT A PLAYER', 'rep', ''], ['WEAPONS', 'wpn', (WPN.find(w => w.id === W8.eq) || {n:''}).n.split(' ')[0]], ['HEIGHT', 'hgt', 'X' + HCAL.toFixed(2)]]; if (isOwner) rows.push(['REPORTS', 'reps', REP.n ? REP.n + ' NEW' : '']); if (isOwner) rows.push(['ORDERS', 'ords', OWO.n ? OWO.n + ' NEW' : '']); if (isOwner) rows.push(['TEST BAN', 'tban', '']); if (isOwner) rows.push(['STAFF ROLES', 'roles', staffList().length + ' STAFF']); if (isOwner) rows.push(['UNBAN', 'unb', REP.bans && REP.bans.length ? REP.bans.length + ' BANNED' : '']); if (isOwner || amMod()) rows.push([isOwner ? 'OWNER CONTROLS' : 'MOD CONTROLS', 'mod', R ? (R.peers().length - 1) + ' PLAYERS' : 'OFFLINE']); const per = Math.ceil(rows.length/2), st = Math.floor(306/per), hh = st - 6; rows.forEach((q, i) => { const c = i >= per ? 1 : 0, v = String(q[2] || ''); B(36 + c*352, 196 + (i - c*per)*st, 344, hh, q[0], q[1], {n:String(i + 1).padStart(2, '0'), v:v.length <= 7 ? v : '', sw:q[1] === 'color', sm:1}); }); }
   else if (ui.s === 'fr') frRects(B);
   else if (ui.s === 'mod' && !isOwner){ modPeers().slice(0, 5).forEach((p, i) => { const y = 120 + i*58, id = p.peer, mu = muted.has(id); if (protectedPr(p.presence)) return; B(412, y, 92, 46, 'KICK', 'kick:' + id); B(512, y, 220, 46, mu ? 'UNMUTE' : 'SILENCE', 'mute:' + id, {pri:mu}); }); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'mod'){ modPeers().slice(0, 5).forEach((p, i) => { const y = 120 + i*58, id = p.peer, mu = muted.has(id); const md = isModPr(p.presence); B(300, y, 104, 46, md ? 'UNMOD' : 'MOD', 'mod:' + id, {pri:md}); B(412, y, 92, 46, 'KICK', 'kick:' + id); if (isOwner) B(512, y, 92, 46, 'BAN', 'ban:' + id); B(612, y, 120, 46, mu ? 'UNMUTE' : 'SILENCE', 'mute:' + id, {pri:mu}); }); B(36, 420, 130, 52, 'BACK', 'back', {n:'<'}); B(176, 420, 180, 52, 'PICK MONSTER', 'pick', {pri:true}); B(366, 420, 190, 52, 'MONSTER ACCESS', 'acc', {pri:true}); B(566, 420, 166, 52, 'HALL OF FAME', 'fame', {pri:true}); }
+  else if (ui.s === 'cred'){ B(36, 420, 200, 52, 'BACK', 'back', {n:'<'}); B(248, 420, 484, 52, (ui.cp || 0) ? 'PAGE 1: THE GAME' : 'PAGE 2: SOUNDS & TOOLS', 'credp', {pri:true}); }
+  else if (ui.s === 'rmst'){ (R ? R.peers().filter(p => !p.isMe && p.presence) : []).slice(0, 6).forEach((p, i) => { if (protectedPr(p.presence)) return; B(452, 104 + i*50, 132, 42, 'KICK', 'rmk:' + p.peer, {sm:1}); B(596, 104 + i*50, 136, 42, 'BLOCK', 'rmb:' + p.peer, {sm:1, pri:true}); }); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'acc'){ modPeers().slice(0, 6).forEach((p, i) => { const on = isTrustedPr(p.presence); B(500, 104 + i*50, 232, 42, on ? 'TAKE BACK' : 'GIVE ACCESS', 'ac:' + p.peer, {pri:!on}); }); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'pick'){ pickRows().slice(0, 6).forEach((r, i) => { const on = ownerPickId === r.id; B(520, 104 + i*50, 212, 42, on ? 'PICKED' : 'PICK', 'pk:' + r.id, {pri:on}); }); B(36, 420, 330, 52, 'BACK', 'back', {n:'<'}); B(378, 420, 354, 52, ownerPickId ? 'RANDOM INSTEAD' : 'RANDOM (NOW)', 'pk:', {pri:!ownerPickId}); }
   else if (ui.s === 'snd'){ [['m', 'MUSIC'], ['e', 'EFFECTS'], ['v', 'VOICE']].forEach((q, i) => { const y = 122 + i*92; B(372, y, 80, 64, '-', 'vol-' + q[0]); B(652, y, 80, 64, '+', 'vol+' + q[0]); }); B(36, 376, 340, 38, 'MIC', 'micdev', {n:'04', v:micName()}); B(388, 376, 344, 38, 'GRAPHICS', 'gfx', {n:'05', v:GLOW ? 'LOW' : GQ ? 'HIGH' : 'NORMAL'}); B(36, 422, 340, 50, 'BACK', 'back', {n:'<'}); B(388, 422, 344, 50, 'FLASHING', 'calm', {n:'06', v:CALM.on ? 'REDUCED' : 'ON'}); }
@@ -975,6 +985,12 @@ function rects(){
   }
   return r;
 }
+/* credits: who made what */
+const CRED = [
+  ['THE GAME', [['BADGORILLA', 'OWNER OF VELTRIX STUDIOS', 1], ['CREATOR, DIRECTOR AND LEAD DESIGNER', ''], ['GAME DESIGN, STORY AND WRITING', 'STORY 1: INTAKE, STORY 2: THE CHAIR'], ['EVERY GAME MODE', 'DEATH PENALTY, BE THE MONSTER, HIDE AND SEEK, THE TABLE, ENDLESS SHIFT'], ['MONSTERS, FACES AND JUMPSCARES', 'THE RARE ONE, THE CHAMBERS, THE LONG ONE'], ['MAPS AND LEVELS', 'THE LOBBY, THE BACKROOMS, THE ARENA, THE TABLE ROOM'], ['ART DIRECTION, SOUND DIRECTION AND MUSIC', ''], ['PROGRAMMING, MULTIPLAYER AND VR', ''], ['TESTING, COMMUNITY AND EVERYTHING ELSE', '']]],
+  ['SOUNDS AND TOOLS', [['SOUND DESIGN AND MIXING', 'BADGORILLA, OWNER OF VELTRIX STUDIOS', 1], ['RECORDED SOUND EFFECTS', 'FILMCOW ROYALTY FREE SFX LIBRARY'], ['OCULUS AUDIO PACK 01', 'OCULUS VR (CC BY 4.0)'], ['CREATURE SOUNDS', 'RUBBERDUCK (CC0)'], ['DRONES AND AMBIENCE', 'BEN BURNES (CC0)'], ['HEAD SCAN', 'LEE PERRY-SMITH, INFINITE-REALITIES (CC BY 3.0)'], ['3D ENGINE', 'THREE.JS (MIT)'], ['THANK YOU FOR PLAYING', 'MADE BY BADGORILLA, OWNER OF VELTRIX STUDIOS', 1]]]];
+function credDraw(g){ const P = CRED[ui.cp || 0]; g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'CREDITS  /  ' + P[0], 36, 80, 3); let y = 120;
+  P[1].forEach(q => { const big = q[2] === 1; g.font = (big ? '700 30px ' : '600 19px ') + FS; g.fillStyle = big ? '#f0c040' : '#e4e6e7'; spaced(g, q[0], 36, y, big ? 4 : 2); if (q[1]){ g.font = '400 13px ' + FM; g.fillStyle = big ? '#c9a640' : '#8b9093'; spaced(g, q[1], 36, y + (big ? 22 : 17), 1); } y += big ? 46 : (q[1] ? 38 : 28); }); }
 function drawTerm(){
   if (banView()){ banDraw(tg); tTex.needsUpdate = true; return; }
   const g = tg; g.fillStyle = '#0f1011'; g.fillRect(0, 0, 768, 512); for (let y=0;y<512;y+=3){ g.fillStyle = 'rgba(255,255,255,.016)'; g.fillRect(0, y, 768, 1); }
@@ -1017,6 +1033,8 @@ function drawTerm(){
   else if (ui.s === 'wpn'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, ui.msg ? 'STUN WEAPONS' : 'STUN WEAPONS  /  USE IN CLASSIC, MONSTER MODES, ENDLESS SHIFT', 36, 84, 1); WPN.forEach((w, i) => { const y = 128 + i*96; g.font = '600 24px ' + FS; g.fillStyle = W8.eq === w.id ? '#9ad8ff' : '#e4e6e7'; spaced(g, w.n, 36, y, 2); g.font = '400 15px ' + FS; g.fillStyle = '#8b9093'; g.fillText(w.d, 36, y + 26); g.font = '400 13px ' + FM; spaced(g, 'STUNS ' + (w.stun/1000) + 'S  /  RECHARGE ' + (w.cd/1000) + 'S  /  RANGE ' + w.range + 'M', 36, y + 48, 1); }); if (ui.msg){ g.font = '400 15px ' + FM; g.fillStyle = '#c4c7c9'; g.textAlign = 'right'; spaced(g, ui.msg.toUpperCase(), 732, 84, 1); g.textAlign = 'left'; } }
   else if (ui.s === 'rep' || ui.s === 'repr' || ui.s === 'repd' || ui.s === 'reps' || ui.s === 'repv' || ui.s === 'bans') repDraw(g);
   else if (ui.s === 'fame'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'HALL OF FAME  /  UP TO 8 NAMES, EVERYONE SEES CHANGES', 36, 80, 2); if (!fameList.length){ g.fillStyle = '#8b9093'; spaced(g, 'EMPTY', 36, 130, 2); } fameList.forEach((n, i) => { g.font = '500 24px ' + FS; g.fillStyle = '#f0c040'; spaced(g, n, 36, 116 + i*39, 2); }); }
+  else if (ui.s === 'cred') credDraw(g);
+  else if (ui.s === 'rmst'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'ROOM MASTER  /  YOU WERE HERE FIRST. BLOCKED PLAYERS STAY OUT UNTIL YOU LEAVE', 36, 80, 1); const ps = R ? R.peers().filter(p => !p.isMe && p.presence).slice(0, 6) : []; if (!ps.length){ g.fillStyle = '#8b9093'; spaced(g, 'NOBODY ELSE IS HERE RIGHT NOW', 36, 130, 2); } ps.forEach((p, i) => { g.font = '500 24px ' + FS; g.fillStyle = protectedPr(p.presence) ? '#f0c040' : '#e4e6e7'; spaced(g, String(p.presence.n || 'PLAYER').toUpperCase().slice(0, 16), 36, 125 + i*50, 2); if (protectedPr(p.presence)){ g.font = '400 13px ' + FM; g.fillStyle = '#8b9093'; spaced(g, 'STAFF', 452, 125 + i*50, 2); } }); }
   else if (ui.s === 'acc'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'WHO CAN USE YOUR MONSTER AND POWER MENU', 36, 80, 2); if (!modPeers().length){ g.fillStyle = '#8b9093'; spaced(g, 'NOBODY ELSE IS HERE RIGHT NOW', 36, 130, 2); } modPeers().slice(0, 6).forEach((p, i) => { const on = isTrustedPr(p.presence); g.font = '500 24px ' + FS; g.fillStyle = on ? '#ff6a4a' : '#e4e6e7'; spaced(g, String(p.presence.n || 'PLAYER').toUpperCase().slice(0, 16), 36, 120 + i*50, 2); g.font = '400 13px ' + FM; g.fillStyle = '#8b9093'; spaced(g, on ? 'HAS YOUR MONSTER' : '', 36, 140 + i*50, 1); }); if (trust.n.length){ g.font = '400 13px ' + FM; g.fillStyle = '#8b9093'; spaced(g, 'ALL WITH ACCESS: ' + trust.n.join(', ').toUpperCase().slice(0, 70), 36, 404, 1); } }
   else if (ui.s === 'pick'){ g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'PICK WHO IS THE MONSTER IN THE NEXT ROUND', 36, 80, 2); pickRows().slice(0, 6).forEach((r, i) => { g.font = '500 24px ' + FS; g.fillStyle = ownerPickId === r.id ? '#ff6a4a' : '#e4e6e7'; spaced(g, r.n.toUpperCase().slice(0, 22), 36, 126 + i*50, 2); }); }
   else if (ui.s === 'bm'){ g.font = '400 15px ' + FM; g.fillStyle = BMX.bind ? '#e4e6e7' : '#6c7174'; spaced(g, BMX.bind ? 'PRESS THE KEY YOU WANT ON YOUR KEYBOARD.  ESC TO CANCEL' : 'BE THE MONSTER  /  KEYS LEFT, ROUND SETTINGS RIGHT', 36, 78, 2); }
@@ -1333,6 +1351,11 @@ function press(r){
   else if (r.a === 'trn'){ smoothTurn = !smoothTurn; try { localStorage.setItem('s09Turn', smoothTurn ? 'smooth' : 'snap'); } catch(e){} }
   else if (r.a === 'snd') ui.s = 'snd';
   else if (r.a === 'upd'){ ui.s = 'upd'; ui.up = 0; }
+  else if (r.a === 'cred'){ ui.s = 'cred'; ui.cp = 0; }
+  else if (r.a === 'credp'){ ui.cp = (ui.cp || 0) ? 0 : 1; }
+  else if (r.a === 'rmst'){ if (amRoomMaster()) ui.s = 'rmst'; }
+  else if (r.a.indexOf('rmk:') === 0) rmDo(r.a.slice(4), 'k');
+  else if (r.a.indexOf('rmb:') === 0) rmDo(r.a.slice(4), 'b');
   else if (repPress(r.a)){ }
   else if (r.a === 'wpn') ui.s = 'wpn';
   else if (r.a === 'hgt') ui.s = 'hgt';
@@ -2389,19 +2412,14 @@ const dcv = cv(1024, 512), dg = dcv.getContext('2d'), dtex = new THREE.CanvasTex
 dg.textAlign = 'center'; dg.textBaseline = 'middle'; dg.font = '800 300px ' + FS; dg.shadowColor = 'rgba(255,0,0,.85)'; dg.shadowBlur = 40; dg.fillStyle = '#ff1d1d'; dg.fillText('DEAD', 512, 270); dg.shadowBlur = 0; dg.fillStyle = '#ff3b3b'; dg.fillText('DEAD', 512, 270);
 const dText = new THREE.Mesh(new THREE.PlaneGeometry(.36, .18), new THREE.MeshBasicMaterial({map:dtex, transparent:true, depthTest:false, depthWrite:false, fog:false, opacity:0})); dText.position.z = -.29; dText.renderOrder = 1001; deathG.add(dText);
 let deathT0 = -1; const SLAMS = [.12, .5, .86];
-function noiseBurst(dur, vol, f){ if (!ac) return; const n = Math.floor(ac.sampleRate*dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let k=0;k<n;k++) d[k] = Math.random()*2 - 1; const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = f || 2400; bp.Q.value = .6; g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + dur*.7); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(bp); bp.connect(g); g.connect(sfxBus()); s.start(t); }
-function thud(v){ if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(38, t + .3); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .45); o.connect(g); g.connect(sfxBus()); o.start(t); o.stop(t + .5); noiseBurst(.08, v*.6, 900); }
+function noiseBurst(dur, vol, f){ if (!ac) return; const x = sbPlay(ac, 'hiss', ac.currentTime, Math.min(1.6, vol*1.4), Math.max(.4, Math.min(2.2, (f || 2400)/2400))); if (x) try { x.stop(ac.currentTime + dur + .05); } catch(e){} }
+function thud(v){ if (!ac) return; sbPlay(ac, 'thud', ac.currentTime, Math.min(2, v*2.2), .8); }
 function drawDead(sub){ dg.clearRect(0, 0, 1024, 512); dg.textAlign = 'center'; dg.textBaseline = 'middle'; dg.font = '800 300px ' + FS; dg.shadowColor = 'rgba(255,0,0,.85)'; dg.shadowBlur = 40; dg.fillStyle = '#ff1d1d'; dg.fillText('DEAD', 512, sub ? 230 : 270); dg.shadowBlur = 0; dg.fillStyle = '#ff3b3b'; dg.fillText('DEAD', 512, sub ? 230 : 270); if (sub){ dg.font = '600 44px ' + FM; dg.fillStyle = '#ffb3b3'; dg.fillText(sub, 512, 430); } dtex.needsUpdate = true; }
 /* dying: its face slams into yours, then you are straight in the TV room. no static, no caption */
 let DJ = null;
 /* ---------- the jumpscare: a split second of dead silence and black, then the face lunges at you ----------
    what makes people jump hardest: silence right before, a sudden huge sound with a deep hit, something filling the view, and a face that is wrong (twitching, flickering, splitting) */
-function scareBoom(X, dest, t, v){ if (!X || !dest) return; v = v || 1; try {
-  const ws = X.createWaveShaper(), cu = new Float32Array(512); for (let i = 0; i < 512; i++){ const x = i/256 - 1; cu[i] = Math.tanh(x*5); } ws.curve = cu;
-  const o = X.createOscillator(), g = X.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(82, t); o.frequency.exponentialRampToValueAtTime(26, t + .55);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1.2*v, t + .008); g.gain.exponentialRampToValueAtTime(.001, t + 1.4); o.connect(ws); ws.connect(g); g.connect(dest); o.start(t); o.stop(t + 1.5);
-  const n = X.sampleRate*.35|0, b = X.createBuffer(1, n, X.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random()*2 - 1)*Math.pow(1 - k/n, 3);
-  const s = X.createBufferSource(), sg = X.createGain(), lp = X.createBiquadFilter(); s.buffer = b; lp.type = 'lowpass'; lp.frequency.value = 2400; sg.gain.value = .9*v; s.connect(lp); lp.connect(sg); sg.connect(dest); s.start(t); } catch(e){} }
+function scareBoom(X, dest, t, v){ sbPlay(X, 'thud', t, 1.6*(v || 1), .55, dest); sbPlay(X, 'thud', t + .02, 1.1*(v || 1), .8, dest); }
 function scareMake(tex, w, h, o){ o = o || {}; const g = new THREE.Group(), z = o.z || -.3, mk = (col, add, ro) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({map:tex, color:col, transparent:true, depthTest:false, depthWrite:false, fog:false, blending:add ? THREE.AdditiveBlending : THREE.NormalBlending})); m.renderOrder = ro; m.position.z = z; g.add(m); return m; };
   let bg = null; if (o.bg !== false){ bg = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({color:0x000000, depthTest:false, depthWrite:false, fog:false})); bg.position.z = z - .02; bg.renderOrder = 997; g.add(bg); }
   const f = mk(new THREE.Color(2.8, 2.8, 2.8), false, 999), r = mk(new THREE.Color(1.6, 0, 0), true, 1000), c = mk(new THREE.Color(0, 1.1, 1.3), true, 1000); g.renderOrder = 998; camera.add(g);
@@ -2423,23 +2441,13 @@ function scareMake(tex, w, h, o){ o = o || {}; const g = new THREE.Group(), z = 
    then, sometimes: it lets go, everything goes black and silent, and it hits you again, closer. and sometimes the game seems to freeze mid-scream */
 const SCV = {last:-1, n:0};
 function hapt(p){ try { if (navigator.vibrate) navigator.vibrate(p); } catch(e){} }
-function scareHeart(X, t, n, gap, v){ if (!X) return; for (let i = 0; i < n; i++){ const tt = t + i*gap; [0, .17].forEach((d, k) => { const o = X.createOscillator(), g = X.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(58, tt + d); o.frequency.exponentialRampToValueAtTime(34, tt + d + .14); g.gain.setValueAtTime(0, tt + d); g.gain.linearRampToValueAtTime((k ? .55 : .8)*v*(.6 + i/n*.6), tt + d + .012); g.gain.exponentialRampToValueAtTime(.001, tt + d + .22); o.connect(g); g.connect(X.destination); o.start(tt + d); o.stop(tt + d + .25); }); } }
-function scareBreath(X, t, dur, v){ if (!X) return; try { const n = X.sampleRate*dur|0, b = X.createBuffer(2, n, X.sampleRate); for (let c = 0; c < 2; c++){ const d = b.getChannelData(c); for (let k = 0; k < n; k++){ const ph = (k/X.sampleRate) % 1.7, env = ph < .9 ? Math.sin(ph/.9*Math.PI)*.8 : Math.sin((ph - .9)/.8*Math.PI)*.55; d[k] = (Math.random()*2 - 1)*env*(c ? .9 : 1); } }
-  const s = X.createBufferSource(), bp = X.createBiquadFilter(), g = X.createGain(); s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = .7; g.gain.value = .5*v; s.connect(bp); bp.connect(g); g.connect(X.destination); s.start(t); } catch(e){} }
-function scareHiss(X, t, dur, v){ if (!X) return; try { const n = X.sampleRate*dur|0, b = X.createBuffer(1, n, X.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random()*2 - 1)*(Math.random() < .002 ? 3 : 1);
-  const s = X.createBufferSource(), hp = X.createBiquadFilter(), g = X.createGain(); s.buffer = b; hp.type = 'highpass'; hp.frequency.value = 1800; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22*v, t + .05); g.gain.setValueAtTime(.22*v, t + dur - .02); g.gain.linearRampToValueAtTime(0, t + dur); s.connect(hp); hp.connect(g); g.connect(X.destination); s.start(t); } catch(e){} }
+function scareHeart(X, t, n, gap, v){ for (let i = 0; i < n; i++){ const tt = t + i*gap, k = (v || 1)*(.6 + i/Math.max(1, n)*.6); sbPlay(X, 'heart', tt, 1.6*k, .55); sbPlay(X, 'heart', tt + .17, 1.1*k, .6); } }
+function scareBreath(X, t, dur, v){ const s = sbPlay(X, 'breath', t, 1.4*(v || 1), .9); if (s && dur) try { s.stop(t + dur); } catch(e){} }
+function scareHiss(X, t, dur, v){ const s = sbPlay(X, 'static', t, 1.3*(v || 1), 1, null, true); if (s) try { s.stop(t + dur); } catch(e){} }
 /* the hit itself: a sub drop you feel, a detuned brass cluster through distortion, a shrieking formant sweep, and bones cracking */
-function scareHit(X, dest, t, v, pre){ if (!X || !dest) return; v = v || 1; try {
-  if (pre){ const n = X.sampleRate*pre|0, b = X.createBuffer(1, n, X.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random()*2 - 1)*Math.pow(k/n, 3); const s = X.createBufferSource(), hp = X.createBiquadFilter(), g = X.createGain(); s.buffer = b; hp.type = 'highpass'; hp.frequency.setValueAtTime(300, t - pre); hp.frequency.exponentialRampToValueAtTime(5000, t); g.gain.value = .5*v; s.connect(hp); hp.connect(g); g.connect(X.destination); s.start(t - pre); }
-  const sub = X.createOscillator(), sg = X.createGain(); sub.type = 'sine'; sub.frequency.setValueAtTime(64, t); sub.frequency.exponentialRampToValueAtTime(24, t + 1.6); sg.gain.setValueAtTime(0, t); sg.gain.linearRampToValueAtTime(1.1*v, t + .01); sg.gain.exponentialRampToValueAtTime(.001, t + 2); sub.connect(sg); sg.connect(dest); sub.start(t); sub.stop(t + 2.1);
-  const ws = X.createWaveShaper(), cu = new Float32Array(1024); for (let k = 0; k < 1024; k++){ const x = k/512 - 1; cu[k] = Math.tanh(x*8); } ws.curve = cu; const lp = X.createBiquadFilter(), cg = X.createGain(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(600, t); lp.frequency.exponentialRampToValueAtTime(5200, t + .06); lp.frequency.exponentialRampToValueAtTime(900, t + 1.4);
-  cg.gain.setValueAtTime(0, t); cg.gain.linearRampToValueAtTime(.45*v, t + .01); cg.gain.setValueAtTime(.45*v, t + .6); cg.gain.exponentialRampToValueAtTime(.001, t + 1.7); ws.connect(lp); lp.connect(cg); cg.connect(dest);
-  [98, 103.8, 138.6, 146.8, 207.7, 220].forEach(f => { const o = X.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f*1.06, t); o.frequency.exponentialRampToValueAtTime(f*.94, t + 1.6); o.connect(ws); o.start(t); o.stop(t + 1.75); });
-  const n = X.sampleRate*1.3|0, b = X.createBuffer(1, n, X.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random()*2 - 1)*Math.min(1, k/200)*Math.pow(1 - k/n, 1.5);
-  [[2800, 900, 9], [1100, 2600, 7]].forEach(q => { const s = X.createBufferSource(), bp = X.createBiquadFilter(), g = X.createGain(); s.buffer = b; bp.type = 'bandpass'; bp.Q.value = q[2]; bp.frequency.setValueAtTime(q[0], t); bp.frequency.exponentialRampToValueAtTime(q[1], t + .5); bp.frequency.exponentialRampToValueAtTime(q[0]*.7, t + 1.2); g.gain.value = 2.2*v; s.connect(bp); bp.connect(g); g.connect(dest); s.start(t); });
-  for (let k = 0; k < 5; k++){ const tt = t + .03 + k*(.05 + Math.random()*.09), m = X.sampleRate*.03|0, cb = X.createBuffer(1, m, X.sampleRate), cd = cb.getChannelData(0); for (let q = 0; q < m; q++) cd[q] = (Math.random()*2 - 1)*Math.pow(1 - q/m, 6); const s = X.createBufferSource(), bp = X.createBiquadFilter(), g = X.createGain(); s.buffer = cb; bp.type = 'bandpass'; bp.frequency.value = 1400 + Math.random()*1800; bp.Q.value = 2; g.gain.value = 1.4*v; s.connect(bp); bp.connect(g); g.connect(dest); s.start(tt); }
-  } catch(e){} }
-function scareCrack(X, t, v){ if (!X) return; try { for (let k = 0; k < 3; k++){ const tt = t + k*.035, m = X.sampleRate*.025|0, cb = X.createBuffer(1, m, X.sampleRate), cd = cb.getChannelData(0); for (let q = 0; q < m; q++) cd[q] = (Math.random()*2 - 1)*Math.pow(1 - q/m, 8); const s = X.createBufferSource(), bp = X.createBiquadFilter(), g = X.createGain(); s.buffer = cb; bp.type = 'bandpass'; bp.frequency.value = 2200 + k*500; bp.Q.value = 3; g.gain.value = 1.6*(v || 1); s.connect(bp); bp.connect(g); g.connect(X.destination); s.start(tt); } } catch(e){} }
+/* the hit: real recordings layered: a heavy body drop pitched down, wet tearing, and bones */
+function scareHit(X, dest, t, v, pre){ v = v || 1; if (pre) sbPlay(X, 'hiss', t - pre, .8*v, .6, dest); sbPlay(X, 'thud', t, 1.8*v, .5, dest); sbPlay(X, 'gore', t + .01, 1.4*v, .8, dest); sbPlay(X, 'bones', t + .03, 1.3*v, .9, dest); sbPlay(X, 'stab', t + .06, 1.1*v, .7, dest); }
+function scareCrack(X, t, v){ sbPlay(X, 'bones', t, 1.6*(v || 1), 1.1); sbPlay(X, 'crack', t + .02, 1.2*(v || 1), 1.2); }
 /* the picture jumpscare, directed. u = seconds from the hit; below 0 is the build-up.
    what works on people who are hard to scare: they can't learn the rhythm (the wait is never the same), the face sometimes sits there silently
    long enough for the brain to understand what it is looking at before the sound hits, a harmless bang first so they relax, and a second hit after they think it is over */
@@ -2539,17 +2547,44 @@ function pub(extra){
 let unsub = null;
 const S09BC = (() => { try { return new BroadcastChannel('s09-one-game'); } catch(e){ return null; } })(), S09TAB = Math.random().toString(36).slice(2);
 if (S09BC) S09BC.onmessage = ev => { const d = ev.data || {}; if (d.t === 'joined' && d.tab !== S09TAB && R){ removeSelf('You opened Subject 09 somewhere else on this device, so this one left the server.'); } };
-async function joinRoom(name, label){
-  if (!roomCap){ roomLabel = 'Offline'; return; }
+async function joinRoom(name, label, sub){
+  if (!roomCap){ roomLabel = 'Offline'; return; } if (!sub){ NET.base = name; NET.label = label; }
   if (banned && !banPend){ roomLabel = 'Banned'; ui.msg = 'You are banned from online play' + (() => { try { const w = localStorage.getItem('s09BanWhy'); return w ? ': ' + w + '.' : '.'; } catch(e){ return '.'; } })(); drawTerm(); return; }
   if (Date.now() < kickedUntil){ ui.msg = 'Kicked. Try again in ' + Math.ceil((kickedUntil - Date.now())/1000) + 's.'; drawTerm(); return; }
   try { if (unsub){ unsub(); unsub = null; } voices.forEach((v, k) => dropVoice(k)); if (R){ if (LIVE.on) liveStop(true); await R.leave(); R = null; } R = await roomCap.join(name); } catch(e){ R = null; if (banned){ roomLabel = 'Banned'; drawTerm(); return; }
+    if (sub){ NET.fail = Date.now(); return joinRoom(NET.base, NET.label); }
     /* a full or broken public server never leaves you stuck: try the next one */
     const pn = /^pub-(\d+)$/.exec(name); if (pn && +pn[1] < 6){ ui.msg = 'Server busy, trying another...'; drawTerm(); return joinRoom('pub-' + (+pn[1] + 1), 'Public Server'); }
     roomLabel = 'Offline'; ui.msg = 'Could not join.'; drawTerm(); return; }
   if (typeof CYC !== 'undefined'){ CYC.map = {}; lvPre = -1; }
-  roomLabel = label; try { if (S09BC) S09BC.postMessage({t:'joined', tab:S09TAB}); } catch(e){} unsub = R.onPeers(onPeers); if (R.live) R.live.on(liveSig); if (R.voice){ R.voice.onStream(addVoice); R.voice.onGone(dropVoice); if (mic) R.voice.send(mic); } pub(); ui.msg = 'Joined ' + label + '.'; drawTerm();
+  NET.cur = name; NET.jt = Date.now(); const fam = netFam(name); roomLabel = fam ? label + ' / ' + SUBN[fam] : label; try { if (S09BC) S09BC.postMessage({t:'joined', tab:S09TAB}); } catch(e){} unsub = R.onPeers(onPeers); if (R.live) R.live.on(liveSig); if (R.voice){ R.voice.onStream(addVoice); R.voice.onGone(dropVoice); if (mic) R.voice.send(mic); } pub({jt:NET.jt, rk:null}); ui.msg = 'Joined ' + roomLabel + '.'; drawTerm();
 }
+/* every game mode has its own server: walking into Hide and Seek, Be the Monster, Death Penalty or The Table moves you to that
+   mode's lobby (inside the same public server or private code), and walking out brings you back */
+const NET = {base:'pub-1', label:'Public Server', cur:'', jt:0, busy:false, fail:0};
+const SUBN = {tr:'The Table', dp:'Death Penalty', hns:'Hide and Seek', btm:'Be the Monster'}, SUBCAP = {tr:20, dp:30, hns:40, btm:40};
+function netFam(name){ const m = /~(tr|dp|hns|btm)\d*$/.exec(name || ''); return m ? m[1] : ''; }
+function netWant(){ if (typeof TBL !== 'undefined' && TBL.in) return 'tr'; if (state === 'arena') return 'dp'; const m = modeRoom || (state === 'level' && round && round.m); return m === 'h' ? 'hns' : m === 'b' ? 'btm' : ''; }
+function netGo(n){ NET.busy = true; joinRoom(n, NET.label, true).catch(() => {}).finally(() => { NET.busy = false; }); }
+function netLeave(msg){ NET.base = 'pub-1'; NET.label = 'Public Server'; say(msg, 6); NET.busy = true; joinRoom('pub-1', 'Public Server').catch(() => {}).finally(() => { NET.busy = false; }); }
+setInterval(() => { try { if (!roomCap || NET.busy || !R || banned || banPend) return; const w = netWant(), f = netFam(NET.cur);
+  if (w !== f){ if (Date.now() - NET.fail < 20000 && w) return; netGo(w ? NET.base + '~' + w : NET.base); return; }
+  /* a full mode lobby: the newest arrival moves on to the next one (The Table: 20 per lobby) */
+  if (w && Date.now() - NET.jt > 2500){ const ps = R.peers(); if (ps.length > SUBCAP[w] && ps.every(p => p.isMe || !p.presence || !(p.presence.jt > NET.jt))){ const k = (+(/(\d*)$/.exec(NET.cur)[1]) || 1) + 1; if (k <= 9){ netGo(NET.base + '~' + w + k); return; } } }
+  rmTick(); } catch(e){} }, 1000);
+/* private codes: whoever has been in the room longest is the room master and can kick or block players.
+   A blocked player can't come back while that room master is still there. */
+const rmRoom = () => /^p-/.test(NET.cur || '');
+function rmMaster(){ if (!R || !rmRoom()) return null; let best = null; R.peers().forEach(p => { const jt = p.isMe ? NET.jt : p.presence && p.presence.jt; if (!(jt > 0)) return; if (!best || jt < best.jt || (jt === best.jt && String(p.peer) < String(best.p.peer))) best = {p:p, jt:jt}; }); return best ? best.p : null; }
+const amRoomMaster = () => { const m = rmMaster(); return !!m && m.isMe; };
+let rmAct = [];
+function rmDo(peer, k){ const p = R && R.peers().find(q => q.peer === peer); if (!p || !amRoomMaster() || protectedPr(p.presence)) return; rmAct.push([peer, k, Date.now()]); while (rmAct.length > 12) rmAct.shift(); pub({rk:rmAct.slice()}); ui.msg = (k === 'b' ? 'Blocked ' : 'Kicked ') + String(p.presence.n || 'player') + '.'; drawTerm(); }
+function rmTick(){ if (!R) return; let blk = null; try { blk = JSON.parse(localStorage.getItem('s09Blk') || 'null'); } catch(e){}
+  if (blk && blk.room === NET.base.split('~')[0]){ const there = R.peers().some(p => !p.isMe && p.presence && p.presence.id === blk.m); if (there && !isOwner) return netLeave('The room master blocked you from this code.'); if (!there && Date.now() - NET.jt > 6000) try { localStorage.removeItem('s09Blk'); } catch(e){} }
+  if (!rmRoom() || isOwner || (typeof amMod === 'function' && amMod())) return; const m = rmMaster(); if (!m || m.isMe || !m.presence) return; const me = myId();
+  const e = (m.presence.rk || []).find(q => Array.isArray(q) && q[0] === me && q[2] > NET.jt - 5000); if (!e) return;
+  if (e[1] === 'b') try { localStorage.setItem('s09Blk', JSON.stringify({room:NET.base, m:m.presence.id})); } catch(x){}
+  netLeave(e[1] === 'b' ? 'The room master blocked you. You can come back when they leave.' : 'The room master kicked you from this code.'); }
 window.S09_PID = () => myPid;
 window.S09OnBanned = d => { banned = true; const until = +d.until; try { localStorage.setItem('s09BanR', d.why || 'banned by the owner'); if (until === -1) localStorage.setItem('s09Ban', '1'); else localStorage.setItem('s09BanUntil', String(until)); localStorage.setItem('s09BanWhy', (d.why ? d.why + ', ' : '') + (until === -1 ? 'forever' : 'until ' + new Date(until).toLocaleString())); } catch(e){} roomLabel = 'Banned'; ui.msg = 'You are banned from online play: ' + (d.why ? d.why + ', ' : '') + (until === -1 ? 'forever.' : 'until ' + new Date(until).toLocaleString() + '.'); drawTerm(); };
 async function initNet(){
@@ -2806,11 +2841,11 @@ function headFix(dt){
 }
 const prc = new THREE.Raycaster(), pn = new THREE.Vector2();
 function useAt(e){
-  if (state === 'arena'){ pn.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); prc.setFromCamera(pn, camera); const hit = prc.intersectObjects(ibtns.map(b => b.m))[0]; if (hit && hit.distance < 6){ const b = ibtns.find(q => q.m === hit.object); if (b) dpPress(b.id); } if (cut.on && performance.now() - cut.t0 > 2500) endCut(); return; }
+  if (state === 'arena'){ pn.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); prc.setFromCamera(pn, camera); { const th = prc.intersectObjects(termsOn())[0]; if (th && th.distance < 6){ termHit(th.uv.x*768, (1 - th.uv.y)*512); return; } } const hit = prc.intersectObjects(ibtns.map(b => b.m))[0]; if (hit && hit.distance < 6){ const b = ibtns.find(q => q.m === hit.object); if (b) dpPress(b.id); } if (cut.on && performance.now() - cut.t0 > 2500) endCut(); return; }
   if (dead){ pn.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); prc.setFromCamera(pn, camera); if (prc.intersectObjects([retBtn, retSign, retRing]).length) leaveSpectate(); return; }
   if (state === 'level'){ pn.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); prc.setFromCamera(pn, camera); epClick(prc); return; }
   if (state !== 'lobby') return; pn.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); prc.setFromCamera(pn, camera); lastTapAt = performance.now(); if (cosClick()) return;
-  const h = prc.intersectObject(term)[0]; if (h) termHit(h.uv.x*768, (1-h.uv.y)*512);
+  const h = prc.intersectObjects(termsOn())[0]; if (h) termHit(h.uv.x*768, (1-h.uv.y)*512);
   const bh = voteWall.visible ? prc.intersectObjects(boards.map(b => b.m))[0] : null; if (bh){ const i = boards.findIndex(b => b.m === bh.object); if (cyVote() && i !== cyMap(cyNow() - 1)){ myVote = i; beep(600, .1, 'sine', .1); pub({cv:[cyNow(), i]}); } else deny('You played that map last. Pick another.'); }
   if (modeRoom){ const Q = MR[modeRoom], th = prc.intersectObjects(Q.tiles.map(b => b.m))[0]; if (th){ myRVote = Q.tiles.findIndex(b => b.m === th.object); pub({rv:[Q.z, myRVote]}); beep(600, .1, 'sine', .1); } const rh = prc.intersectObjects(Q.rows.map(b => b.m))[0]; if (rh) mrCycle(modeRoom, mrRows(modeRoom)[Q.rows.findIndex(b => b.m === rh.object)][0]); }
 }
@@ -3283,6 +3318,7 @@ let wrStart = null;
     box(K.metal, TVR.x, 2.2, TVR.z + 6.85, 2.6, 4.4, .2); } });
   /* the face on the waiting-room wall, plus the counter screens */
   const fs = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.5), new THREE.MeshBasicMaterial({map:faceTex, fog:false})); fs.position.set(WR.x, 3.3, WR.z - 7.72); arenaG.add(fs);
+  termAdd(arenaG, WR.x + 4.6, 1.5, WR.z + 7.7, Math.PI);
   const ex1 = wsprite('EXIT TO LOBBY', '#d9dcde'); ex1.position.set(WR.x, 4.8, WR.z + 7.5); arenaG.add(ex1);
   const ex2 = wsprite('LEAVE TO LOBBY', '#d9dcde'); ex2.position.set(TVR.x, 4.2, TVR.z + 6.5); arenaG.add(ex2);
   const tl = wsprite('THE DEAD WATCH', '#ff5a4a'); tl.position.set(TVR.x, 4.55, TVR.z - 6.2); arenaG.add(tl);
@@ -3322,7 +3358,7 @@ const CHKM = [new THREE.MeshStandardMaterial({color:0x8a0c10, roughness:.3}), ne
 /* how a Death Penalty contestant dies depends on the game */
 function dpWay(D, num){ const e = D && D.exp; if (e === 'bombs' || e === 'potato' || e === 'floor') return 'boom'; if (e === 'chairs' || e === 'vote' || e === 'mercy' || e === 'link') return 'gas'; if (e === 'redlight' || e === 'rps' || e === 'exec' || e === 'simon') return 'shot'; return ['shot', 'gas', 'boom'][(num*7 + (D ? D.n : 0))%3]; }
 const GASM = new THREE.MeshStandardMaterial({color:0xb8d4e0, transparent:true, opacity:.18, roughness:.05, metalness:.3, depthWrite:false, side:THREE.DoubleSide}); GASM.userData.keep = true;
-function gunshot(x, y, z){ playS('punch', {at:[x, y, z], vol:3, rate:.35}); playS('crack', {at:[x, y, z], vol:2.6, rate:.7}); noiseBurst(.22, .9, 2600); beep(48, .35, 'square', .2);
+function gunshot(x, y, z){ playS('gunshot', {at:[x, y, z], vol:3.2, rv:.1}); playS('thud', {at:[x, y, z], vol:1.4, rate:.7});
   const fl = new THREE.Mesh(new THREE.SphereGeometry(.25, 10, 8), new THREE.MeshBasicMaterial({color:0xfff0b0, fog:false})); fl.position.set(x + .6, AH - 1.2, z + .4); scene.add(fl); setTimeout(() => scene.remove(fl), 70); }
 function dpDeath(p, pose, way, av){ const x = p[0], y = p[1], z = p[2], real = av && av.body && goreOn();
   if (way === 'boom'){ dpExplode(p, 0, pose); gibBurst(x, y - .3, z, 0, 0, 'half'); if (real) grBlast(av); return; }
@@ -3500,15 +3536,8 @@ function samSpeak(words){
   });
 }
 function stopSpeech(){ try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} try { if (speech.src) speech.src.stop(); } catch(e){} speech.src = null; }
-function babble(sched){
-  if (!ac) return; const t0 = ac.currentTime + .02, out = ac.createGain(); out.gain.value = .5; out.connect(sfxBus());
-  const f1 = ac.createBiquadFilter(), f2 = ac.createBiquadFilter(); f1.type = f2.type = 'bandpass'; f1.Q.value = 6; f2.Q.value = 8; f1.connect(out); f2.connect(out);
-  const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o2.type = 'square'; o.frequency.value = 72; o2.frequency.value = 36.5; g.gain.value = 0;
-  o.connect(g); o2.connect(g); g.connect(f1); g.connect(f2);
-  sched.forEach(s => { const t = t0 + s.t; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(s.a*.5, t + .03); g.gain.linearRampToValueAtTime(0, t + s.l);
-    f1.frequency.setValueAtTime(380 + Math.random()*500, t); f2.frequency.setValueAtTime(1100 + Math.random()*1300, t); o.frequency.setValueAtTime(64 + Math.random()*16, t); });
-  const end = t0 + sched[sched.length - 1].t + .4; o.start(t0); o2.start(t0); o.stop(end); o2.stop(end);
-}
+/* someone talking you can't make out: short recorded mouth sounds, one per syllable */
+function babble(sched){ if (!ac) return; const t0 = ac.currentTime + .02; sched.forEach(q => sbPlay(ac, 'mouth', t0 + q.t, Math.min(1.2, .4 + q.a*.8), .8 + Math.random()*.35)); }
 function speechTick(){
   const now = performance.now(), el = (now - speech.t0)/1000;
   if (now > speech.until){ speech.env *= .8; return; }
@@ -4110,6 +4139,8 @@ const SG = {
   groan:['groan1','groan2'], amb:['whisper1','creak1','creak2','scrape1','scrape2','chains1','chains2'], bones:['bones1','bones2','bones3'], crack:['crack1','crack2'], cloth:['cloth1','cloth2','cloth3','cloth4'],
   hit:['hit1','hit2','hit3'], drone:['drone1'], hum:['hum1'], room:['room1'], strings:['strings1','strings2'], win:['win1'], lose:['lose1'], dooropen:['dooropen'], doorclose:['doorclose'],
   servo:['servo1','servo2'], clank:['clank1','clank2','clank3'], lever:['lever1','lever2'], ui_ok:['ui_ok'], ui_back:['ui_back'], ui_open:['ui_open'], ui_err:['ui_err'], tick:['tick1','tick2'],
+  phonering:['phonering1'], mouth:['mouth1','mouth2','mouth3','mouth4','mouth5','mouth6'], vent:['vent1'],
+  gunshot:['gunshot1','gunshot2','gunshot3'], dryfire:['dryfire1','dryfire2','dryfire3'], gunmove:['gunmove1','gunmove2'], knock:['knock1','knock2','knock3'], glitch:['glitch1','glitch2','glitch3','glitch4'], key:['key1','key2','key3','key4','key5'], gore:['gore1','gore2','gore3','squish1','squish2'], stab:['stab1','stab2','stab3'], heart:['heart1'], thud:['thud1','thud2','thud3'], static:['static1'], hiss:['hiss1'], ding:['ding1'],
   scream:['scream1'], screech:['screech1','screech2'], airvent:['airvent'], rarebreath:['rarebreath'], rarescream:['rarescream'], paper:['paper1'], breath:['breath1','breath2'], grunt:['grunt1','grunt2','grunt3','grunt4'],
   squish:['squish1','squish2','squish3','squish4'], punch:['punch1','punch2','punch3','punch4','punch5'], tear:['tear1'], hurt:['hurt1','hurt2','scream2'], poweroff:['poweroff1','poweroff2'], ebox:['ebox1'], magic:['magic1','magic2'],
   whoosh:['whoosh1','whoosh2'], swoosh:['swoosh1','swoosh2'], rattle:['rattle1','rattle2','rattle3'], ghurt:['ghurt1','ghurt2'], glass:['glass1'], rumble:['rumble1'], powerup:['powerup1'], ui_deny:['ui_deny'], ui_conf:['ui_conf'], bigroar:['bigroar'], whisper:['whisper1'], scrape:['scrape1','scrape2'], coin:['coin1'], buy:['buy1'], whisper:['whisper1'], chains:['chains1','chains2']};
@@ -4336,7 +4367,7 @@ function sfxAt(x, y, z){
   if (!ac) return null; const p = ac.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1.5; p.maxDistance = 60; p.rolloffFactor = 1.2;
   if (p.positionX){ p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z); p.connect(sfxBus()); return p;
 }
-function toneAt(dest, f, d, type, v, f2, delay){ const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + (delay || 0); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + .05); }
+function toneAt(dest, f, d, type, v, f2, delay){ if (!ac) return; sbPlay(ac, (type === 'square' || type === 'sawtooth') ? 'key' : 'ding', ac.currentTime + (delay || 0), Math.min(1.4, (v || .1)*6), Math.max(.25, Math.min(3, f/1400)), dest); }
 function noiseAt(dest, d, v, f, q, delay){ const n = Math.floor(ac.sampleRate*d), b = ac.createBuffer(1, n, ac.sampleRate), ch = b.getChannelData(0); for (let i=0;i<n;i++) ch[i] = Math.random()*2 - 1; const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime + (delay || 0); s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q || .8; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(bp); bp.connect(g); g.connect(dest); s.start(t); }
 function screechAt(x, y, z, k){ if (playS(k > 1 ? 'growl' : (Math.random() < .5 ? 'creature' : 'growl'), {at:[x, y, z], vol:1.1, rate:.8*k})) return; const d = sfxAt(x, y, z); if (!d) return; toneAt(d, 620*k, 1.1, 'sawtooth', .22, 260*k); noiseAt(d, 1.0, .25, 2400*k, 1.4); }
 function groanAt(x, y, z){ if (playS(Math.random() < .4 ? 'groan' : 'amb', {at:[x, y, z], vol:1.2, rate:.9})) return; const d = sfxAt(x, y, z); if (!d) return; toneAt(d, 95, 2.2, 'sawtooth', .18, 62); noiseAt(d, 2, .08, 400, 2); }
@@ -4682,15 +4713,7 @@ function brBuild(){
 }
 /* the hum of the lights: a low mains buzz that swells under each working fixture */
 let brAu = null;
-function brAudio(on, k){
-  if (!ac) return; if (!brAu){ const g = ac.createGain(); g.gain.value = 0; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = .7; lp.connect(g); g.connect(sfxBus());
-    const o1 = ac.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 120; const g1 = ac.createGain(); g1.gain.value = .35; o1.connect(g1); g1.connect(lp);
-    const o2 = ac.createOscillator(); o2.type = 'sine'; o2.frequency.value = 60; const g2 = ac.createGain(); g2.gain.value = .8; o2.connect(g2); g2.connect(lp);
-    const o3 = ac.createOscillator(); o3.type = 'square'; o3.frequency.value = 240.6; const g3 = ac.createGain(); g3.gain.value = .05; o3.connect(g3); g3.connect(lp);
-    const lfo = ac.createOscillator(); lfo.frequency.value = .37; const lg = ac.createGain(); lg.gain.value = .12; lfo.connect(lg); lg.connect(g1.gain);
-    [o1, o2, o3, lfo].forEach(o => o.start()); brAu = {g:g}; }
-  const tgt = on ? k : 0; brAu.g.gain.setTargetAtTime(tgt, ac.currentTime, .15);
-}
+function brAudio(on, k){ if (!ac) return; if (!brAu){ const g = ac.createGain(); g.gain.value = 0; g.connect(sfxBus()); const src = sbPlay(ac, 'hum', null, 1.4, 1.1, g, true); if (!src) return; brAu = {g:g}; } brAu.g.gain.setTargetAtTime(on ? k : 0, ac.currentTime, .15); }
 function brTick(dt, t, hw){
   const on = state === 'level' && lvIdx === 3 && !dead; if (!on){ if (brAu) brAudio(false); return; }
   const now = performance.now(), dark = now < fxL.blackT;
@@ -4703,7 +4726,7 @@ function brTick(dt, t, hw){
       const look = d < 34 && (dirv.set(A.g.position.x - hw.x, 1.4 - hw.y, A.g.position.z - hw.z).normalize().dot(fwd) > .9) && seen(hw, V(A.g.position.x, 1.6, A.g.position.z));
       if (look) A.seen += dt; if (d < 7 || A.seen > 1.6){ A.g.visible = false; A.gone = 14 + Math.random()*16; A.seen = 0; playS('whisper', {at:[A.g.position.x, 1.8, A.g.position.z], vol:1.4, rate:.75}); fxL.dip = .8; if (d < 7) tension = Math.min(1, tension + .25); } }
     else if (A.k === 'smile' && A.g){ const d = Math.hypot(hw.x - A.g.position.x, hw.z - A.g.position.z), want = d > 6 && d < 26 ? 1 : 0; A.a += (want - A.a)*Math.min(1, dt*(want ? .6 : 6)); A.g.material.opacity = A.a*(.75 + Math.sin(t*3 + A.x)*.1); if (A.a > .5 && d < 8 && !A.hiss){ A.hiss = 1; playS('breath', {at:[A.g.position.x, A.g.position.y, A.g.position.z], vol:1.2, rate:.7}); } if (d > 12) A.hiss = 0; }
-    else if (A.k === 'phone' && A.g){ const d = Math.hypot(hw.x - A.g.position.x, hw.z - A.g.position.z); A.t -= dt; if (d < 30 && d > 2.2 && A.t <= 0){ A.t = 3.2; const p = A.g.position; [0, .45].forEach(dl => { const dst = sfxAt(p.x, .8, p.z); if (!dst) return; const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 440; o2.frequency.value = 480; o.connect(g); o2.connect(g); g.connect(dst); const t0 = ac.currentTime + dl; g.gain.setValueAtTime(0, t0); for (let k=0;k<8;k++){ g.gain.setValueAtTime(.05, t0 + k*.05); g.gain.setValueAtTime(0, t0 + k*.05 + .025); } o.start(t0); o2.start(t0); o.stop(t0 + .42); o2.stop(t0 + .42); }); } }
+    else if (A.k === 'phone' && A.g){ const d = Math.hypot(hw.x - A.g.position.x, hw.z - A.g.position.z); A.t -= dt; if (d < 30 && d > 2.2 && A.t <= 0){ A.t = 3.2; const p = A.g.position; playS('phonering', {at:[p.x, .8, p.z], vol:1.4}); } }
     else if (A.k === 'door' && A.g){ const d = Math.hypot(hw.x - A.g.position.x, hw.z - A.g.position.z); A.knock -= dt; if (d < 4 && A.knock <= 0){ A.knock = 9 + Math.random()*8; const p = A.g.position; for (let k=0;k<3;k++) playS('hit', {at:[p.x, 1.3, p.z], vol:1.1, rate:.55, delay:k*.32}); } }
   });
   /* now and then the lights die for a moment, or something walks on the carpet right behind you */
@@ -5835,7 +5858,7 @@ function grPiece(a, part){ if (part === 'H'){ const m = organMesh('heart'); if (
   for (const n in inst.bones){ const s = a.bodyB[n]; if (s){ inst.bones[n].position.copy(s.position); inst.bones[n].quaternion.copy(s.quaternion); inst.bones[n].scale.set(1, 1, 1); } }
   const c = (part === 'D' ? a.bodyB.head.position : a.bodyB['fo' + part].position).clone(), G = new THREE.Group(); G.position.copy(c); inst.mesh.position.copy(c).negate(); G.add(inst.mesh);
   /* its bounds are from the rest pose at the world origin, not where the limb really is: without this a torn-off limb vanished whenever the origin was off screen */
-  inst.mesh.frustumCulled = false; scene.add(G); G.updateMatrixWorld(true);
+  inst.mesh.traverse(o => { o.frustumCulled = false; }); scene.add(G); G.updateMatrixWorld(true);
   a.torso.updateWorldMatrix(true, false); const wp = grLocalPlane(part, true).applyMatrix4(a.torso.matrixWorld), loc = wp.clone().applyMatrix4(_gM.makeTranslation(-c.x, -c.y, -c.z)); cp[0].copy(wp);
   const C = GRCUT[part], cap = grCap(C.tex, a.col || '#888888', true); cap.scale.setScalar(C.r); const cw = C.at.clone().applyMatrix4(a.torso.matrixWorld); cap.position.copy(cw).sub(c); a.torso.getWorldQuaternion(_gq); cap.quaternion.copy(_gq).multiply(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), C.n)); G.add(cap);
   const P = {G:G, mesh:inst.mesh, mat:mat, cp:cp, loc:loc, cap:cap, part:part, v:V(), w:V(), t:0, rest:false, bones:inst.bones};
@@ -5901,7 +5924,7 @@ function grApply(id, part, side, fresh, monPeer, ev, extra){ const a = grAv(id);
   if (cap && fresh){ for (let j=0;j<40;j++){ const sp = 2 + Math.random()*3; cap.getWorldQuaternion(_gq); _gv.set(0, 0, 1).applyQuaternion(_gq); grDrop(at, _gv2.set(_gv.x*sp + (Math.random() - .5)*2, _gv.y*sp + Math.random()*1.5, _gv.z*sp + (Math.random() - .5)*2), j % 4 === 0); } }
   if (cap) grWound({cap:cap, mesh:a.body, geo:geo, seeds:geo ? grSeeds(part, geo) : null, heart:part === 'H', pw:part === 'D' ? 1.8 : 1});
   if (geo) grSeeds(part, geo).forEach((v, j) => { if (j % 2 === 0) grPaint(geo, v, .8); });
-  if (fresh){ const P = grPiece(a, part); if (P){ P.hold = monPeer ? (monPeer === 'me' ? {me:true, hand:side} : {peer:monPeer, key:ev, hand:side}) : null; if (!P.hold){ P.v.set((Math.random() - .5)*2, 2, (Math.random() - .5)*2); } P.w.set((Math.random() - .5)*6, (Math.random() - .5)*6, (Math.random() - .5)*6); P.key = ev; GR.pieces.push(P); if (P.mesh) P.mesh.frustumCulled = false; while (GR.pieces.length > 24){ const o = GR.pieces.shift(); scene.remove(o.G); if (o.spine) grSpineDrop(o.spine); }
+  if (fresh){ const P = grPiece(a, part); if (P){ P.hold = monPeer ? (monPeer === 'me' ? {me:true, hand:side} : {peer:monPeer, key:ev, hand:side}) : null; if (!P.hold){ P.v.set((Math.random() - .5)*2, 2, (Math.random() - .5)*2); } P.w.set((Math.random() - .5)*6, (Math.random() - .5)*6, (Math.random() - .5)*6); P.key = ev; GR.pieces.push(P); if (P.mesh) P.mesh.traverse(o => { o.frustumCulled = false; }); while (GR.pieces.length > 24){ const o = GR.pieces.shift(); scene.remove(o.G); if (o.spine) grSpineDrop(o.spine); }
       if (cap){ const pc = P.cap || P.G; grStrands(cap, V(0, 0, .02), pc, V(), part === 'D' ? 16 : 12, .35, 1.6);
         const T = GR.lastTear; if (T && T.S && T.S.str && T.part === part){ T.S.str.forEach(x => { if (!x.broke){ x.B = pc; x.bo = V(); x.snap = .3 + Math.random()*1.4; x.oneSide = false; } }); T.S.done = true; GR.lastTear = null; } }
       if (P.cap) grWound({cap:P.cap, pw:.6}); if (monPeer === 'me') GR.held = {P:P, hand:side, key:ev}; } }
@@ -6294,9 +6317,7 @@ function paleEnd(escaped){
 }
 function paleNav(hw){ const N = lvNav, c0 = cellAt(hw.x, hw.z); if (c0 === PALEM.dpk && PALEM.dist) return; PALEM.dpk = c0; const D = PALEM.dist || (PALEM.dist = new Int16Array(NC)); D.fill(-1); if (c0 < 0 || !N.nbr[c0]) return; D[c0] = 0; const q = [c0]; for (let h=0;h<q.length;h++){ const c = q[h]; for (const e of N.nbr[c]) if (D[e[0]] < 0){ D[e[0]] = D[c] + 1; q.push(e[0]); } } }
 function paleSlam(tex, w, h){ const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({map:tex, color:new THREE.Color(2.6, 2.6, 2.6), transparent:true, depthTest:false, depthWrite:false, fog:false})); f.renderOrder = 995; f.scale.setScalar(.12); f.position.set(0, -.02, -.34); camera.add(f); return f; }
-function paleHeart(v){ [0, 1].forEach(i => pulse(i, .35*v, 90)); if (!ac || !AU.master) return; const t = ac.currentTime;
-  [[0, 1], [.26, .7]].forEach(q => { const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160; o.type = 'sine'; o.frequency.setValueAtTime(62, t + q[0]); o.frequency.exponentialRampToValueAtTime(34, t + q[0] + .16);
-    g.gain.setValueAtTime(0, t + q[0]); g.gain.linearRampToValueAtTime(.9*v*q[1], t + q[0] + .015); g.gain.exponentialRampToValueAtTime(.001, t + q[0] + .22); o.connect(lp); lp.connect(g); g.connect(AU.master); o.start(t + q[0]); o.stop(t + q[0] + .25); }); }
+function paleHeart(v){ [0, 1].forEach(i => pulse(i, .35*v, 90)); if (!ac || !AU.master) return; const t = ac.currentTime; sbPlay(ac, 'heart', t, 1.6*v, .55, AU.master); sbPlay(ac, 'heart', t + .26, 1.1*v, .6, AU.master); }
 function paleKill(why){ paleEnd(false); die(why, 'IT CAUGHT YOU', PALETEX); }
 function paleTick(dt){
   const now = performance.now();
@@ -6715,10 +6736,7 @@ function sSkinTex(){ const c = cv(512, 512), g = c.getContext('2d'); g.fillStyle
   for (let i = 0; i < 60; i++){ g.strokeStyle = 'rgba(' + (70 + Math.random()*40|0) + ',40,' + (70 + Math.random()*40|0) + ',' + (.15 + Math.random()*.3) + ')'; g.lineWidth = .6 + Math.random()*1.6; g.beginPath(); let x = Math.random()*512, y = Math.random()*512; g.moveTo(x, y); for (let k = 0; k < 8; k++){ x += (Math.random() - .5)*40; y += (Math.random() - .5)*40; g.lineTo(x, y); } g.stroke(); }
   for (let i = 0; i < 14; i++){ const x = Math.random()*512, y = Math.random()*512, r = 10 + Math.random()*40, rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, 'rgba(90,30,30,.35)'); rg.addColorStop(1, 'rgba(90,30,30,0)'); g.fillStyle = rg; g.fillRect(x - r, y - r, r*2, r*2); } return sRep(new THREE.CanvasTexture(c)); }
 const SC3 = {c:null, onHead:[]};
-function scareStinger(X, dest, t, v){ if (!X || !dest) return; v = v || 1; try { const out = X.createGain(); out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(.9*v, t + .015); out.gain.setValueAtTime(.9*v, t + .5); out.gain.exponentialRampToValueAtTime(.001, t + 1.6); out.connect(dest);
-  const ws = X.createWaveShaper(), cu = new Float32Array(512); for (let i = 0; i < 512; i++){ const x = i/256 - 1; cu[i] = Math.tanh(x*3); } ws.curve = cu; ws.connect(out);
-  [1760, 1864, 1975, 2093, 2637, 2794, 3136, 3322].forEach((f, i) => { const o = X.createOscillator(), g = X.createGain(), vb = X.createOscillator(), vg = X.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f*.82, t); o.frequency.exponentialRampToValueAtTime(f, t + .08); vb.frequency.value = 6 + i*1.3; vg.gain.value = f*.02; vb.connect(vg); vg.connect(o.frequency); g.gain.value = .07; o.connect(g); g.connect(ws); o.start(t); vb.start(t); o.stop(t + 1.7); vb.stop(t + 1.7); });
-  const n = X.sampleRate*.6|0, b = X.createBuffer(1, n, X.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random()*2 - 1)*Math.pow(1 - k/n, 2); const s = X.createBufferSource(), hp = X.createBiquadFilter(), sg = X.createGain(); s.buffer = b; hp.type = 'highpass'; hp.frequency.value = 2500; sg.gain.value = .6; s.connect(hp); hp.connect(sg); sg.connect(ws); s.start(t); } catch(e){} }
+function scareStinger(X, dest, t, v){ sbPlay(X, 'screech', t, 1.2*(v || 1), .85, dest); sbPlay(X, 'strings', t, .9*(v || 1), 1, dest); }
 /* t0: when it hits (ms). tex: a face to flash for a frame or two. mask: put that face on the creature instead of its own */
 /* ---------- the real head: a photo-scanned face, repainted, with the mouth cut open and a jaw that unhinges ---------- */
 function sHeadLoad(){ if (SC3.hl || !THREE.GLTFLoader) return; SC3.hl = 1; const tl = new THREE.TextureLoader(), col = tl.load('models/scare/head_col.jpg'), nrm = tl.load('models/scare/head_nrm.jpg'); col.userData = nrm.userData = {keep:true};
@@ -6886,24 +6904,20 @@ function newBRef(K, col){ const B = newB(bakedMat(TX.plast, col), 1); (K.xtra = 
 /* ---------- sound for the chapter ---------- */
 function sAmbStart(){ if (!ac || STM.snd.amb) return; const out = ac.createGain(); out.gain.value = 0; out.connect(sfxBus()); out.gain.linearRampToValueAtTime(.55, ac.currentTime + 4);
   /* a rumble you feel more than hear (people near very low sound report dread and sadness), with a slow wobble */
-  const os = [[19, .9, 'sine'], [38, .35, 'sine'], [57, .1, 'triangle']].map(q => { const o = ac.createOscillator(), g = ac.createGain(); o.type = q[2]; o.frequency.value = q[0]; g.gain.value = q[1]; o.connect(g); g.connect(out); o.start(); return o; });
-  const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = .07; lg.gain.value = .25; lfo.connect(lg); lg.connect(out.gain); lfo.start(); STM.snd.amb = {out, stop(){ try { os.concat([lfo]).forEach(o => o.stop()); out.disconnect(); } catch(e){} }};
+  const os = [sbPlay(ac, 'drone', null, 1.2, .5, out, true), sbPlay(ac, 'vent', null, .8, .6, out, true)].filter(Boolean); STM.snd.amb = {out, stop(){ try { os.forEach(o => o.stop()); out.disconnect(); } catch(e){} }};
   STM.snd.room = playS('room', {loop:true, vol:.5, rv:0}); STM.snd.hum = playS('hum', {loop:true, vol:.25, rv:0, rate:.8}); }
 function sAmbStop(){ ['amb', 'flies', 'mbx', 'sob'].forEach(k => { const s = STM.snd[k]; if (s && s.stop) s.stop(); STM.snd[k] = null; }); ['room', 'hum'].forEach(k => { const s = STM.snd[k]; if (s){ try { s.src.stop(); } catch(e){} } STM.snd[k] = null; }); }
 /* a music box tune, made up for this, in a minor key, slowing down as it winds down */
 function sMusicBox(x, y, z){ if (!ac) return null; const d = sfxAt(x, y, z); if (!d) return null; const N = [76, 79, 83, 81, 79, 76, 74, 76, 72, 74, 76, 71, 0, 76, 79, 83, 84, 83, 79, 81, 76, 0, 72, 71, 69, 0], f = m => 440*Math.pow(2, (m - 69)/12); let i = 0, on = true, slow = 1, tm = 0;
-  const step = () => { if (!on) return; const m = N[i % N.length]; i++; if (m){ const t = ac.currentTime, o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o2.type = 'sine'; o.frequency.value = f(m)*(1 - (slow - 1)*.02); o2.frequency.value = f(m)*2.01; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .005); g.gain.exponentialRampToValueAtTime(.0008, t + 1.6); o.connect(g); o2.connect(g); g.connect(d); o.start(t); o2.start(t); o.stop(t + 1.7); o2.stop(t + 1.7); }
+  const step = () => { if (!on) return; const m = N[i % N.length]; i++; if (m) sbPlay(ac, 'ding', ac.currentTime, .55, f(m)/1046.5*(1 - (slow - 1)*.02), d);
     tm = setTimeout(step, 330*slow + (Math.random() < .08 ? 120 : 0)); };
   step(); return {slow(k){ slow = k; }, stop(){ on = false; clearTimeout(tm); }}; }
-function sFlies(x, y, z){ if (!ac) return null; const d = sfxAt(x, y, z); if (!d) return null; const out = ac.createGain(); out.gain.value = .5; out.connect(d); const os = [];
-  for (let i = 0; i < 4; i++){ const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = 170 + i*23; l.frequency.value = 3 + i*1.7; lg.gain.value = 30; l.connect(lg); lg.connect(o.frequency); const a = ac.createOscillator(), ag = ac.createGain(); a.frequency.value = .3 + i*.21; ag.gain.value = .03; a.connect(ag); ag.connect(g.gain); g.gain.value = .035; o.connect(g); g.connect(out); [o, l, a].forEach(q => { q.start(); os.push(q); }); }
-  const bp = ac.createBiquadFilter(); return {stop(){ try { os.forEach(o => o.stop()); out.disconnect(); } catch(e){} }}; }
+function sFlies(x, y, z){ if (!ac) return null; const d = sfxAt(x, y, z); if (!d) return null; const os = [sbPlay(ac, 'hum', null, .6, 3.1, d, true), sbPlay(ac, 'hum', null, .4, 3.7, d, true)].filter(Boolean); return {stop(){ try { os.forEach(o => o.stop()); } catch(e){} }}; }
 /* quiet crying: short broken breaths and a voice that keeps catching */
 function sSob(x, y, z){ if (!ac) return null; let on = true, tm = 0; const go = () => { if (!on) return; const d = sfxAt(x, y, z); if (d){ const n = 2 + (Math.random()*3|0); for (let k = 0; k < n; k++) playS('breath', {at:[x, y, z], vol:.5, rate:1.35 + Math.random()*.2, delay:k*.22});
     if (Math.random() < .6) toneAt(d, 520 + Math.random()*60, .7, 'triangle', .05, 330, n*.22); } tm = setTimeout(go, 1200 + Math.random()*1600); }; go(); return {stop(){ on = false; clearTimeout(tm); }}; }
 /* tape hiss under a recorded voice */
-function sTape(sec){ if (!ac) return; const d = sfxAt(SBX - 17.3, .7, SBZ - 56.95); if (!d) return; const n = ac.sampleRate*sec|0, b = ac.createBuffer(1, n, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = (Math.random()*2 - 1)*(.5 + .5*Math.sin(i/ac.sampleRate*1.3));
-  const src = ac.createBufferSource(), hp = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = b; hp.type = 'bandpass'; hp.frequency.value = 3200; hp.Q.value = .5; g.gain.value = .12; src.connect(hp); hp.connect(g); g.connect(d); src.start(); playS('tick', {at:[SBX - 17.3, .7, SBZ - 56.95], vol:1.2, rate:.5}); }
+function sTape(sec){ if (!ac) return; const d = sfxAt(SBX - 17.3, .7, SBZ - 56.95); if (!d) return; const h = sbPlay(ac, 'hiss', null, .35, .5, d, true); if (h) try { h.stop(ac.currentTime + sec); } catch(e){} playS('tick', {at:[SBX - 17.3, .7, SBZ - 56.95], vol:1.2, rate:.5}); }
 function sIntercom(t){ playS('tick', {vol:.8, rate:.6}); say(t, 6.5); }
 
 /* ---------- going in and coming out ---------- */
@@ -7264,7 +7278,7 @@ function rareTick(dt){
     /* each line types itself out, sits there, then deletes itself letter by letter */
     const s = RARE.lines[RARE.li], last = RARE.li === RARE.lines.length - 1; if (!RARE.sch || RARE.schI !== RARE.li){ RARE.sch = rareTypeSched(s); RARE.schI = RARE.li; RARE.sk = 0; }
     const tType = RARE.sch[RARE.sch.length - 1][0], tHold = last ? 2.2 : .9 + s.length*.015, tDel = s.length*.02; let shown = '', a = 1;
-    if (el < tType){ let k = 0; while (k + 1 < RARE.sch.length && RARE.sch[k + 1][0] <= el) k++; shown = RARE.sch[k][1]; if (k !== RARE.sk){ RARE.sk = k; try { const X = rareAC(), o = X.createOscillator(), gn = X.createGain(); o.type = 'square'; o.frequency.value = 1800 + Math.random()*900; gn.gain.setValueAtTime(.012, X.currentTime); gn.gain.exponentialRampToValueAtTime(.0001, X.currentTime + .02); o.connect(gn); gn.connect(X.destination); o.start(); o.stop(X.currentTime + .03); } catch(e){} } }
+    if (el < tType){ let k = 0; while (k + 1 < RARE.sch.length && RARE.sch[k + 1][0] <= el) k++; shown = RARE.sch[k][1]; if (k !== RARE.sk){ RARE.sk = k; sbPlay(rareAC(), 'key', null, .35, .9 + Math.random()*.25); } }
     else if (el < tType + tHold) shown = s; else if (!last && el < tType + tHold + tDel) shown = s.slice(0, Math.max(0, s.length - Math.floor((el - tType - tHold)/.02)));
     else if (last){ shown = s; a = Math.max(0, 1 - (el - tType - tHold)/1.6); }
     /* between lines, sometimes, for two frames: it */
@@ -7612,7 +7626,7 @@ function ch2Build(){ const G = new THREE.Group(); lobbyG.add(G); CH2.g = G;
   /* the face in the fog: huge, faint, only really there when you are not looking straight at it */
   CH2.ff = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4*TALL_FH/TALL_FW), new THREE.MeshBasicMaterial({map:TALLTEX, color:new THREE.Color(2.2, 2.2, 2.2), transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, fog:false})); CH2.ff.position.set(21.5, 2.6, -9); CH2.ff.renderOrder = 6; G.add(CH2.ff);
   CH2.rings = []; for (let i = 0; i < 4; i++){ const m = new THREE.Mesh(new THREE.RingGeometry(.08, .1, 24), new THREE.MeshBasicMaterial({color:0x3a443e, transparent:true, opacity:0, depthWrite:false, fog:false})); m.rotation.x = -Math.PI/2; m.position.y = .46; G.add(m); CH2.rings.push({m, t:9}); } }
-function chGlitchSnd(v){ if (!ac) return; for (let i = 0; i < 7; i++) beep(80 + Math.random()*2400, .025 + Math.random()*.05, Math.random() < .5 ? 'square' : 'sawtooth', .03*v, i*.035 + Math.random()*.02); }
+function chGlitchSnd(v){ if (!ac) return; for (let i = 0; i < 3; i++) sbPlay(ac, 'glitch', ac.currentTime + i*.07 + Math.random()*.04, .5*v, .7 + Math.random()*.8); }
 function ch2Tick(t, dt, hw){ if (!CH2.g) ch2Build(); const T = lobbyFx.tall; camera.getWorldDirection(_ca);
   /* ---- the owner's chamber: every few seconds the room fails ---- */
   const nearL = hw.x < -2 && hw.z < 6 && hw.z > -12; CH2.glT -= dt;
@@ -7984,7 +7998,7 @@ const LZM = new THREE.LineBasicMaterial({color:0xffffff, transparent:true, opaci
 const laser = [0, 1].map(() => { const g = new THREE.BufferGeometry().setFromPoints([V(), V(0, 0, -1)]), l = new THREE.Line(g, LZM); l.visible = false; l.frustumCulled = false; scene.add(l);
   const d = new THREE.Mesh(new THREE.SphereGeometry(.014, 10, 8), new THREE.MeshBasicMaterial({color:0xff3a2a, depthTest:false})); d.renderOrder = 999; d.visible = false; scene.add(d); return {l:l, d:d, hit:null}; });
 const LRC = new THREE.Raycaster(), LZX = new THREE.Matrix4(), LZO = V(), LZD = V(); let lzDev = '';
-function laserTargets(){ if (state === 'lobby') return [term].concat(disp.map(d => d.btn)); if (state === 'arena') return ibtns.map(b => b.m); if (dead) return [retBtn, retSign, retRing]; return []; }
+function laserTargets(){ if (state === 'lobby') return termsOn().concat(disp.map(d => d.btn)); if (state === 'arena') return ibtns.map(b => b.m).concat(termsOn()); if (dead) return [retBtn, retSign, retRing]; return []; }
 function laserTick(){
   const dm = devMode(); if (dm !== lzDev){ lzDev = dm; drawTerm(); }
   const vr = dm === 'vr', T = vr ? laserTargets() : []; rig.updateMatrixWorld(true);
@@ -7995,7 +8009,7 @@ function laserTick(){
 }
 function laserClick(i){
   const L = laser[i]; if (!L || !L.hit) return false; const o = L.hit.object; pulse(i, .4, 40);
-  if (o === term && L.hit.uv){ termHit(L.hit.uv.x*768, (1 - L.hit.uv.y)*512); return true; }
+  if (TERMS.indexOf(o) >= 0 && L.hit.uv){ termHit(L.hit.uv.x*768, (1 - L.hit.uv.y)*512); return true; }
   const dd = disp.find(d => d.btn === o); if (dd){ buyOrWear(dd.c.id); return true; }
   const b = ibtns.find(q => q.m === o); if (b){ dpPress(b.id); return true; }
   if (o === retBtn || o === retSign || o === retRing){ leaveSpectate(); return true; }
@@ -8618,6 +8632,7 @@ function mrCycle(m, k){ const cyc = (L, v) => L[(L.indexOf(v) + 1) % L.length];
     Q.back = {m:'L', pos:V(0, -999, 0), g:new THREE.Group()};
     lbox(fm, (m === 'h' ? -1 : 1)*24.65, -.05, 11.5, 1.3, .1, 3.2, false, LG);
     { const sx = m === 'h' ? -1 : 1, ds = new THREE.Mesh(new THREE.PlaneGeometry(3.4, .62), new THREE.MeshBasicMaterial({map:labelTex(Q.name, Q.col, 1100, 200, 120), transparent:true, fog:false})); ds.position.set(sx*23.97, 4.35, 11.5); ds.rotation.y = -sx*Math.PI/2; LG.add(ds); }
+    termAdd(g, cx + 8, 1.5, cz - D/2 + .08, 0);
     portalPosts.splice(0).forEach(b => lobbyBoxes.push(b));
   });
 })();
@@ -9100,12 +9115,9 @@ function tbBuild(){ if (TBL.g) return; const G = new THREE.Group(); scene.add(G)
   TBL.bulb = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 10), new THREE.MeshBasicMaterial({color:0xfff0c8})); TBL.bulb.position.y = -1.95; TBL.lamp.add(TBL.bulb);
   TBL.light = new THREE.SpotLight(0xffd8a0, 3.2, 9, .95, .55, 1.6); TBL.light.position.set(0, -1.9, 0); TBL.lamp.add(TBL.light); TBL.light.target.position.set(TBC.x, 0, TBC.z); G.add(TBL.light.target);
   TBL.fill = new THREE.PointLight(0xff9a50, .35, 5, 2); TBL.fill.position.set(TBC.x, 1.2, TBC.z); G.add(TBL.fill);
-  /* a brass rail around it, open toward the way out */
-  for (let k = 0; k < 20; k++){ const a = k/20*Math.PI*2; if (Math.abs(Math.sin(a/2)) < .12) continue; const p = V(TBC.x + Math.sin(a)*3.4, 0, TBC.z + Math.cos(a)*3.4); M(new THREE.CylinderGeometry(.025, .025, 1, 8), brass, p.x, .5, p.z); }
-  const rail = new THREE.Mesh(new THREE.TorusGeometry(3.4, .03, 6, 64, Math.PI*1.75), brass); rail.rotation.x = Math.PI/2; rail.rotation.z = Math.PI*.125 - Math.PI/2; rail.position.set(TBC.x, 1, TBC.z); G.add(rail);
-  for (let k = 0; k < 24; k++){ const a = k/24*Math.PI*2; if (Math.abs(Math.sin(a/2)) < .14) continue; const p = V(TBC.x + Math.sin(a)*3.4, 0, TBC.z + Math.cos(a)*3.4); lobbyBoxes.push({min:V(p.x - .3, 0, p.z - .3), max:V(p.x + .3, 1.05, p.z + .3)}); }
+  TBL.brass = brass;
   /* the way out: a door frame glowing faintly, 7 m behind the rail */
-  TBL.exit = V(TBC.x, 0, TBC.z - 7.5); const ex = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.2), new THREE.MeshBasicMaterial({color:0x1a0303})); ex.position.set(TBL.exit.x, 1.1, TBL.exit.z); G.add(ex);
+  TBL.exit = V(TBC.x, 0, TBC.z - 7.5); const ex = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.2), new THREE.MeshBasicMaterial({color:0x1a0303})); ex.position.set(TBL.exit.x, 1.1, TBL.exit.z); G.add(ex); termAdd(G, TBC.x - 3, 1.5, TBC.z - 7.4, 0);
   const es = new THREE.Mesh(new THREE.PlaneGeometry(1, .26), new THREE.MeshBasicMaterial({map:labelTex('EXIT', '#ff3020', 512, 128, 80), transparent:true, fog:false})); es.position.set(TBL.exit.x, 2.45, TBL.exit.z + .01); G.add(es);
   /* the console by the rail: game mode and play */
   TBL.cons = new THREE.Group(); TBL.cons.position.set(TBC.x + 1.4, 0, TBC.z - 4.1); TBL.cons.rotation.y = Math.PI; G.add(TBL.cons); const ped = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.05, .4), dwood); ped.position.y = .52; TBL.cons.add(ped);
@@ -9129,7 +9141,14 @@ function tbTable(n){ const L = tbLay(n); if (TBL.lay && TBL.lay.n === L.n && TBL
   const legs = L.ax > 1.6 ? [-L.ax*.55, L.ax*.55] : [0]; legs.forEach(x => { M(new THREE.CylinderGeometry(.1, .16, .72, 12), D, x, .37, 0); M(new THREE.CylinderGeometry(.5, .55, .05, 24), D, x, .025, 0); });
   TBL.chairs = []; for (let i = 0; i < L.n; i++){ const c = new THREE.Group(), p = tbSeatPos(i); c.position.copy(p); c.rotation.y = tbSeatYaw(i); tg.add(c); const add = (w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), D); o.position.set(x, y, z); c.add(o); };
     add(.5, .05, .48, 0, .47, 0); [[-.22, -.2], [.22, -.2], [-.22, .2], [.22, .2]].forEach(q => add(.04, .47, .04, q[0], .235, q[1])); add(.5, .55, .04, 0, .78, .22); [-.2, 0, .2].forEach(x => add(.03, .5, .03, x, .78, .2)); TBL.chairs.push(c); }
-  TBL.tbox = {min:V(TBC.x - L.ax, 0, TBC.z - L.az), max:V(TBC.x + L.ax, .82, TBC.z + L.az)}; lobbyBoxes.push(TBL.tbox); if (state === 'lobby') setBoxes(lobbyBoxes);
+  TBL.tbox = {min:V(TBC.x - L.ax, 0, TBC.z - L.az), max:V(TBC.x + L.ax, .82, TBC.z + L.az)}; lobbyBoxes.push(TBL.tbox);
+  /* the brass rail grows with the table: an oval around the chairs, open toward the way out */
+  (TBL.railBoxes || []).forEach(b => { const k = lobbyBoxes.indexOf(b); if (k >= 0) lobbyBoxes.splice(k, 1); }); TBL.railBoxes = []; const rx = L.sx + 1.35, rz = L.sz + 1.35, gap = .5, pts = [];
+  for (let k = 0; k <= 64; k++){ const a = -Math.PI/2 + gap + k/64*(Math.PI*2 - gap*2); pts.push(V(TBC.x + Math.cos(a)*rx, 1, TBC.z + Math.sin(a)*rz)); }
+  const rail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 128, .03, 6, false), TBL.brass); tg.add(rail);
+  const per = Math.PI*(3*(rx + rz) - Math.sqrt((3*rx + rz)*(rx + 3*rz))), np = Math.round(per/1.1);
+  for (let k = 0; k <= np; k++){ const a = -Math.PI/2 + gap + k/np*(Math.PI*2 - gap*2), x = TBC.x + Math.cos(a)*rx, z = TBC.z + Math.sin(a)*rz; const po = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1, 8), TBL.brass); po.position.set(x, .5, z); tg.add(po); }
+  for (let k = 0; k <= np*2; k++){ const a = -Math.PI/2 + gap + k/(np*2)*(Math.PI*2 - gap*2), x = TBC.x + Math.cos(a)*rx, z = TBC.z + Math.sin(a)*rz, b = {min:V(x - .28, 0, z - .28), max:V(x + .28, 1.05, z + .28)}; lobbyBoxes.push(b); TBL.railBoxes.push(b); } if (state === 'lobby') setBoxes(lobbyBoxes);
   (TBL.tags || []).forEach((T, i) => { if (i < L.n){ const p = tbSeatPos(i); T.s.position.set(p.x, 1.75, p.z); } }); }
 function tbGunMake(){ const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({color:0x9aa0a6, roughness:.32, metalness:.45, emissive:0x15171a}), grip = new THREE.MeshStandardMaterial({color:0x6a3e20, roughness:.55, emissive:0x120804});
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .2, 12), steel); bar.rotation.x = Math.PI/2; bar.position.set(0, .03, -.13); g.add(bar);
@@ -9262,7 +9281,7 @@ function tbTick(dt, t, hw){ if (!TBL.in) return; if (state !== 'lobby' || zone !
   G.visible = !(S.m === 'imp' && S.ph === 'dark' && S.imp !== me) || iDead;
   /* my turn: point at someone and pull */
   TBL.aimSeat = -1; const myGun = meAlive && ((S.m === 'rr' && (S.ph === 'aim' || S.ph === 'self') && S.tu === me) || (S.m === 'imp' && S.ph === 'dark' && S.imp === me) || (S.m === 'imp' && S.ph === 'vote'));
-  if (myGun){ if (S.ph === 'self'){ if (!renderer.xr.isPresenting || !hands[1 - HL()].has){ G.position.copy(hw).add(V(.16, .02, -.02).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()))); G.lookAt(hw); G.rotateY(Math.PI); } if (pel > .6 && edge){ tbAct('self'); playS('metal', {vol:1, rate:1.6}); } }
+  if (myGun){ if (S.ph === 'self'){ if (!renderer.xr.isPresenting || !hands[1 - HL()].has){ G.position.copy(hw).add(V(.16, .02, -.02).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()))); G.lookAt(hw); G.rotateY(Math.PI); } if (pel > .6 && edge){ tbAct('self'); playS('gunmove', {vol:1.2}); } }
     else { let best = -1, ba = .3; for (let i = 0; i < TBMAX; i++){ if (i === me || !S.seats[i] || !S.al[i]) continue; const a = lookAt(tbHeadPos(i, S), 8); if (a < ba){ ba = a; best = i; } } TBL.aimSeat = best;
       if (edge && pel > .4){ if (best >= 0){ if (S.ph === 'vote'){ tbAct('vote', best); beep(520, .08, 'square', .06); say('You voted for ' + S.seats[best].n + '.', 2); } else tbAct(S.m === 'imp' ? 'kill' : 'shoot', best); } else deny('Point at someone first.'); }
       if (S.m === 'imp' && S.ph === 'dark' && qEdge) tbAct('skip'); } }
@@ -9271,7 +9290,7 @@ function tbTick(dt, t, hw){ if (!TBL.in) return; if (state !== 'lobby' || zone !
       if (E.k === 'bang'){ const qm = E.q && !iDead && me !== S.imp; if (qm){ playS('punch', {vol:1.2, rate:.5}); tbGore(hp, dir, to, true); } else { tbGore(hp, dir, to); G.userData.flash.intensity = 6; setTimeout(() => { G.userData.flash.intensity = 0; }, 70); }
         if (to === me){ flash.material.color.setHex(0x8a0000); flash.material.opacity = 1; pcHit(500); hapt([300, 60, 500]); } else { const s = S.seats[to]; const av = s && avs.get(s.p); if (av && av.head){ av.tbHole = [tbHole(av.head, V(.03, .06, -.162), 1.3), tbHole(av.head, V(-.02, .08, .16), 2.6)]; } }
         }
-      else { playS('metal', {at:[from.x, from.y, from.z], vol:1.2, rate:2.2}); beep(1900, .03, 'square', .08); } } }
+      else { playS('dryfire', {at:[from.x, from.y, from.z], vol:2}); } } }
   cyl.rotation.z += dt*(S.ph === 'spin' ? 6 : 0);
   /* imposter: the lights */
   const dark = S.m === 'imp' && S.ph === 'dark'; const nv = dark && me === S.imp && meAlive;
@@ -10298,13 +10317,13 @@ function s09Frame(){
     /* blood on your eyes always drains away (things that keep you bleeding top it back up each frame) */
     if (bScr.visible){ bScr.material.opacity = Math.max(0, bScr.material.opacity - rdt*.3); if (bScr.material.opacity <= .005){ bScr.visible = false; bScr.material.opacity = 0; } }
     const hw = headW();
-    if (state === 'arena') arenaTick(dt, t, hw);
+    if (state === 'arena'){ arenaTick(dt, t, hw); termTouch(); }
     if (state === 'es') esTick(dt, t, hw);
     if (state === 'story') storyTick(dt, t, hw);
     if (state === 'lobby'){
       lobbyAnim(t, dt, hw); dpDoorTick(dt, hw);
       roomDoorTick(hw); cycleTick(dt, t, hw); backBlend(); esGateTick(dt, t, hw); esLobbyDoorTick(hw); if (modeRoom !== 'm') roomTick(dt, t, hw); cmSwTick();
-      hands.forEach((h, hi) => { if (!h.has){ h.pr = false; return; } tmp.copy(h.vis); term.worldToLocal(tmp); const inside = Math.abs(tmp.x) < TW/2 && Math.abs(tmp.y) < TH/2 && tmp.z < .09 && tmp.z > -.12; if (inside && !h.pr){ termHit((tmp.x/TW + .5)*768, (.5 - tmp.y/TH)*512); pulse(hi, .35, 35); } h.pr = inside; });
+      termTouch();
     } else if (state === 'level' && !dead){
       cycleLevelTick(); walkTick(dt); backTick(hw); if (round) roundTick();
       else {
