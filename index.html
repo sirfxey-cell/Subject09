@@ -951,7 +951,7 @@ function banNow(pid, ms, why){ const p = modPeers().find(q => q.presence && q.pr
 function rects(){
   if (banView()) return [];
   const r = [], B = (x, y, w, h, l, a, o) => r.push(Object.assign({x:x, y:y, w:w, h:h, l:l, a:a}, o || {}));
-  if (ui.s === 'home'){ const rows = [['STORY 1: INTAKE', 'story', storyProg() >= 1 ? 'DONE  ' + crGot().length + '/' + crAll() + ' CRANES' : storyCp() !== 'start' ? 'CONTINUE' : 'START HERE'], ['STORY 2: THE CHAIR', 'story2', storyProg() < 1 ? 'LOCKED' : storyProg() >= 2 ? 'DONE' : c2Cp() !== 'a0' ? 'CONTINUE' : 'NEW'], ['RUSSIAN ROULETTE', 'table', 'ROULETTE / IMPOSTER'], ['CHANGE NAME', 'name', ''], ['COLOR', 'color', ''], ['PRIVATE CODE', 'code', ''], ['PUBLIC SERVER', 'pub', roomLabel === 'Public Server' ? 'CONNECTED' : ''], ['STICK MOVE', 'stk', stickMove ? 'ON' : 'OFF'], ['TURNING', 'trn', smoothTurn ? 'SMOOTH' : 'SNAP'], ['VOICE CHAT', 'mic', micLabel()], ...(BPEND.length ? [['FINISH BAN', 'pend', BPEND.length + ' PENDING']] : []), ['CAMERA', 'pcam', PCAM.on ? (PCAM.rec ? 'RECORDING' : 'ON') : 'OFF'], ['SOUND & GRAPHICS', 'snd', 'MUSIC ' + Math.round(SV.m*10) + '  FX ' + Math.round(SV.e*10) + '  VOICE ' + Math.round(SV.v*10)], ['FRIENDS', 'fr', (() => { const ids = new Set(modPeers().map(p => frOf(p.presence))), on = Object.keys(friends).filter(id => ids.has(id)).length, inc = modPeers().filter(p => frState(p.presence) === 'incoming').length; return Object.keys(friends).length + ' FRIENDS  ' + on + ' HERE' + (inc ? '  ' + inc + ' REQUEST' + (inc > 1 ? 'S' : '') : ''); })()], ['MONSTER MODE', 'bm', 'HEAD START ' + BMS.esc + 'S  GORE ' + (BMS.gore ? 'ON' : 'OFF')], ['UPDATE LOG', 'upd', 'LATEST ' + UPD[0][1]], ['CREDITS', 'cred', ''], ...(amRoomMaster() ? [['ROOM MASTER', 'rmst', 'KICK / BLOCK']] : []), ['REPORT A PLAYER', 'rep', ''], ['WEAPONS', 'wpn', (WPN.find(w => w.id === W8.eq) || {n:''}).n.split(' ')[0]], ['HEIGHT', 'hgt', 'X' + HCAL.toFixed(2)]]; if (isOwner) rows.push(['REPORTS', 'reps', REP.n ? REP.n + ' NEW' : '']); if (isOwner) rows.push(['ORDERS', 'ords', OWO.n ? OWO.n + ' NEW' : '']); if (isOwner) rows.push(['TEST BAN', 'tban', '']); if (isOwner) rows.push(['STAFF ROLES', 'roles', staffList().length + ' STAFF']); if (isOwner) rows.push(['UNBAN', 'unb', REP.bans && REP.bans.length ? REP.bans.length + ' BANNED' : '']); if (isOwner || amMod()) rows.push([isOwner ? 'OWNER CONTROLS' : 'MOD CONTROLS', 'mod', R ? (R.peers().length - 1) + ' PLAYERS' : 'OFFLINE']); const per = Math.ceil(rows.length/2), st = Math.floor(306/per), hh = st - 6; rows.forEach((q, i) => { const c = i >= per ? 1 : 0, v = String(q[2] || ''); B(36 + c*352, 196 + (i - c*per)*st, 344, hh, q[0], q[1], {n:String(i + 1).padStart(2, '0'), v:v.length <= 7 ? v : '', sw:q[1] === 'color', sm:1}); }); }
+  if (ui.s === 'home'){ const rows = [['STORY 1: INTAKE', 'story', storyProg() >= 1 ? 'DONE  ' + crGot().length + '/' + crAll() + ' CRANES' : storyCp() !== 'start' ? 'CONTINUE' : 'START HERE'], ['STORY 2: THE CHAIR', 'story2', storyProg() < 1 ? 'LOCKED' : storyProg() >= 2 ? 'DONE' : c2Cp() !== 'a0' ? 'CONTINUE' : 'NEW'], ['RUSSIAN ROULETTE', 'table', 'ROULETTE / IMPOSTER'], ['SANDBOX', 'sbx', 'NPCS / WEAPONS'], ['CHANGE NAME', 'name', ''], ['COLOR', 'color', ''], ['PRIVATE CODE', 'code', ''], ['PUBLIC SERVER', 'pub', roomLabel === 'Public Server' ? 'CONNECTED' : ''], ['STICK MOVE', 'stk', stickMove ? 'ON' : 'OFF'], ['TURNING', 'trn', smoothTurn ? 'SMOOTH' : 'SNAP'], ['VOICE CHAT', 'mic', micLabel()], ...(BPEND.length ? [['FINISH BAN', 'pend', BPEND.length + ' PENDING']] : []), ['CAMERA', 'pcam', PCAM.on ? (PCAM.rec ? 'RECORDING' : 'ON') : 'OFF'], ['SOUND & GRAPHICS', 'snd', 'MUSIC ' + Math.round(SV.m*10) + '  FX ' + Math.round(SV.e*10) + '  VOICE ' + Math.round(SV.v*10)], ['FRIENDS', 'fr', (() => { const ids = new Set(modPeers().map(p => frOf(p.presence))), on = Object.keys(friends).filter(id => ids.has(id)).length, inc = modPeers().filter(p => frState(p.presence) === 'incoming').length; return Object.keys(friends).length + ' FRIENDS  ' + on + ' HERE' + (inc ? '  ' + inc + ' REQUEST' + (inc > 1 ? 'S' : '') : ''); })()], ['MONSTER MODE', 'bm', 'HEAD START ' + BMS.esc + 'S  GORE ' + (BMS.gore ? 'ON' : 'OFF')], ['UPDATE LOG', 'upd', 'LATEST ' + UPD[0][1]], ['CREDITS', 'cred', ''], ...(amRoomMaster() ? [['ROOM MASTER', 'rmst', 'KICK / BLOCK']] : []), ['REPORT A PLAYER', 'rep', ''], ['WEAPONS', 'wpn', (WPN.find(w => w.id === W8.eq) || {n:''}).n.split(' ')[0]], ['HEIGHT', 'hgt', 'X' + HCAL.toFixed(2)]]; if (isOwner) rows.push(['REPORTS', 'reps', REP.n ? REP.n + ' NEW' : '']); if (isOwner) rows.push(['ORDERS', 'ords', OWO.n ? OWO.n + ' NEW' : '']); if (isOwner) rows.push(['TEST BAN', 'tban', '']); if (isOwner) rows.push(['STAFF ROLES', 'roles', staffList().length + ' STAFF']); if (isOwner) rows.push(['UNBAN', 'unb', REP.bans && REP.bans.length ? REP.bans.length + ' BANNED' : '']); if (isOwner || amMod()) rows.push([isOwner ? 'OWNER CONTROLS' : 'MOD CONTROLS', 'mod', R ? (R.peers().length - 1) + ' PLAYERS' : 'OFFLINE']); const per = Math.ceil(rows.length/2), st = Math.floor(306/per), hh = st - 6; rows.forEach((q, i) => { const c = i >= per ? 1 : 0, v = String(q[2] || ''); B(36 + c*352, 196 + (i - c*per)*st, 344, hh, q[0], q[1], {n:String(i + 1).padStart(2, '0'), v:v.length <= 7 ? v : '', sw:q[1] === 'color', sm:1}); }); }
   else if (ui.s === 'fr') frRects(B);
   else if (ui.s === 'mod' && !isOwner){ modPeers().slice(0, 5).forEach((p, i) => { const y = 120 + i*58, id = p.peer, mu = muted.has(id); if (protectedPr(p.presence)) return; B(412, y, 92, 46, 'KICK', 'kick:' + id); B(512, y, 220, 46, mu ? 'UNMUTE' : 'SILENCE', 'mute:' + id, {pri:mu}); }); B(36, 420, 696, 52, 'BACK', 'back', {n:'<'}); }
   else if (ui.s === 'mod'){ modPeers().slice(0, 5).forEach((p, i) => { const y = 120 + i*58, id = p.peer, mu = muted.has(id); const md = isModPr(p.presence); B(300, y, 104, 46, md ? 'UNMOD' : 'MOD', 'mod:' + id, {pri:md}); B(412, y, 92, 46, 'KICK', 'kick:' + id); if (isOwner) B(512, y, 92, 46, 'BAN', 'ban:' + id); B(612, y, 120, 46, mu ? 'UNMUTE' : 'SILENCE', 'mute:' + id, {pri:mu}); }); B(36, 420, 130, 52, 'BACK', 'back', {n:'<'}); B(176, 420, 180, 52, 'PICK MONSTER', 'pick', {pri:true}); B(366, 420, 190, 52, 'MONSTER ACCESS', 'acc', {pri:true}); B(566, 420, 166, 52, 'HALL OF FAME', 'fame', {pri:true}); }
@@ -987,7 +987,7 @@ function rects(){
 }
 /* credits: who made what */
 const CRED = [
-  ['THE GAME', [['BADGORILLA', 'OWNER OF VELTRIX STUDIOS', 1], ['CREATOR, DIRECTOR AND LEAD DESIGNER', ''], ['GAME DESIGN, STORY AND WRITING', 'STORY 1: INTAKE, STORY 2: THE CHAIR'], ['EVERY GAME MODE', 'DEATH PENALTY, BE THE MONSTER, HIDE AND SEEK, RUSSIAN ROULETTE, ENDLESS SHIFT'], ['MONSTERS, FACES AND JUMPSCARES', 'THE RARE ONE, THE CHAMBERS, THE LONG ONE'], ['MAPS AND LEVELS', 'THE LOBBY, THE BACKROOMS, THE ARENA, RUSSIAN ROULETTE'], ['ART DIRECTION, SOUND DIRECTION AND MUSIC', ''], ['PROGRAMMING, MULTIPLAYER AND VR', ''], ['TESTING, COMMUNITY AND EVERYTHING ELSE', '']]],
+  ['THE GAME', [['BADGORILLA', 'OWNER OF VELTRIX STUDIOS', 1], ['CREATOR, DIRECTOR AND LEAD DESIGNER', ''], ['GAME DESIGN, STORY AND WRITING', 'STORY 1: INTAKE, STORY 2: THE CHAIR'], ['EVERY GAME MODE', 'DEATH PENALTY, BE THE MONSTER, HIDE AND SEEK, RUSSIAN ROULETTE, ENDLESS SHIFT'], ['MONSTERS, FACES AND JUMPSCARES', 'THE RARE ONE, THE CHAMBERS, THE LONG ONE'], ['MAPS AND LEVELS', 'THE LOBBY, THE BACKROOMS, THE ARENA, RUSSIAN ROULETTE, THE SANDBOX'], ['ART DIRECTION, SOUND DIRECTION AND MUSIC', ''], ['PROGRAMMING, MULTIPLAYER AND VR', ''], ['TESTING, COMMUNITY AND EVERYTHING ELSE', '']]],
   ['SOUNDS AND TOOLS', [['SOUND DESIGN AND MIXING', 'BADGORILLA, OWNER OF VELTRIX STUDIOS', 1], ['RECORDED SOUND EFFECTS', 'FILMCOW ROYALTY FREE SFX LIBRARY'], ['OCULUS AUDIO PACK 01', 'OCULUS VR (CC BY 4.0)'], ['CREATURE SOUNDS', 'RUBBERDUCK (CC0)'], ['DRONES AND AMBIENCE', 'BEN BURNES (CC0)'], ['HEAD SCAN', 'LEE PERRY-SMITH, INFINITE-REALITIES (CC BY 3.0)'], ['3D MODELS', 'MADE IN BLENDER'], ['3D ENGINE', 'THREE.JS (MIT)'], ['THANK YOU FOR PLAYING', 'MADE BY BADGORILLA, OWNER OF VELTRIX STUDIOS', 1]]]];
 function credDraw(g){ const P = CRED[ui.cp || 0], two = (ui.cp || 0) === 1; g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'CREDITS  /  ' + P[0], 36, 80, 3); let y = 120;
   P[1].forEach(q => { const big = q[2] === 1; g.textAlign = 'left'; g.font = (big ? '700 30px ' : '600 19px ') + FS; g.fillStyle = big ? '#f0c040' : '#e4e6e7'; spaced(g, q[0], 36, y, big ? 4 : 2);
@@ -1319,6 +1319,7 @@ function press(r){
   else if (r.a === 'roles'){ if (isOwner){ ui.s = 'roles'; ui.msg = ''; } }
   else if (r.a === 'pcam'){ ui.s = 'pcam'; }
   else if (r.a === 'story2'){ if (storyProg() < 1) deny('Finish Chapter 1 first.'); else if (round || (typeof isHS === 'function' && (isHS() || isBM()))) deny('Finish the round first.'); else storyWarn(vr => { STM.warn = vr; c2Start(); }); }
+  else if (r.a === 'sbx'){ if (round || state !== 'lobby' || (typeof isHS === 'function' && (isHS() || isBM()))) deny('Go back to the lobby first.'); else sdEnter(); }
   else if (r.a === 'table'){ if (round || state !== 'lobby' || (typeof isHS === 'function' && (isHS() || isBM()))) deny('Go back to the lobby first.'); else tbEnter(); }
   else if (r.a === 'story'){ if (round || (typeof isHS === 'function' && (isHS() || isBM()))) deny('Finish the round first.'); else storyWarn(vr => { STM.warn = vr; storyStart(); }); }
   else if (r.a === 'pend'){ ui.s = 'pend'; ui.bp = 0; ui.msg = ''; }
@@ -2564,9 +2565,9 @@ async function joinRoom(name, label, sub){
 /* every game mode has its own server: walking into Hide and Seek, Be the Monster, Death Penalty or The Table moves you to that
    mode's lobby (inside the same public server or private code), and walking out brings you back */
 const NET = {base:'pub-1', label:'Public Server', cur:'', jt:0, busy:false, fail:0};
-const SUBN = {tr:'Russian Roulette', dp:'Death Penalty', hns:'Hide and Seek', btm:'Be the Monster'}, SUBCAP = {tr:20, dp:30, hns:40, btm:40};
-function netFam(name){ const m = /~(tr|dp|hns|btm)\d*$/.exec(name || ''); return m ? m[1] : ''; }
-function netWant(){ if (typeof TBL !== 'undefined' && TBL.in) return 'tr'; if (state === 'arena') return 'dp'; const m = modeRoom || (state === 'level' && round && round.m); return m === 'h' ? 'hns' : m === 'b' ? 'btm' : ''; }
+const SUBN = {tr:'Russian Roulette', dp:'Death Penalty', hns:'Hide and Seek', btm:'Be the Monster', sb:'Sandbox'}, SUBCAP = {tr:20, dp:30, hns:40, btm:40, sb:20};
+function netFam(name){ const m = /~(tr|dp|hns|btm|sb)\d*$/.exec(name || ''); return m ? m[1] : ''; }
+function netWant(){ if (typeof TBL !== 'undefined' && TBL.in) return 'tr'; if (typeof SAND !== 'undefined' && SAND.in) return 'sb'; if (state === 'arena') return 'dp'; const m = modeRoom || (state === 'level' && round && round.m); return m === 'h' ? 'hns' : m === 'b' ? 'btm' : ''; }
 function netGo(n){ NET.busy = true; joinRoom(n, NET.label, true).catch(() => {}).finally(() => { NET.busy = false; }); }
 function netLeave(msg){ NET.base = 'pub-1'; NET.label = 'Public Server'; say(msg, 6); NET.busy = true; joinRoom('pub-1', 'Public Server').catch(() => {}).finally(() => { NET.busy = false; }); }
 setInterval(() => { try { if (!roomCap || NET.busy || !R || banned || banPend) return; const w = netWant(), f = netFam(NET.cur);
@@ -5929,7 +5930,7 @@ function grCorpse(a, part){ if (!a || a === selfAv || a.grDead || !a.body) retur
   Object.values(a.grCaps || {}).forEach(cap => G.attach(cap)); const yaw = a.torso.rotation.y, side = Math.random() < .5 ? 1 : -1;
   GR.corpses.push({G:G, body:body, cp:cp, loc:loc, t:0, side:side, yaw:yaw, y0:c.y, done:false, pool:0, head:part, id:a.vid || ''});
   if (a.mouth2){ if (a.mouth2.m.parent) a.mouth2.m.parent.remove(a.mouth2.m); a.mouth2 = null; }
-  a.body = null; a.bodyB = null; a.bodyLo = null; a.bodyMat = null; a.grGeo = null; a.grCaps = {}; while (GR.corpses.length > 6){ const o = GR.corpses.shift(); scene.remove(o.G); } }
+  a.body = null; a.bodyB = null; a.bodyLo = null; a.bodyMat = null; a.grGeo = null; a.grCaps = {}; while (GR.corpses.length > (zone === 'SB' ? 24 : 6)){ const o = GR.corpses.shift(); scene.remove(o.G); } }
 function grCorpsesTick(dt){ GR.corpses.forEach(C => { C.t += dt; if (C.carry){ C.G.updateMatrixWorld(true); C.loc.forEach((L, i) => { if (L) C.cp[i].copy(L).applyMatrix4(C.G.matrixWorld); }); return; } if (!C.done){ const u = Math.min(1, C.t/.85), e = u*u; C.G.rotation.set(0, 0, 0); C.G.rotateY(C.yaw); C.G.rotateX(C.side*e*1.45); C.fy = C.fy === undefined ? grFloor(C.G.position.x, C.G.position.z, C.y0) + .24 : C.fy; C.G.position.y = C.y0 + (C.fy - C.y0)*e; if (u >= 1){ C.done = true; playS('punch', {at:C.G.position, vol:1.6, rate:.7}); playS('squish', {at:C.G.position, vol:1.2}); grHitFx(C.G.position, GR_UP, 4); } }
     C.G.updateMatrixWorld(true); C.loc.forEach((L, i) => { if (L) C.cp[i].copy(L).applyMatrix4(C.G.matrixWorld); });
     if (C.done && C.head && C.pool < 6 && C.t > 1 + C.pool*1.2){ C.pool++; const h = V(0, .3, 0).applyMatrix4(C.G.matrixWorld); bloodDecal(h.x + (Math.random() - .5)*.2, grFloor(h.x, h.z, h.y) + .013, h.z + (Math.random() - .5)*.2, null, .4 + C.pool*.22); } }); }
@@ -9368,6 +9369,246 @@ function tbTick(dt, t, hw){ if (!TBL.in) return; if (state !== 'lobby' || zone !
   if (tbInWatch(hw) && Math.hypot(hw.x - TBL.wDoor.x, hw.z - TBL.wDoor.z) < .9 && performance.now() > (TBL.doorLock || 0)){ TBL.doorLock = performance.now() + 1500; if (inGame){ deny('A game is on. Watch it on the screen; you go in when it ends.'); rig.position.z -= .8; } else { tbToTable(); playS('doorclose', {vol:1}); } }
   if (tbInWatch(hw) && Math.hypot(hw.x - TBL.wOut.x, hw.z - TBL.wOut.z) < 1){ if (TBL.myTs >= 0){ TBL.myTs = -1; pub({ts:-1}); } tbLeave(); }
   if (iDead && keys.KeyX){ tbLeave(); } }
+/* ======================= SANDBOX: a big test map with weapons, machines and NPCs to spawn ======================= */
+const SDC = V(150, 0, -150), SDH = 45, SNPC_MAX = 20, SDCOL = ['#d4a72c', '#c99a26', '#8a9096', '#b8bcc0', '#d9c48a', '#a07a40'];
+const SAND = {g:null, in:false, st:null, host:false, done:{}, myN:0, myQ:[], npc:new Map(), w:'', wm:null, ev:0, pubAt:0, dirty:false, hold:null, md:false, mdP:false, fireAt:0, rack:[], btn:[], fx:[], pools:[], fog0:null, cd:{}};
+const SWPN = {pistol:{n:'PISTOL', gun:1, rate:.28, dmg:34, hd:200, pel:1, spr:.01, auto:0}, shotgun:{n:'SHOTGUN', gun:1, rate:.85, dmg:16, hd:60, pel:8, spr:.07, auto:0}, rifle:{n:'RIFLE', gun:1, rate:.1, dmg:22, hd:200, pel:1, spr:.018, auto:1},
+  knife:{n:'KNIFE', gun:0, rate:.35, dmg:45, hd:120, reach:1.7}, axe:{n:'AXE', gun:0, rate:.6, dmg:75, hd:200, reach:2}, bat:{n:'BAT', gun:0, rate:.5, dmg:30, hd:70, reach:2.1}};
+const SWID = ['pistol', 'shotgun', 'rifle', 'knife', 'axe', 'bat'];
+function sdTex(kind){ return mkTex(512, 512, (g, w, h) => {
+  if (kind === 'floor'){ g.fillStyle = '#5d6267'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2; for (let i = 0; i <= 4; i++){ g.beginPath(); g.moveTo(i*128, 0); g.lineTo(i*128, h); g.stroke(); g.beginPath(); g.moveTo(0, i*128); g.lineTo(w, i*128); g.stroke(); } g.strokeStyle = 'rgba(30,30,30,.55)'; g.lineWidth = 6; g.strokeRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.35)'; g.font = '600 34px ' + FM; g.fillText('4M', 14, 40); }
+  else if (kind === 'wall'){ g.fillStyle = '#a9adb0'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 2; for (let i = 0; i <= 4; i++){ g.beginPath(); g.moveTo(i*128, 0); g.lineTo(i*128, h); g.stroke(); g.beginPath(); g.moveTo(0, i*128); g.lineTo(w, i*128); g.stroke(); } g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 6; g.strokeRect(0, 0, w, h); }
+  else { g.fillStyle = kind === 'blue' ? '#3f6fa8' : '#d8742a'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; for (let i = 0; i <= 4; i++){ g.beginPath(); g.moveTo(i*128, 0); g.lineTo(i*128, h); g.stroke(); g.beginPath(); g.moveTo(0, i*128); g.lineTo(w, i*128); g.stroke(); } g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 8; g.strokeRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '700 40px ' + FM; g.fillText('1M', 16, 48); } }); }
+/* weapon models: forward is -z, the grip at the origin */
+function sdWpnModel(id){ if (id === 'pistol'){ const g = tbGunMake(); return g; }
+  const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({color:0x2a2d30, roughness:.4, metalness:.6}), wood = new THREE.MeshStandardMaterial({color:0x6a4022, roughness:.6}), blade = new THREE.MeshStandardMaterial({color:0xc8ccd0, roughness:.2, metalness:.9}), B = (geo, m, x, y, z, rx) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; g.add(o); return o; };
+  if (id === 'shotgun'){ B(new THREE.CylinderGeometry(.016, .016, .62, 10), steel, 0, .03, -.32, Math.PI/2); B(new THREE.CylinderGeometry(.014, .014, .5, 10), steel, 0, .0, -.28, Math.PI/2); B(new THREE.BoxGeometry(.05, .06, .2), wood, 0, -.005, -.36); B(new THREE.BoxGeometry(.04, .12, .28), wood, 0, -.04, .16).rotation.x = -.25; B(new THREE.BoxGeometry(.03, .1, .04), wood, 0, -.06, .01).rotation.x = -.3; }
+  else if (id === 'rifle'){ B(new THREE.BoxGeometry(.05, .08, .42), steel, 0, .02, -.12); B(new THREE.CylinderGeometry(.012, .012, .34, 10), steel, 0, .03, -.48, Math.PI/2); B(new THREE.BoxGeometry(.035, .14, .06), steel, 0, -.07, -.16).rotation.x = .2; B(new THREE.BoxGeometry(.03, .1, .04), steel, 0, -.06, .02).rotation.x = -.3; B(new THREE.BoxGeometry(.04, .09, .24), steel, 0, 0, .2); B(new THREE.BoxGeometry(.02, .03, .12), steel, 0, .08, -.1); }
+  else if (id === 'knife'){ B(new THREE.BoxGeometry(.022, .03, .11), new THREE.MeshStandardMaterial({color:0x111111, roughness:.7}), 0, 0, 0); const bl = B(new THREE.BoxGeometry(.004, .028, .2), blade, 0, .004, -.155); bl.scale.set(1, 1, 1); B(new THREE.BoxGeometry(.03, .045, .01), steel, 0, 0, -.058); }
+  else if (id === 'axe'){ B(new THREE.CylinderGeometry(.016, .018, .7, 8), wood, 0, 0, -.26, Math.PI/2); B(new THREE.BoxGeometry(.02, .2, .14), blade, 0, .08, -.56); B(new THREE.BoxGeometry(.03, .06, .06), steel, 0, -.02, -.56); }
+  else if (id === 'bat'){ const b = B(new THREE.CylinderGeometry(.035, .016, .8, 12), wood, 0, 0, -.32, -Math.PI/2); }
+  const tip = new THREE.Object3D(); tip.position.set(0, .03, id === 'shotgun' ? -.64 : id === 'rifle' ? -.66 : id === 'knife' ? -.24 : id === 'axe' ? -.58 : -.68); g.add(tip); g.userData.muz = tip;
+  const fl = new THREE.PointLight(0xffb060, 0, 4, 2); fl.position.copy(tip.position); g.add(fl); g.userData.flash = fl; return g; }
+/* ---------- the map ---------- */
+function sdBuild(){ if (SAND.g) return; const G = new THREE.Group(); scene.add(G); G.visible = false; SAND.g = G; const C = SDC, H = 14;
+  const fT = sdTex('floor'); fT.repeat.set(SDH*2/4, SDH*2/4); const wT = sdTex('wall'); wT.repeat.set(SDH*2/4, H/4); const oT = sdTex('orange'), bT = sdTex('blue');
+  const fm = new THREE.MeshStandardMaterial({map:fT, roughness:.85}), wm = new THREE.MeshStandardMaterial({map:wT, roughness:.9}), om = new THREE.MeshStandardMaterial({map:oT, roughness:.8}), bm = new THREE.MeshStandardMaterial({map:bT, roughness:.8}), dk = new THREE.MeshStandardMaterial({color:0x2a2c2e, roughness:.6, metalness:.4}), ye = new THREE.MeshStandardMaterial({color:0xe0b020, roughness:.6}), rd = new THREE.MeshStandardMaterial({color:0xb02020, roughness:.5});
+  SAND.mats = {dk, ye, rd, om};
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(SDH*2, SDH*2), fm); fl.rotation.x = -Math.PI/2; fl.position.set(C.x, 0, C.z); G.add(fl);
+  const ce = new THREE.Mesh(new THREE.PlaneGeometry(SDH*2, SDH*2), new THREE.MeshBasicMaterial({color:0x9aa4ae})); ce.rotation.x = Math.PI/2; ce.position.set(C.x, H, C.z); G.add(ce);
+  const box = (m, x, y, z, w, h, d, col, tex) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(C.x + x, y, C.z + z); G.add(o); if (col !== false) lobbyBoxes.push({min:V(C.x + x - w/2, y - h/2, C.z + z - d/2), max:V(C.x + x + w/2, y + h/2, C.z + z + d/2)}); return o; };
+  SAND.box = box;
+  [[0, -SDH, SDH*2, .4], [0, SDH, SDH*2, .4]].forEach(q => box(wm, q[0], H/2, q[1], q[2], H, q[3])); [[-SDH, 0], [SDH, 0]].forEach(q => box(wm, q[0], H/2, q[1], .4, H, SDH*2));
+  /* light: bright and flat like a test map */
+  const sun = new THREE.DirectionalLight(0xffffff, .75); sun.position.set(C.x + 20, 40, C.z + 10); sun.target.position.set(C.x, 0, C.z); G.add(sun, sun.target);
+  for (let x = -30; x <= 30; x += 20) for (let z = -30; z <= 30; z += 20){ const p = new THREE.Mesh(new THREE.BoxGeometry(6, .1, .6), new THREE.MeshBasicMaterial({color:0xffffff})); p.position.set(C.x + x, H - .06, C.z + z); G.add(p); }
+  /* big signs */
+  const sg = (txt, col, x, y, z, ry, w, h) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({map:labelTex(txt, col, 1400, 200, 120), transparent:true})); m.position.set(C.x + x, y, C.z + z); m.rotation.y = ry || 0; G.add(m); return m; };
+  sg('TEST MAP 09', '#2a2c2e', 0, 10, -SDH + .25, 0, 18, 2.6); sg('SANDBOX', '#d8742a', 0, 7.6, -SDH + .25, 0, 12, 1.7);
+  /* distance markers on the floor */
+  for (let k = -40; k <= 40; k += 10){ if (!k) continue; const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .6), new THREE.MeshBasicMaterial({map:labelTex(Math.abs(k) + 'M', '#ffffff', 400, 100, 70), transparent:true, depthWrite:false})); m.rotation.x = -Math.PI/2; m.position.set(C.x - 2.2, .02, C.z + k); G.add(m); const m2 = m.clone(); m2.position.set(C.x + k, .02, C.z - 2.2); m2.rotation.z = Math.PI/2; G.add(m2); }
+  /* test blocks: stairs, towers, a wall row, a jump gap */
+  for (let k = 0; k < 6; k++) box(om, -34, .25 + k*.25, -30 + k*1.2, 4, .5 + k*.5, 1.2);
+  box(om, -34, 1.75, -22, 4, 3.5, 3); box(bm, 34, 2, -32, 4, 4, 4); box(bm, 34, 4, -26, 2, 8, 2); box(om, 30, 1, -36, 2, 2, 2); box(om, 38, .5, -36, 2, 1, 2);
+  for (let k = 0; k < 5; k++) box(k % 2 ? bm : om, -12 + k*6, 1, 30, 2, 2, 2);
+  box(om, 34, 1, 20, 6, 2, 6); box(bm, 34, 3, 20, 3, 2, 3); box(om, -34, 1.5, 22, 3, 3, 10);
+  /* the way out */
+  SAND.out = V(C.x, 0, C.z + SDH - .5); const dr = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3), new THREE.MeshBasicMaterial({color:0x101112})); dr.position.set(SAND.out.x, 1.5, SAND.out.z - .26); dr.rotation.y = Math.PI; G.add(dr);
+  sg('EXIT TO LOBBY', '#d8742a', 0, 3.4, SDH - .3, Math.PI, 3.2, .5);
+  termAdd(G, C.x - 4, 1.5, C.z + SDH - .3, Math.PI);
+  /* spawner: a pad and a console */
+  SAND.pad = V(C.x, 0, C.z + 26); const pad = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.1, 48), new THREE.MeshBasicMaterial({color:0x40d0ff, transparent:true, opacity:.8})); pad.rotation.x = -Math.PI/2; pad.position.set(SAND.pad.x, .03, SAND.pad.z); G.add(pad); SAND.padM = pad;
+  sg('NPC SPAWN', '#3f6fa8', 0, .04, 23.4, 0, 3, .5).rotation.x = -Math.PI/2;
+  const cons = new THREE.Group(); cons.position.set(C.x - 5, 0, C.z + 34); G.add(cons); box(dk, -5, .5, 34, 3.2, 1, .8);
+  [['spawn1', 'SPAWN 1', '#60ff80', -1.05], ['spawn5', 'SPAWN 5', '#60ff80', 0], ['clear', 'CLEAR ALL', '#ff6050', 1.05]].forEach(q => { const t = cv(256, 128), gx = t.getContext('2d'), tx = new THREE.CanvasTexture(t); gx.fillStyle = '#111'; gx.fillRect(0, 0, 256, 128); gx.fillStyle = q[2]; gx.font = '700 40px ' + FM; gx.textAlign = 'center'; gx.textBaseline = 'middle'; gx.fillText(q[1], 128, 64); const b = new THREE.Mesh(new THREE.BoxGeometry(.9, .06, .45), new THREE.MeshBasicMaterial({map:tx})); b.position.set(q[3], 1.03, 0); cons.add(b); SAND.btn.push({k:q[0], m:b, pr:false}); });
+  const cnt = cv(512, 128); SAND.cntG = cnt.getContext('2d'); SAND.cntT = new THREE.CanvasTexture(cnt); const cm = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .6), new THREE.MeshBasicMaterial({map:SAND.cntT, transparent:true})); cm.position.set(0, 1.9, -.3); cons.add(cm);
+  /* weapons table */
+  box(new THREE.MeshStandardMaterial({color:0x5a5e62, roughness:.6, metalness:.3}), 6, .45, 34, 6.4, .9, 1.4); sg('WEAPONS', '#2a2c2e', 6, 2.2, 33.2, 0, 3, .5);
+  SWID.forEach((id, k) => { const m = sdWpnModel(id); const x = C.x + 3.6 + k*.95; m.position.set(x, .95, C.z + 34); m.rotation.set(0, Math.PI/2, 0); if (id === 'pistol' || id === 'knife'){ m.rotation.set(-Math.PI/2, 0, 0); m.position.y = .93; } else m.rotation.set(-Math.PI/2, 0, Math.PI/2); m.scale.setScalar(id === 'pistol' || id === 'knife' ? 1.4 : 1); G.add(m); const lb = new THREE.Mesh(new THREE.PlaneGeometry(.9, .18), new THREE.MeshBasicMaterial({map:labelTex(SWPN[id].n, '#ffffff', 300, 60, 36), transparent:true})); lb.rotation.x = -Math.PI/2; lb.position.set(x, .91, C.z + 34.5); G.add(lb); SAND.rack.push({id, m, p:V(x, .95, C.z + 34)}); });
+  /* MACHINE 1: the hydraulic press */
+  SAND.pr = {p:V(C.x - 20, 0, C.z + 8)}; const P = SAND.pr; box(dk, -20, .1, 8, 3, .2, 3, false); [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]].forEach(q => box(ye, -20 + q[0], 3, 8 + q[1], .3, 6, .3)); box(ye, -20, 6.2, 8, 3.4, .5, 3.4);
+  P.head = new THREE.Mesh(new THREE.BoxGeometry(2.4, .7, 2.4), dk); P.head.position.set(P.p.x, 4.6, P.p.z); G.add(P.head); P.rod = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, 1.6, 12), new THREE.MeshStandardMaterial({color:0xb8bcc0, metalness:.9, roughness:.2})); G.add(P.rod);
+  const hz = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({map:mkTex(128, 128, g => { for (let i = -128; i < 256; i += 32){ g.fillStyle = '#e0b020'; g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 16, 0); g.lineTo(i + 16 + 128, 128); g.lineTo(i + 128, 128); g.fill(); } }), transparent:true})); hz.rotation.x = -Math.PI/2; hz.position.set(P.p.x, .21, P.p.z); G.add(hz);
+  sg('HYDRAULIC PRESS', '#2a2c2e', -20, 7.1, 9.75, 0, 5, .7);
+  /* MACHINE 2: the buzzsaw on a track */
+  SAND.sw = {a:V(C.x + 13, 0, C.z + 8), b:V(C.x + 27, 0, C.z + 8)}; box(dk, 20, .1, 8, 15, .2, .5, false); box(dk, 12.6, .6, 8, .3, 1.2, .8); box(dk, 27.4, .6, 8, .3, 1.2, .8);
+  const S = SAND.sw; S.g = new THREE.Group(); G.add(S.g); const blade = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .04, 40), new THREE.MeshStandardMaterial({color:0xd0d4d8, metalness:.9, roughness:.25})); blade.rotation.z = Math.PI/2; const bg = new THREE.Group(); bg.position.y = 1.15; bg.add(blade); S.g.add(bg); S.blade = bg;
+  for (let k = 0; k < 24; k++){ const t = new THREE.Mesh(new THREE.ConeGeometry(.05, .14, 4), blade.material); const a = k/24*Math.PI*2; t.position.set(0, Math.cos(a)*1.04, Math.sin(a)*1.04); t.rotation.x = a + Math.PI/2; bg.add(t); }
+  const hub = new THREE.Mesh(new THREE.BoxGeometry(.3, .5, .5), ye); hub.position.y = .3; S.g.add(hub); const arm = new THREE.Mesh(new THREE.BoxGeometry(.12, .9, .12), ye); arm.position.y = .75; S.g.add(arm);
+  sg('BUZZSAW', '#2a2c2e', 20, 3.2, 6.5, 0, 4, .7);
+  /* MACHINE 3: the grinder pit */
+  SAND.gr = {p:V(C.x, 0, C.z - 14)}; const Gp = SAND.gr; [[-1.7, 0, .4, 3.8], [1.7, 0, .4, 3.8], [0, -1.7, 3.8, .4]].forEach(q => box(dk, q[0], .55, -14 + q[1], q[2], 1.1, q[3])); const pit = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({color:0x050505})); pit.rotation.x = -Math.PI/2; pit.position.set(Gp.p.x, .02, Gp.p.z); G.add(pit);
+  Gp.rol = [-.55, .55].map(x => { const r = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 2.8, 10), new THREE.MeshStandardMaterial({color:0x6a6e72, metalness:.8, roughness:.35, flatShading:true})); r.rotation.z = Math.PI/2; r.position.set(Gp.p.x, -.1, Gp.p.z + x); G.add(r); return r; });
+  const chute = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, 2.4, 14, 1, true), dk); chute.rotation.z = Math.PI/2; chute.position.set(Gp.p.x + 3, .8, Gp.p.z); G.add(chute); Gp.out = V(Gp.p.x + 4.2, .8, Gp.p.z);
+  sg('GRINDER', '#2a2c2e', 0, 2.4, -15.95, 0, 3.4, .7);
+  /* MACHINE 4: the launch pad */
+  SAND.lp = {p:V(C.x - 20, 0, C.z - 20)}; const lpm = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, .25, 32), new THREE.MeshStandardMaterial({color:0x40d060, emissive:0x0a3a14, roughness:.4})); lpm.position.set(SAND.lp.p.x, .12, SAND.lp.p.z); G.add(lpm); SAND.lp.m = lpm;
+  sg('LAUNCH PAD', '#2a2c2e', -20, 3, -22.5, 0, 4, .7);
+  /* control buttons for the press and the saw */
+  SAND.mb = []; [['press', 'PRESS', -20, 12.5], ['saw', 'SAW ON/OFF', 20, 11.5]].forEach(q => { box(dk, q[2], .5, q[3], .7, 1, .7); const b = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .1, 20), new THREE.MeshStandardMaterial({color:0xd02020, emissive:0x400000})); b.position.set(C.x + q[2], 1.05, C.z + q[3]); G.add(b); sg(q[1], '#2a2c2e', q[2], 1.6, q[3] - .36, 0, 1.6, .3); SAND.btn.push({k:q[0], m:b, pr:false}); });
+  if (state === 'lobby') setBoxes(lobbyBoxes); }
+/* ---------- host: the NPCs and the machines ---------- */
+function sdNew(){ return {id:Math.random()*1e9|0, n:[], m:{pr:0, sw:0, s0:0}, ev:[], en:0, nx:1}; }
+function sdNpc(S, x, z){ const id = S.nx++; S.n.push({i:id, x:x, y:0, z:z, r:Math.random()*6.28, vx:0, vy:0, vz:0, hp:100, st:'a', k:'', h:'', dm:'', c:(Math.random()*COLORS.length)|0, tx:x, tz:z, fl:0, t:0}); }
+function sdEv(S, e){ S.en++; e.n = S.en; S.ev.push(e); while (S.ev.length > 24) S.ev.shift(); SAND.dirty = true; }
+function sdKill(S, N, k, extra){ if (N.st !== 'a') return; N.st = 'd'; N.k = k; N.hp = 0; N.t = Date.now(); if (extra && extra.dm) N.dm += extra.dm; sdEv(S, Object.assign({k:'die', i:N.i, w:k}, extra || {})); }
+function sdSawPos(S, now){ if (!S.m.sw) return null; const u = .5 - .5*Math.cos((now - S.m.s0)/1000*1.1); return V(SAND.sw.a.x + (SAND.sw.b.x - SAND.sw.a.x)*u, 0, SAND.sw.a.z); }
+function sdPressY(S, now){ const e = (now - (S.m.pr || 0))/1000; if (e < 0 || e > 2.2) return 4.6; if (e < .35) return 4.6 - (e/.35)*4.25; if (e < 1) return .35; return .35 + Math.min(1, (e - 1)/1.2)*4.25; }
+function sdHostTick(dt){ const now = Date.now(), ps = zonePeers(); let S = SAND.st && SAND.st.id ? SAND.st : sdNew(); SAND.st = S;
+  const acts = [{id:myId(), q:SAND.myQ}].concat(ps.map(p => ({id:p.peer, q:p.presence.sq}))); acts.forEach(x => { (Array.isArray(x.q) ? x.q : []).forEach(a => { if (!a || !a.n || (SAND.done[x.id] || 0) >= a.n) return; SAND.done[x.id] = a.n; sdHostAct(S, x.id, a); }); });
+  const holdOf = id => { if (id === myId()) return SAND.hp; const p = ps.find(q => q.peer === id); return p && Array.isArray(p.presence.sh) ? V(p.presence.sh[0], p.presence.sh[1], p.presence.sh[2]) : null; };
+  const saw = sdSawPos(S, now), pe = (now - (S.m.pr || 0))/1000, pressHit = pe > .3 && pe < .5;
+  S.n.forEach(N => {
+    if (N.h){ const hp = holdOf(N.h); if (!hp){ if (N.h !== myId() && !ps.some(q => q.peer === N.h)) N.h = ''; } else { N.vx = (hp.x - N.x)/Math.max(dt, .016); N.vz = (hp.z - N.z)/Math.max(dt, .016); N.vy = 0; N.x = hp.x; N.y = Math.max(0, hp.y - 1.4); N.z = hp.z; } }
+    else if (N.y > 0 || N.vy > 0){ N.vy -= 18*dt; N.x += N.vx*dt; N.y += N.vy*dt; N.z += N.vz*dt; if (N.y <= 0){ N.y = 0; if (N.vy < -13 && N.st === 'a'){ sdKill(S, N, 'fall'); } N.vy = 0; N.vx *= .3; N.vz *= .3; } }
+    else if (N.st === 'a'){ const fl = now < N.fl, sp = fl ? 3 : .9; if (Math.hypot(N.tx - N.x, N.tz - N.z) < .6 || Math.random() < dt*.05){ const R = fl ? 14 : 34; N.tx = Math.max(SDC.x - 42, Math.min(SDC.x + 42, (fl ? N.x : SDC.x) + (Math.random() - .5)*R*2)); N.tz = Math.max(SDC.z - 42, Math.min(SDC.z + 40, (fl ? N.z : SDC.z) + (Math.random() - .5)*R*2)); }
+      const dx = N.tx - N.x, dz = N.tz - N.z, L = Math.hypot(dx, dz) || 1; N.x += dx/L*sp*dt; N.z += dz/L*sp*dt; let dr = Math.atan2(-dx, -dz) - N.r; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); N.r += dr*Math.min(1, dt*5); }
+    else if (N.vx || N.vz){ N.x += N.vx*dt; N.z += N.vz*dt; N.vx *= .9; N.vz *= .9; if (Math.abs(N.vx) + Math.abs(N.vz) < .05) N.vx = N.vz = 0; }
+    N.x = Math.max(SDC.x - 44, Math.min(SDC.x + 44, N.x)); N.z = Math.max(SDC.z - 44, Math.min(SDC.z + 44, N.z));
+    if (N.st === 'g') return;
+    /* the machines */
+    if (!N.h && N.y < .5 && Math.abs(N.x - SAND.gr.p.x) < 1.3 && Math.abs(N.z - SAND.gr.p.z) < 1.3){ if (N.st === 'a') N.hp = 0; N.st = 'g'; N.k = 'grind'; N.t = now; N.x = SAND.gr.p.x + (N.x - SAND.gr.p.x)*.5; N.z = SAND.gr.p.z + (N.z - SAND.gr.p.z)*.5; sdEv(S, {k:'grind', i:N.i}); return; }
+    if (pressHit && N.y < 1 && Math.abs(N.x - SAND.pr.p.x) < 1.3 && Math.abs(N.z - SAND.pr.p.z) < 1.3 && N.k !== 'crush'){ N.h = ''; if (N.st === 'a') sdKill(S, N, 'crush'); else { N.k = 'crush'; sdEv(S, {k:'die', i:N.i, w:'crush'}); } }
+    if (saw && N.st === 'a' && N.y < 2 && Math.hypot(N.x - saw.x, N.z - saw.z) < .9){ sdKill(S, N, 'saw', {dm:Math.random() < .5 ? 'D' : (Math.random() < .5 ? 'L' : 'R')}); }
+    if (N.st === 'a' && !N.h && N.y < .1 && Math.hypot(N.x - SAND.lp.p.x, N.z - SAND.lp.p.z) < 1.5){ const a = Math.random()*6.28; N.vy = 17; N.vx = Math.cos(a)*5; N.vz = Math.sin(a)*5; N.y = .01; sdEv(S, {k:'launch', i:N.i}); } });
+  S.n = S.n.filter(N => !(N.st === 'g' && now - N.t > 2600));
+  if (SAND.dirty || now - SAND.pubAt > 1000 || (now - SAND.pubAt > 120 && S.n.some(N => N.st === 'a' || N.h || N.y > 0))){ SAND.dirty = false; SAND.pubAt = now; pub({sb:sdPack(S)}); } }
+function sdPack(S){ return {id:S.id, m:S.m, ev:S.ev, en:S.en, nx:S.nx, n:S.n.map(N => [N.i, Math.round(N.x*100), Math.round(N.y*100), Math.round(N.z*100), Math.round(N.r*100), N.hp, N.st, N.k, N.h, N.dm, N.c])}; }
+function sdUnpack(P){ if (!P || !Array.isArray(P.n)) return null; return {id:P.id, m:P.m || {}, ev:P.ev || [], en:P.en || 0, nx:P.nx || 1, n:P.n.map(a => ({i:a[0], x:a[1]/100, y:a[2]/100, z:a[3]/100, r:a[4]/100, hp:a[5], st:a[6], k:a[7], h:a[8], dm:a[9] || '', c:a[10], tx:a[1]/100, tz:a[3]/100, vx:0, vy:0, vz:0, fl:0, t:Date.now()}))}; }
+function sdHostAct(S, id, a){ const N = typeof a.i === 'number' ? S.n.find(q => q.i === a.i) : null, now = Date.now();
+  if (a.k === 'spawn'){ const k = Math.min(a.c || 1, SNPC_MAX - S.n.length); for (let j = 0; j < k; j++){ const an = Math.random()*6.28, r = Math.random()*1.6; sdNpc(S, SAND.pad.x + Math.cos(an)*r, SAND.pad.z + Math.sin(an)*r); } if (k <= 0) sdEv(S, {k:'full'}); SAND.dirty = true; return; }
+  if (a.k === 'clear'){ S.n = []; sdEv(S, {k:'clear'}); return; }
+  if (a.k === 'press'){ if (now - (S.m.pr || 0) > 2300){ S.m.pr = now; sdEv(S, {k:'press'}); } return; }
+  if (a.k === 'saw'){ S.m.sw = S.m.sw ? 0 : 1; S.m.s0 = now; SAND.dirty = true; return; }
+  if (a.k === 'fire'){ sdEv(S, {k:'fire', w:a.w, p:a.p, e:a.e, by:id}); return; }
+  if (!N) return;
+  if (a.k === 'grab'){ if (!N.h && N.st !== 'g' && N.k !== 'crush'){ S.n.forEach(q => { if (q.h === id) q.h = ''; }); N.h = id; SAND.dirty = true; } return; }
+  if (a.k === 'drop'){ if (N.h === id){ N.h = ''; const v = Array.isArray(a.v) ? a.v : [0, 0, 0]; N.vx = v[0]; N.vy = Math.max(.01, v[1]); N.vz = v[2]; N.y = Math.max(.01, N.y); SAND.dirty = true; } return; }
+  if (a.k === 'hit' && N.st !== 'g'){ const d = Math.max(0, Math.min(400, +a.d || 0)); sdEv(S, {k:'hit', i:N.i, p:a.p, v:a.v, hd:a.hd ? 1 : 0, w:a.w, by:id, pt:a.pt || ''});
+    if (N.st !== 'a'){ if (a.pt && N.dm.indexOf(a.pt) < 0) N.dm += a.pt; return; }
+    N.hp -= d; N.fl = now + 4000; N.tx = N.x + (N.x - (a.p ? a.p[0] : N.x))*6; N.tz = N.z + (N.z - (a.p ? a.p[2] : N.z))*6;
+    if (a.w === 'bat' && a.v){ N.vx = a.v[0]*4; N.vz = a.v[2]*4; N.vy = 3; N.y = .01; }
+    if (a.pt && N.dm.indexOf(a.pt) < 0){ N.dm += a.pt; if (a.pt === 'D') N.hp = 0; }
+    if (N.hp <= 0) sdKill(S, N, a.w || 'hit', {hd:a.hd ? 1 : 0}); } }
+function sdAct(k, extra){ SAND.myN++; SAND.myQ.push(Object.assign({n:SAND.myN, k:k}, extra || {})); while (SAND.myQ.length > 16) SAND.myQ.shift(); SAND.qDirty = true; }
+/* ---------- every player: draw the NPCs and the machines ---------- */
+function sdAvFor(N){ let R = SAND.npc.get(N.i); if (R) return R; const av = makeAvatar(); av.vid = 'npc:' + N.i; GR.av.set(av.vid, av); R = {av, i:N.i, dead:0, st:'', dm:'', k:'', hol:[], pool:null, lx:N.x, lz:N.z}; SAND.npc.set(N.i, R); return R; }
+function sdDrop(R){ scene.remove(R.av.g); GR.av.delete(R.av.vid); GR.corpses = GR.corpses.filter(C => { if (C.id === R.av.vid){ scene.remove(C.G); return false; } return true; }); if (R.pool){ SAND.g.remove(R.pool); } SAND.npc.delete(R.i); }
+const _sdQ = new THREE.Quaternion(), _sdE = new THREE.Euler(0, 0, 0, 'YXZ');
+function sdPose(R, N, t, dt){ sdPose2(R, N, t, dt); R.av.tag.s.visible = false; R.av.tag.s.scale.set(.0001, .0001, .0001); }
+function sdPose2(R, N, t, dt){ const a = R.av, col = SDCOL[N.c % SDCOL.length], fx = -Math.sin(N.r), fz = -Math.cos(N.r);
+  if (N.st === 'g'){ const e = Math.min(1, (Date.now() - (R.gT || Date.now()))/2200); const y = 1.55 - e*2.4 + Math.sin(t*40)*.03*(1 - e); setAv(a, {c:col, n:'', o:0, p:[N.x + (Math.random() - .5)*.04, y, N.z], a:[N.x - .3, y + .45, N.z], b:[N.x + .3, y + .5, N.z], r:N.r}); a.g.visible = e < .95; return; }
+  if (N.h){ const y = N.y + 1.45; _sdE.set(N.st === 'a' ? Math.sin(t*9)*.25 : -.9, N.r, N.st === 'a' ? Math.sin(t*13)*.3 : .4); _sdQ.setFromEuler(_sdE); const fl = N.st === 'a' ? Math.sin(t*14)*.25 : 0; setAv(a, {c:col, n:'', o:0, p:[N.x, y, N.z], a:[N.x - .35 + fl, y + (N.st === 'a' ? .3 : -.7), N.z], b:[N.x + .35 - fl, y + (N.st === 'a' ? .35 : -.7), N.z], r:N.r, hd:[_sdQ.x, _sdQ.y, _sdQ.z, _sdQ.w]}); return; }
+  if (N.st === 'a'){ const y = N.y + 1.55; setAv(a, {c:col, n:'', o:0, p:[N.x, y, N.z], r:N.r}); a.tag.s.visible = false; return; }
+  /* dead with no ragdoll body: lie down */
+  R.dead = Math.min(1, R.dead + dt*2.5); const k = R.dead, y = 1.55 - k*1.32 + N.y; _sdE.set(-k*1.45, N.r, 0); _sdQ.setFromEuler(_sdE); setAv(a, {c:col, n:'', o:0, p:[N.x + fx*k*.9, y, N.z + fz*k*.9], a:[N.x - .5, .08, N.z + fz*.4], b:[N.x + .5, .08, N.z + fz*.4], r:N.r, hd:[_sdQ.x, _sdQ.y, _sdQ.z, _sdQ.w]}); }
+function sdPool(R, x, z, s){ if (!goreOn() || R.pool) return; const m = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({map:TBPOOLT(), transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2})); m.rotation.x = -Math.PI/2; m.position.set(x, .012, z); m.scale.setScalar(.05); SAND.g.add(m); R.pool = m; SAND.pools.push({m, t:0, s:s || 1}); while (SAND.pools.length > 40){ const o = SAND.pools.shift(); SAND.g.remove(o.m); } }
+function sdBlood(p, v, n, big){ if (!goreOn()) return; for (let j = 0; j < n; j++){ const sp = 1 + Math.random()*3; grDrop(p, V((v ? v[0] : 0)*sp + (Math.random() - .5)*2, Math.random()*2.5, (v ? v[2] : 0)*sp + (Math.random() - .5)*2), big && j % 3 === 0); } }
+/* what a death looks like */
+function sdDeathFx(R, N, fresh){ const a = R.av; a.torso.updateWorldMatrix(true, false); const tp = a.torso.getWorldPosition(V()), hp = a.head.getWorldPosition(V());
+  (N.dm || '').split('').forEach(pt => { if (R.dm.indexOf(pt) < 0){ R.dm += pt; if (goreOn()) try { grApply(a.vid, pt, 0, fresh); } catch(e){} } });
+  if (fresh){ playS('punch', {at:[tp.x, tp.y, tp.z], vol:1.6, rate:.7}); if (N.k !== 'fall') playS('scream', {at:[hp.x, hp.y, hp.z], vol:1.3, rate:1.1 + Math.random()*.2}); }
+  if (N.k === 'crush'){ if (fresh){ playS('bones', {at:[tp.x, .4, tp.z], vol:2.6, rate:.7}); playS('squish', {at:[tp.x, .3, tp.z], vol:2.6, rate:.6}); sdBlood(V(tp.x, .3, tp.z), null, 50, true); } sdPool(R, N.x, N.z, 2); R.flat = 1; }
+  else if (N.k === 'fall'){ if (fresh){ playS('bones', {at:[tp.x, .4, tp.z], vol:2.4}); playS('squish', {at:[tp.x, .3, tp.z], vol:2}); sdBlood(V(tp.x, .3, tp.z), null, 30, true); } sdPool(R, N.x, N.z, 1.5); }
+  else { if (fresh && N.k === 'saw'){ playS('tear', {at:[tp.x, 1, tp.z], vol:2.4}); sdBlood(tp, null, 60, true); } sdPool(R, N.x, N.z, 1.2); }
+  if (a.body && goreOn() !== false){ try { grCorpse(a, (N.dm || '').indexOf('D') >= 0 ? 'D' : ''); } catch(e){} if (!a.body){ a.g.visible = false; R.corpse = true; const C = GR.corpses.find(c => c.id === a.vid); if (C && R.flat){ C.G.scale.y = .18; } } } }
+function sdTick(dt, t, hw){ if (!SAND.in) return; if (state !== 'lobby' || zone !== 'SB'){ sdLeave(true); return; }
+  scene.background = SAND.bg || (SAND.bg = new THREE.Color(0x9aa4ae)); scene.fog.color.setHex(0x9aa4ae); scene.fog.density = .0025; hemi.intensity = .55; hemi.color.setHex(0xffffff); lampOn = false;
+  const ps = zonePeers(), ids = [myId()].concat(ps.map(p => p.peer)).sort(); const wasHost = SAND.host; SAND.host = ids[0] === myId();
+  if (SAND.host && !wasHost){ SAND.done = {}; ps.forEach(p => { (Array.isArray(p.presence.sq) ? p.presence.sq : []).forEach(a => { if (a && a.n > (SAND.done[p.peer] || 0)) SAND.done[p.peer] = a.n; }); }); }
+  if (SAND.host) sdHostTick(dt); else { const hp = ps.find(p => p.peer === ids[0]); if (hp && hp.presence.sb){ const S = sdUnpack(hp.presence.sb); if (S) SAND.st = S; } }
+  const S = SAND.st; const now = Date.now();
+  /* machines */
+  const py = S ? sdPressY(S, now) : 4.6; SAND.pr.head.position.y = py; SAND.pr.rod.position.set(SAND.pr.p.x, py + .35 + (5.95 - py - .35)/2, SAND.pr.p.z); SAND.pr.rod.scale.y = Math.max(.05, (5.95 - py - .35)/1.6);
+  if (S && S.m.pr && S.m.pr !== SAND.prSeen){ SAND.prSeen = S.m.pr; if (now - S.m.pr < 1500){ playS('servo', {at:[SAND.pr.p.x, 3, SAND.pr.p.z], vol:2, rate:.6}); setTimeout(() => { playS('metal', {at:[SAND.pr.p.x, .5, SAND.pr.p.z], vol:3, rate:.5}); playS('thud', {at:[SAND.pr.p.x, .5, SAND.pr.p.z], vol:2.4, rate:.5}); if (Math.hypot(hw.x - SAND.pr.p.x, hw.z - SAND.pr.p.z) < 8){ [0, 1].forEach(i => pulse(i, .8, 120)); } }, 330); } }
+  const sp = S ? sdSawPos(S, now) : null; if (sp){ SAND.sw.g.position.copy(sp); SAND.sw.blade.rotation.x += dt*40; if (!SAND.sawSnd || now - SAND.sawSnd > 900){ SAND.sawSnd = now; playS('servo', {at:[sp.x, 1.1, sp.z], vol:1.6, rate:1.8}); } } else if (!SAND.sw.g.position.x) SAND.sw.g.position.copy(SAND.sw.a);
+  SAND.gr.rol.forEach((r, k) => { r.rotation.x += dt*(k ? -6 : 6); }); SAND.lp.m.material.emissiveIntensity = .6 + Math.sin(t*4)*.4; SAND.padM.material.opacity = .5 + Math.sin(t*3)*.3;
+  /* the NPCs */
+  const seen = new Set(); if (S) S.n.forEach(N => { seen.add(N.i); const R = sdAvFor(N); if (R.st !== N.st){ const fresh = R.st !== ''; if (N.st === 'd') sdDeathFx(R, N, fresh); if (N.st === 'g'){ R.gT = Date.now(); if (fresh){ playS('scream', {at:[N.x, 1, N.z], vol:2, rate:1.2}); playS('squish', {at:[N.x, .5, N.z], vol:2.4, rate:.6}); playS('bones', {at:[N.x, .5, N.z], vol:2.4}); R.sp = 1; } } R.st = N.st; }
+    else if (N.st === 'd' && N.dm !== R.dm && !R.corpse) sdDeathFx(R, N, true);
+    if (N.st === 'd' && N.k === 'crush' && !R.flat){ R.flat = 1; const C = GR.corpses.find(c => c.id === R.av.vid); if (C) C.G.scale.y = .18; else R.av.g.scale.y = .25; sdPool(R, N.x, N.z, 2); playS('bones', {at:[N.x, .4, N.z], vol:2.6, rate:.7}); sdBlood(V(N.x, .3, N.z), null, 40, true); }
+    if (!R.corpse) sdPose(R, N, t, dt);
+    if (N.st === 'g' && R.sp && goreOn() && Math.random() < .6){ const o = SAND.gr.out; grDrop(o, V(3 + Math.random()*3, Math.random()*1.5, (Math.random() - .5)*1.5), true); if (Math.random() < .05) sdChunk(o); } });
+  SAND.npc.forEach((R, i) => { if (!seen.has(i)) sdDrop(R); });
+  /* events: hits, shots by others, launches */
+  if (S && S.ev) S.ev.forEach(E => { if (E.n <= SAND.ev) return; if (SAND.evId !== S.id){ SAND.evId = S.id; SAND.ev = S.en; return; } SAND.ev = Math.max(SAND.ev, E.n); const R = SAND.npc.get(E.i);
+    if (E.k === 'fire' && E.by !== myId() && Array.isArray(E.p)){ if (SWPN[E.w] && SWPN[E.w].gun) gunshot(E.p[0], E.p[1], E.p[2]); if (Array.isArray(E.e)) sdTracer(V(E.p[0], E.p[1], E.p[2]), V(E.e[0], E.e[1], E.e[2])); }
+    else if (E.k === 'hit' && R && Array.isArray(E.p)){ const p = V(E.p[0], E.p[1], E.p[2]); sdBlood(p, E.v, E.hd ? 14 : 8, E.hd); playS('squish', {at:[p.x, p.y, p.z], vol:1.6, rate:.9 + Math.random()*.3}); if (SWPN[E.w] && !SWPN[E.w].gun) playS(E.w === 'bat' ? 'punch' : 'stab', {at:[p.x, p.y, p.z], vol:2}); else playS('bones', {at:[p.x, p.y, p.z], vol:1});
+      if (E.hd && SWPN[E.w] && SWPN[E.w].gun && !R.corpse && R.hol.length < 6){ const lp = R.av.head.worldToLocal(p.clone()); if (lp.lengthSq() > 1e-6){ lp.normalize().multiplyScalar(.165); R.hol.push(tbHole(R.av.head, lp, E.w === 'shotgun' ? 1.8 : 1.3)); } }
+      if (E.pt && R.dm.indexOf(E.pt) < 0 && !R.corpse){ R.dm += E.pt; if (goreOn()) try { grApply(R.av.vid, E.pt, 0, true); } catch(e){} } }
+    else if (E.k === 'launch' && R){ playS('whoosh', {at:[SAND.lp.p.x, 1, SAND.lp.p.z], vol:2.4, rate:.7}); playS('scream', {at:[SAND.lp.p.x, 2, SAND.lp.p.z], vol:1.6, rate:1.2}); }
+    else if (E.k === 'full' && SAND.host) say('That is the most NPCs at once (' + SNPC_MAX + '). Clear some first.', 3); });
+  /* the counter */
+  const ck = S ? S.n.filter(N => N.st === 'a').length + '/' + S.n.length : '0/0'; if (ck !== SAND.ck){ SAND.ck = ck; const g = SAND.cntG; g.clearRect(0, 0, 512, 128); g.fillStyle = 'rgba(20,22,24,.85)'; g.fillRect(0, 0, 512, 128); g.fillStyle = '#60ff80'; g.font = '700 46px ' + FM; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ALIVE ' + ck.split('/')[0] + '  /  ' + ck.split('/')[1] + ' NPCS', 256, 64); SAND.cntT.needsUpdate = true; }
+  sdFxTick(dt); sdInput(dt, t, hw, S); sdVrMelee(dt); if (SAND.qDirty && performance.now() - (SAND.qAt || 0) > 60){ SAND.qDirty = false; SAND.qAt = performance.now(); pub({sq:SAND.myQ.slice()}); }
+  SAND.pools.forEach(P => { P.t += dt; const s = Math.min(1, P.t/5)*P.s*1.1 + .05; P.m.scale.setScalar(s); });
+  /* other players' weapons in their hands */
+  ps.forEach(p => { const av = avs.get(p.peer); if (!av) return; const w = p.presence.sw || ''; if (av.sdW !== w){ if (av.sdWm){ av.hr.remove(av.sdWm); av.sdWm = null; } av.sdW = w; if (w && SWPN[w]){ av.sdWm = sdWpnModel(w); av.hr.add(av.sdWm); } } if (av.sdWm){ const hs = av.hr.scale.x || 1; av.sdWm.scale.setScalar(1/hs); } });
+  if (Math.hypot(hw.x - SAND.out.x, hw.z - SAND.out.z) < 1.3 && performance.now() > portalLock) sdLeave(); }
+/* the gore bits that fly out of the grinder */
+function sdChunk(o){ const m = organMesh('meat'); if (!m) return; m.position.copy(o); m.scale.multiplyScalar(.6); SAND.g.add(m); SAND.fx.push({m, v:V(3 + Math.random()*3, 1 + Math.random()*2, (Math.random() - .5)*2), t:0}); }
+function sdTracer(a, b){ const g = new THREE.BufferGeometry().setFromPoints([a, b]), l = new THREE.Line(g, new THREE.LineBasicMaterial({color:0xffe0a0, transparent:true, opacity:.8})); SAND.g.add(l); SAND.fx.push({m:l, t:0, line:1}); }
+function sdFxTick(dt){ for (let k = SAND.fx.length - 1; k >= 0; k--){ const F = SAND.fx[k]; F.t += dt; if (F.line){ F.m.material.opacity = Math.max(0, .8 - F.t*8); if (F.t > .12){ SAND.g.remove(F.m); F.m.geometry.dispose(); SAND.fx.splice(k, 1); } continue; }
+  if (F.m.position.y > .05){ F.v.y -= 14*dt; F.m.position.addScaledVector(F.v, dt); F.m.rotation.x += dt*5; if (F.m.position.y <= .05){ F.m.position.y = .05; F.v.set(0, 0, 0); } } if (F.t > 40){ SAND.g.remove(F.m); SAND.fx.splice(k, 1); } }
+  while (SAND.fx.length > 80){ const F = SAND.fx.shift(); SAND.g.remove(F.m); } }
+/* ---------- my hands: weapons, grabbing, buttons ---------- */
+function sdAim(){ const vr = renderer.xr.isPresenting && hands[1 - HL()].has; if (vr){ const c = renderer.xr.getController(1 - HL()); const q = c.getWorldQuaternion(new THREE.Quaternion()); const o = SAND.wm && SAND.wm.userData.muz ? SAND.wm.userData.muz.getWorldPosition(V()) : hands[1 - HL()].vis.clone(); return {o, d:V(0, 0, -1).applyQuaternion(q), q}; }
+  const q = camera.getWorldQuaternion(new THREE.Quaternion()), o = headW(); return {o, d:V(0, 0, -1).applyQuaternion(q), q}; }
+function sdHitTest(o, d, max){ let best = null; SAND.npc.forEach(R => { if (R.corpse || R.st === 'g') return; const a = R.av; const tests = [[a.head.getWorldPosition(V()), .19, 1], [a.torso.getWorldPosition(V()), .34, 0], [a.torso.getWorldPosition(V()).add(V(0, -.45, 0)), .3, 0]];
+  tests.forEach(T => { const oc = o.clone().sub(T[0]), b = oc.dot(d), c = oc.lengthSq() - T[1]*T[1], h = b*b - c; if (h < 0) return; const s = -b - Math.sqrt(h); if (s < 0 || s > max) return; if (!best || s < best.s) best = {s, R, hd:T[2], p:o.clone().addScaledVector(d, s), c:T[0]}; }); }); return best; }
+function sdArmPart(best, d){ if (best.hd) return ''; const a = best.R.av, side = V(1, 0, 0).applyQuaternion(a.torso.quaternion), off = best.p.clone().sub(best.c).dot(side); return Math.abs(off) > .17 ? (off > 0 ? 'R' : 'L') : ''; }
+function sdEquip(id){ if (SAND.wm){ if (SAND.wm.parent) SAND.wm.parent.remove(SAND.wm); SAND.wm = null; } SAND.w = id || ''; if (id){ SAND.wm = sdWpnModel(id); scene.add(SAND.wm); playS('gunmove', {vol:1.2}); say(SWPN[id].n + (SWPN[id].gun ? ': click / trigger to shoot.' : ': click / swing to hit.') + ' Q drops it.', 3); } pub({sw:SAND.w}); }
+function sdInput(dt, t, hw, S){ const vr = renderer.xr.isPresenting, gpR = gps[1 - HL()], gpL = gps[HL()];
+  /* the weapon in my hand */
+  const A = sdAim(); if (SAND.wm){ if (vr && hands[1 - HL()].has){ SAND.wm.position.copy(hands[1 - HL()].vis); SAND.wm.quaternion.copy(A.q); } else { SAND.wm.position.copy(hw).add(V(.2, -.2, -.4).applyQuaternion(A.q)); SAND.wm.quaternion.copy(A.q); if (!SWPN[SAND.w].gun){ const sw = Math.max(0, 1 - (performance.now() - SAND.fireAt)/250); SAND.wm.rotateX(-sw*1.4 + .3); } } }
+  const trig = stickTrig(), edge = trig && !SAND.trP; SAND.trP = trig; const ek = !!keys.KeyE, eEdge = ek && !SAND.eP; SAND.eP = ek; const qk = !!keys.KeyQ, qEdge = qk && !SAND.qP; SAND.qP = qk;
+  /* buttons and the weapon table: touch, or look and press E / click */
+  const lookAt = (p, max) => { const d = p.clone().sub(A.o); const L = d.length(); if (L > max) return 9; return d.normalize().angleTo(A.d); };
+  let used = false;
+  SAND.btn.forEach(B => { const p = B.m.getWorldPosition(V()); const touch = hands.some(h => h.has && h.vis.distanceTo(p) < .18); const nearE = (eEdge || (edge && !SAND.w)) && lookAt(p, 3.5) < .14; if ((touch && !B.pr) || nearE){ used = true; beep(660, .08, 'triangle', .1); if (B.k === 'spawn1') sdAct('spawn', {c:1}); else if (B.k === 'spawn5') sdAct('spawn', {c:5}); else sdAct(B.k); } B.pr = touch; });
+  SAND.rack.forEach(Rk => { const touch = hands.some(h => h.has && h.vis.distanceTo(Rk.p) < .2) && (gpR && gpR.buttons[1] && gpR.buttons[1].pressed || trig); const look = (eEdge || (edge && SAND.w !== Rk.id)) && lookAt(Rk.p, 3) < .12; if ((touch || look) && SAND.w !== Rk.id && performance.now() > (SAND.eqLock || 0)){ SAND.eqLock = performance.now() + 600; used = true; sdEquip(Rk.id); } });
+  if (qEdge && SAND.w){ sdEquip(''); used = true; }
+  /* grabbing an NPC: E on PC, grip in VR (left hand, or the right one if it is empty) */
+  const grabHand = vr ? [HL(), 1 - HL()].find(i => hands[i].has && gps[i] && gps[i].buttons[1] && gps[i].buttons[1].pressed && (i === HL() || !SAND.w)) : null;
+  if (SAND.hold){ const hp = vr && SAND.hold.hand != null ? hands[SAND.hold.hand].vis.clone() : hw.clone().add(V(0, -.1, -1.3).applyQuaternion(A.q)); SAND.hp = hp; if (performance.now() - (SAND.shAt || 0) > 90){ SAND.shAt = performance.now(); pub({sh:[+hp.x.toFixed(2), +hp.y.toFixed(2), +hp.z.toFixed(2)]}); }
+    SAND.hv = SAND.hv || V(); if (SAND.hpp) SAND.hv.lerp(hp.clone().sub(SAND.hpp).divideScalar(Math.max(dt, .008)), .4); SAND.hpp = hp.clone();
+    const rel = vr ? !(gps[SAND.hold.hand] && gps[SAND.hold.hand].buttons[1] && gps[SAND.hold.hand].buttons[1].pressed) : eEdge; if (rel){ const v = vr ? SAND.hv.clone().multiplyScalar(1.4) : A.d.clone().multiplyScalar(7).add(V(0, 3, 0)); sdAct('drop', {i:SAND.hold.i, v:[+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]}); SAND.hold = null; SAND.hpp = null; pub({sh:null}); used = true; } }
+  else if ((eEdge && !used) || grabHand != null){ let best = null, bd = vr ? .45 : 2.4; SAND.npc.forEach(R => { if (R.corpse || R.st === 'g') return; const c = R.av.torso.getWorldPosition(V()); const from = grabHand != null ? hands[grabHand].vis : hw; const d = c.distanceTo(from); if (d < bd && (vr || lookAt(c, 2.4) < .5)){ bd = d; best = R; } });
+    if (best && !(grabHand != null && SAND.grabLock)){ SAND.hold = {i:best.i, hand:grabHand}; SAND.hp = best.av.head.getWorldPosition(V()); sdAct('grab', {i:best.i}); playS('cloth', {vol:1.4}); used = true; } SAND.grabLock = grabHand != null; }
+  if (grabHand == null) SAND.grabLock = false;
+  /* using the weapon */
+  if (!SAND.w || used) return; const W = SWPN[SAND.w], now = performance.now(), want = W.auto ? trig : edge; if (!want || now - SAND.fireAt < W.rate*1000) return;
+  if (W.gun){ SAND.fireAt = now; const muz = SAND.wm.userData.muz.getWorldPosition(V()); gunshot(muz.x, muz.y, muz.z); if (SAND.wm.userData.flash){ SAND.wm.userData.flash.intensity = 6; setTimeout(() => { if (SAND.wm && SAND.wm.userData.flash) SAND.wm.userData.flash.intensity = 0; }, 60); } pulse(1 - HL(), .7, 60);
+    let endP = A.o.clone().addScaledVector(A.d, 40);
+    for (let k = 0; k < W.pel; k++){ const d = A.d.clone().add(V((Math.random() - .5)*W.spr*2, (Math.random() - .5)*W.spr*2, (Math.random() - .5)*W.spr*2)).normalize(); const B = sdHitTest(A.o, d, 60); const e = B ? B.p : A.o.clone().addScaledVector(d, 40); if (k === 0) endP = e; sdTracer(muz, e);
+      if (B){ const close = B.s < 3; const pt = B.hd && (SAND.w === 'shotgun' && close) ? 'D' : ''; sdAct('hit', {i:B.R.i, d:B.hd ? W.hd : W.dmg, hd:B.hd, w:SAND.w, p:[+B.p.x.toFixed(2), +B.p.y.toFixed(2), +B.p.z.toFixed(2)], v:[+d.x.toFixed(2), +d.y.toFixed(2), +d.z.toFixed(2)], pt}); } }
+    sdAct('fire', {w:SAND.w, p:[+muz.x.toFixed(2), +muz.y.toFixed(2), +muz.z.toFixed(2)], e:[+endP.x.toFixed(2), +endP.y.toFixed(2), +endP.z.toFixed(2)]}); return; }
+  /* melee: a click swings on PC; in VR the blade has to move fast through them */
+  if (!vr){ SAND.fireAt = now; playS('whoosh', {vol:1, rate:1.4}); const B = sdHitTest(A.o, A.d, W.reach); if (B) sdMelee(B, A.d, W); return; } }
+function sdMelee(B, d, W){ const pt = SAND.w === 'axe' ? (B.hd ? (Math.random() < .5 ? 'D' : '') : sdArmPart(B, d)) : (SAND.w === 'knife' && B.hd && Math.random() < .15 ? 'N' : ''); sdAct('hit', {i:B.R.i, d:B.hd ? SWPN[SAND.w].hd : SWPN[SAND.w].dmg, hd:B.hd, w:SAND.w, p:[+B.p.x.toFixed(2), +B.p.y.toFixed(2), +B.p.z.toFixed(2)], v:[+d.x.toFixed(2), +d.y.toFixed(2), +d.z.toFixed(2)], pt:pt === 'N' ? '' : pt}); pulse(1 - HL(), .9, 80); }
+/* VR melee: checked every frame from the blade's tip speed */
+function sdVrMelee(dt){ if (!renderer.xr.isPresenting || !SAND.w || SWPN[SAND.w].gun || !SAND.wm) return; const tip = SAND.wm.userData.muz.getWorldPosition(V()); const v = SAND.tipP ? tip.clone().sub(SAND.tipP).divideScalar(Math.max(dt, .008)) : V(); SAND.tipP = tip; const sp = v.length(); if (sp < 2.2 || performance.now() - SAND.fireAt < SWPN[SAND.w].rate*1000) return;
+  const d = v.clone().normalize(), B = sdHitTest(tip.clone().addScaledVector(d, -.25), d, .5); if (B){ SAND.fireAt = performance.now(); sdMelee(B, d, SWPN[SAND.w]); } }
+/* ---------- coming and going ---------- */
+function sdEnter(){ sdBuild(); if (modeRoom) leaveModeRoom(true); if (TBL.in) tbLeave(true); zone = 'SB'; SAND.in = true; SAND.g.visible = true; SAND.myN = 0; SAND.myQ = []; SAND.done = {}; SAND.st = null; SAND.ev = 0; SAND.evId = null; SAND.hold = null;
+  if (!SAND.fog0) SAND.fog0 = {c:scene.fog.color.getHex(), d:scene.fog.density, bg:scene.background, hc:hemi.color.getHex(), hi:hemi.intensity};
+  rig.position.set(SDC.x, 0, SDC.z + SDH - 4); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = 0; pitch = 0; camera.rotation.set(0, 0, 0); } vel.set(0, 0, 0); hist.length = 0; portalLock = performance.now() + 2500;
+  pub({z:zone, sq:[], sb:null, sh:null, sw:''}); playS('doorclose', {vol:1}); say('SANDBOX. Spawn NPCs at the console, grab a weapon off the table, and use the machines. E grabs an NPC (grip in VR), click to attack, Q drops your weapon.', 9); }
+function sdLeave(quiet){ if (!SAND.in) return; SAND.in = false; SAND.g.visible = false; sdEquip(''); SAND.npc.forEach(R => sdDrop(R)); SAND.st = null; SAND.hold = null; SAND.pools.forEach(P => SAND.g.remove(P.m)); SAND.pools = []; SAND.fx.forEach(F => SAND.g.remove(F.m)); SAND.fx = [];
+  if (SAND.fog0){ scene.fog.color.setHex(SAND.fog0.c); scene.fog.density = SAND.fog0.d; scene.background = SAND.fog0.bg; hemi.color.setHex(SAND.fog0.hc); hemi.intensity = SAND.fog0.hi; }
+  if (!quiet){ zone = 'L'; rig.position.set(SDX_DOOR, 0, -13.6); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = Math.PI; camera.rotation.set(0, yaw, 0); } vel.set(0, 0, 0); portalLock = performance.now() + 2500; } pub({z:zone, sq:null, sb:null, sh:null, sw:''}); }
+/* the sandbox door in the lobby, on the back wall */
+const SDX_DOOR = -8, sdDoor = {g:new THREE.Group(), l:null, r:null, open:0};
+(function(){ const g = sdDoor.g; g.position.set(SDX_DOOR, 0, -15.98); lobbyG.add(g);
+  const om = new THREE.MeshStandardMaterial({color:0xd8742a, roughness:.7}), gm = new THREE.MeshStandardMaterial({color:0x7d8287, roughness:.8}), back = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 4.4), new THREE.MeshBasicMaterial({color:0x9aa4ae})); back.position.set(0, 2.2, .02); g.add(back);
+  [-1, 1].forEach(s => { const d = new THREE.Mesh(new THREE.BoxGeometry(1.8, 4.4, .2), gm); d.position.set(s*.9, 2.2, .15); g.add(d); const st = new THREE.Mesh(new THREE.BoxGeometry(1.8, .3, .22), om); st.position.set(0, .6, 0); d.add(st); const st2 = st.clone(); st2.position.y = 1.4; d.add(st2); if (s < 0) sdDoor.l = d; else sdDoor.r = d; });
+  [-2, 2].forEach(x => { const p = new THREE.Mesh(new THREE.BoxGeometry(.4, 5, .5), om); p.position.set(x, 2.5, .2); g.add(p); }); const hd = new THREE.Mesh(new THREE.BoxGeometry(4.4, .7, .5), om); hd.position.set(0, 4.75, .2); g.add(hd);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .5), new THREE.MeshBasicMaterial({map:labelTex('SANDBOX', '#ffffff', 900, 130, 96), transparent:true, fog:false})); sg.position.set(0, 4.78, .46); g.add(sg);
+  const sub = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .22), new THREE.MeshBasicMaterial({map:labelTex('TEST MAP  /  WEAPONS, MACHINES, NPCS', '#d8dadc', 900, 60, 30), transparent:true, fog:false})); sub.position.set(0, 5.25, .46); g.add(sub); })();
+function sdDoorTick(dt, hw){ if (modeRoom || banPend) return; const d = Math.hypot(hw.x - SDX_DOOR, hw.z + 15.9), want = d < 4 ? 1 : 0; sdDoor.open += Math.sign(want - sdDoor.open)*Math.min(Math.abs(want - sdDoor.open), dt*.9); sdDoor.l.position.x = -.9 - sdDoor.open*1.7; sdDoor.r.position.x = .9 + sdDoor.open*1.7;
+  if (want !== sdDoor.want){ if (sdDoor.want !== undefined) playS(want ? 'dooropen' : 'doorclose', {at:[SDX_DOOR, 2, -15.8], vol:1.4}); sdDoor.want = want; }
+  if (sdDoor.open > .8 && hw.z < -15.1 && Math.abs(hw.x - SDX_DOOR) < 1.5 && performance.now() > portalLock){ portalLock = performance.now() + 2500; if (round) return deny('Finish your round first.'); sdEnter(); } }
+
 function tbHeadPos(i, S){ const s = S && S.seats[i]; if (s && s.p.indexOf('bot:') !== 0){ if (s.p === myId()) return headW(); const pr = (zonePeers().find(p => p.peer === s.p) || {}).presence; if (pr && Array.isArray(pr.p)) return V(pr.p[0], pr.p[1], pr.p[2]); }
   const b = TBL.bots[i] || TBL.corpses[i]; if (b){ return b.head.getWorldPosition(V()); } return tbSeatPos(i).setY(1.2); }
 function tbRay(){ if (renderer.xr.isPresenting && hands[1 - HL()].has){ const c = renderer.xr.getController(1 - HL()), o = c.getWorldPosition(V()), d = V(0, 0, -1).applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion())); return {o, d}; } return {o:headW(), d:camera.getWorldDirection(V())}; }
@@ -9406,6 +9647,7 @@ const GL = {t:0, on:false, mon:null};
 function outOfMap(hw){ if (hw.y < -6) return true;
   if (state === 'level' && !GL.on) return hw.x < X0 - 4 || hw.x > X0 + NX*C + 4 || hw.z < Z0 - 4 || hw.z > Z0 + NZ*C + 4 || hw.y > CH + 4;
   if (state === 'arena'){ const inHall = Math.abs(hw.x) < 27 && Math.abs(hw.z) < 27, inWR = Math.abs(hw.x - WR.x) < 10 && Math.abs(hw.z - WR.z) < 10, inTV = Math.abs(hw.x - TVR.x) < 11 && Math.abs(hw.z - TVR.z) < 9; return !(inHall || inWR || inTV) || hw.y > AH + 2; }
+  if (state === 'lobby' && typeof SAND !== 'undefined' && SAND.in) return hw.y > 20 || Math.abs(hw.x - SDC.x) > SDH + 3 || Math.abs(hw.z - SDC.z) > SDH + 3;
   if (state === 'lobby') return hw.y > LH + 3 || hw.x < -96 || hw.x > 96 || hw.z < -92 || hw.z > 60;
   return false; }
 function glitchTick(dt, t, hw){
@@ -10381,7 +10623,7 @@ function s09Frame(){
     if (state === 'es') esTick(dt, t, hw);
     if (state === 'story') storyTick(dt, t, hw);
     if (state === 'lobby'){
-      lobbyAnim(t, dt, hw); dpDoorTick(dt, hw); rrDoorTick(dt, hw);
+      lobbyAnim(t, dt, hw); dpDoorTick(dt, hw); rrDoorTick(dt, hw); sdDoorTick(dt, hw);
       roomDoorTick(hw); cycleTick(dt, t, hw); backBlend(); esGateTick(dt, t, hw); esLobbyDoorTick(hw); if (modeRoom !== 'm') roomTick(dt, t, hw); cmSwTick();
       termTouch();
     } else if (state === 'level' && !dead){
@@ -10398,7 +10640,7 @@ function s09Frame(){
     pubT += dt; if (pubT > (state === 'arena' && R && R.peers().length > 16 ? .1 : .066)){ pubT = 0; pub(); }
     const seenIds = new Set();
     zonePeers().forEach(p => { if (p.presence.d || p.presence.jl || (p.presence.td && zone === 'TR' && !tbDeadMe())) return; seenIds.add(p.peer); let a = avs.get(p.peer); if (!a){ a = makeAvatar(); avs.set(p.peer, a); } a.vid = p.peer; a.g.visible = true; const base = state === 'arena' ? dpTag(p) : p.presence, ip = R && R.pose ? R.pose(p.peer) : null; a.ip = !!(ip && ip.p); setAv(a, a.ip ? Object.assign({}, base, ip) : base, reveal); propRender(p, a); });
-    avs.forEach((a, k) => { if (!seenIds.has(k)){ scene.remove(a.g); avs.delete(k); } }); cmTick(dt, t); propTick(dt); propCleanup(seenIds); gibTick(dt); sinewTick(dt); grFrame(dt, t, hw); dzStaticTick(); kfxTick(dt); kindAbilityTick(dt); modTick(dt, t, hw); try { tbTick(dt, t, hw); } catch(e){ console.error('[S09] table', e); } lobbyCull(hw); poolTick(dt, t, hw); glitchTick(dt, t, hw);
+    avs.forEach((a, k) => { if (!seenIds.has(k)){ scene.remove(a.g); avs.delete(k); } }); cmTick(dt, t); propTick(dt); propCleanup(seenIds); gibTick(dt); sinewTick(dt); grFrame(dt, t, hw); dzStaticTick(); kfxTick(dt); kindAbilityTick(dt); modTick(dt, t, hw); try { tbTick(dt, t, hw); } catch(e){ console.error('[S09] table', e); } try { sdTick(dt, t, hw); } catch(e){ console.error('[S09] sandbox', e); } lobbyCull(hw); poolTick(dt, t, hw); glitchTick(dt, t, hw);
     const showSelf = renderer.xr.isPresenting && !dead && (hands[0].has || hands[1].has);
     selfAv.g.visible = showSelf && !(mkRole() && !(isBM() && bmEl() < bmT().tf1 + bmT().rd)) && !clMon;
     if (showSelf){ const hh = headW(), yy = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ').y + rig.rotation.y; vrHandPose(); setAv(selfAv, {c:myColor, n:'', o:0, cs:myCosArr(), hq:myHq, hf:myHf, hd:myHd(), p:[hh.x, hh.y, hh.z], a:(hands[HL()].has ? hands[HL()].vis : hh).toArray(), b:(hands[1 - HL()].has ? hands[1 - HL()].vis : hh).toArray(), r:yy}, false); selfAv.head.visible = false; selfAv.tag.s.visible = false; selfAv.own.visible = false; hands.forEach(h => { h.mesh.visible = false; }); }
