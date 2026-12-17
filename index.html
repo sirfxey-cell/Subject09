@@ -988,9 +988,11 @@ function rects(){
 /* credits: who made what */
 const CRED = [
   ['THE GAME', [['BADGORILLA', 'OWNER OF VELTRIX STUDIOS', 1], ['CREATOR, DIRECTOR AND LEAD DESIGNER', ''], ['GAME DESIGN, STORY AND WRITING', 'STORY 1: INTAKE, STORY 2: THE CHAIR'], ['EVERY GAME MODE', 'DEATH PENALTY, BE THE MONSTER, HIDE AND SEEK, THE TABLE, ENDLESS SHIFT'], ['MONSTERS, FACES AND JUMPSCARES', 'THE RARE ONE, THE CHAMBERS, THE LONG ONE'], ['MAPS AND LEVELS', 'THE LOBBY, THE BACKROOMS, THE ARENA, THE TABLE ROOM'], ['ART DIRECTION, SOUND DIRECTION AND MUSIC', ''], ['PROGRAMMING, MULTIPLAYER AND VR', ''], ['TESTING, COMMUNITY AND EVERYTHING ELSE', '']]],
-  ['SOUNDS AND TOOLS', [['SOUND DESIGN AND MIXING', 'BADGORILLA, OWNER OF VELTRIX STUDIOS', 1], ['RECORDED SOUND EFFECTS', 'FILMCOW ROYALTY FREE SFX LIBRARY'], ['OCULUS AUDIO PACK 01', 'OCULUS VR (CC BY 4.0)'], ['CREATURE SOUNDS', 'RUBBERDUCK (CC0)'], ['DRONES AND AMBIENCE', 'BEN BURNES (CC0)'], ['HEAD SCAN', 'LEE PERRY-SMITH, INFINITE-REALITIES (CC BY 3.0)'], ['3D ENGINE', 'THREE.JS (MIT)'], ['THANK YOU FOR PLAYING', 'MADE BY BADGORILLA, OWNER OF VELTRIX STUDIOS', 1]]]];
-function credDraw(g){ const P = CRED[ui.cp || 0]; g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'CREDITS  /  ' + P[0], 36, 80, 3); let y = 120;
-  P[1].forEach(q => { const big = q[2] === 1; g.font = (big ? '700 30px ' : '600 19px ') + FS; g.fillStyle = big ? '#f0c040' : '#e4e6e7'; spaced(g, q[0], 36, y, big ? 4 : 2); if (q[1]){ g.font = '400 13px ' + FM; g.fillStyle = big ? '#c9a640' : '#8b9093'; spaced(g, q[1], 36, y + (big ? 22 : 17), 1); } y += big ? 46 : (q[1] ? 38 : 28); }); }
+  ['SOUNDS AND TOOLS', [['SOUND DESIGN AND MIXING', 'BADGORILLA, OWNER OF VELTRIX STUDIOS', 1], ['RECORDED SOUND EFFECTS', 'FILMCOW ROYALTY FREE SFX LIBRARY'], ['OCULUS AUDIO PACK 01', 'OCULUS VR (CC BY 4.0)'], ['CREATURE SOUNDS', 'RUBBERDUCK (CC0)'], ['DRONES AND AMBIENCE', 'BEN BURNES (CC0)'], ['HEAD SCAN', 'LEE PERRY-SMITH, INFINITE-REALITIES (CC BY 3.0)'], ['3D MODELS', 'MADE IN BLENDER'], ['3D ENGINE', 'THREE.JS (MIT)'], ['THANK YOU FOR PLAYING', 'MADE BY BADGORILLA, OWNER OF VELTRIX STUDIOS', 1]]]];
+function credDraw(g){ const P = CRED[ui.cp || 0], two = (ui.cp || 0) === 1; g.font = '400 15px ' + FM; g.fillStyle = '#6c7174'; spaced(g, 'CREDITS  /  ' + P[0], 36, 80, 3); let y = 120;
+  P[1].forEach(q => { const big = q[2] === 1; g.textAlign = 'left'; g.font = (big ? '700 30px ' : '600 19px ') + FS; g.fillStyle = big ? '#f0c040' : '#e4e6e7'; spaced(g, q[0], 36, y, big ? 4 : 2);
+    if (q[1] && two && !big){ g.textAlign = 'right'; g.font = '400 13px ' + FM; g.fillStyle = '#8b9093'; spaced(g, q[1], 732, y, 1); g.textAlign = 'left'; y += 31; return; }
+    if (q[1]){ g.font = '400 13px ' + FM; g.fillStyle = big ? '#c9a640' : '#8b9093'; spaced(g, q[1], 36, y + (big ? 22 : 17), 1); } y += big ? 46 : (q[1] ? 37 : 27); }); }
 function drawTerm(){
   if (banView()){ banDraw(tg); tTex.needsUpdate = true; return; }
   const g = tg; g.fillStyle = '#0f1011'; g.fillRect(0, 0, 768, 512); for (let y=0;y<512;y+=3){ g.fillStyle = 'rgba(255,255,255,.016)'; g.fillRect(0, y, 768, 1); }
@@ -2804,7 +2806,7 @@ function locomote(dt){
     const grip = renderer.xr.getControllerGrip(i), h = hands[i];
     if (!grip.visible || !conn[i]){ h.has = false; h.mesh.visible = false; continue; }
     tmp.set(0, 0, -.04).applyMatrix4(grip.matrix); h.vis.copy(tmp).multiplyScalar(rig.scale.x).applyQuaternion(rig.quaternion).add(rig.position); amLong(h.vis); nrm.copy(h.vis); let t = collide(h.vis, HR, HR); nrm.subVectors(h.vis, nrm); const nl = nrm.length(); if (nl > 1e-6) nrm.divideScalar(nl); else nrm.set(0, 1, 0); if (AM.pl[i] && h.vis.y < AM.pl[i].y){ h.vis.y = AM.pl[i].y; nrm.set(0, 1, 0); t = true; }
-    if (t && !h.touch && h.has){ const sp = tmp2.copy(tmp).sub(h.prev).length()/dt; pulse(i, Math.min(.9, .12 + sp*.14), 30 + Math.min(40, sp*10)); if (sp > .6) beep(85 + Math.random()*40, .07, 'triangle', Math.min(.12, .02 + sp*.025)); } h.touch = t;
+    if (t && !h.touch && h.has){ const sp = tmp2.copy(tmp).sub(h.prev).length()/dt; pulse(i, Math.min(.9, .12 + sp*.14), 30 + Math.min(40, sp*10)); if (sp > .6) playS('tap', {at:[h.vis.x, h.vis.y, h.vis.z], vol:Math.min(1.3, .25 + sp*.3), rate:.9 + Math.random()*.2, rv:.04}); } h.touch = t;
     if (t && h.has){
       tmp2.copy(tmp).sub(h.prev).multiplyScalar(rig.scale.x).applyQuaternion(rig.quaternion);
       const into = tmp2.dot(nrm);
@@ -4140,6 +4142,7 @@ const SG = {
   hit:['hit1','hit2','hit3'], drone:['drone1'], hum:['hum1'], room:['room1'], strings:['strings1','strings2'], win:['win1'], lose:['lose1'], dooropen:['dooropen'], doorclose:['doorclose'],
   servo:['servo1','servo2'], clank:['clank1','clank2','clank3'], lever:['lever1','lever2'], ui_ok:['ui_ok'], ui_back:['ui_back'], ui_open:['ui_open'], ui_err:['ui_err'], tick:['tick1','tick2'],
   phonering:['phonering1'], mouth:['mouth1','mouth2','mouth3','mouth4','mouth5','mouth6'], vent:['vent1'],
+  tap:['tap1','tap2','tap3','tap4','tap5','tap6'],
   gunshot:['gunshot1','gunshot2','gunshot3'], dryfire:['dryfire1','dryfire2','dryfire3'], gunmove:['gunmove1','gunmove2'], knock:['knock1','knock2','knock3'], glitch:['glitch1','glitch2','glitch3','glitch4'], key:['key1','key2','key3','key4','key5'], gore:['gore1','gore2','gore3','squish1','squish2'], stab:['stab1','stab2','stab3'], heart:['heart1'], thud:['thud1','thud2','thud3'], static:['static1'], hiss:['hiss1'], ding:['ding1'],
   scream:['scream1'], screech:['screech1','screech2'], airvent:['airvent'], rarebreath:['rarebreath'], rarescream:['rarescream'], paper:['paper1'], breath:['breath1','breath2'], grunt:['grunt1','grunt2','grunt3','grunt4'],
   squish:['squish1','squish2','squish3','squish4'], punch:['punch1','punch2','punch3','punch4','punch5'], tear:['tear1'], hurt:['hurt1','hurt2','scream2'], poweroff:['poweroff1','poweroff2'], ebox:['ebox1'], magic:['magic1','magic2'],

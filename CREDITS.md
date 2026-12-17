@@ -23,7 +23,7 @@ the Oculus Audio Pack subway sound.
 
 Gunshots, dry fire, revolver handling, knocks, glitches, key and button clicks, gore, stabs, heartbeats, thuds, static,
 hiss, the glass ding (also used for the music box), mouth sounds (muffled talking), the old phone ring and the ventilation
-hum (`gunshot*`, `dryfire*`, `gunmove*`, `knock*`, `glitch*`, `key*`, `gore*`, `stab*`, `heart1`, `thud*`, `static1`,
+hum, and the hand taps on the floor and walls (`tap*`, `gunshot*`, `dryfire*`, `gunmove*`, `knock*`, `glitch*`, `key*`, `gore*`, `stab*`, `heart1`, `thud*`, `static1`,
 `hiss1`, `ding1`, `mouth*`, `phonering1`, `vent1`) are recordings from the **FilmCow Royalty Free Sound Effects Library**
 (https://filmcow.itch.io/filmcow-sfx), cut, layered and converted to mono MP3 for this game. The gunshots are new mixes of
 FilmCow recordings (a pop and a heavy body fall, pitched down, with echo).
