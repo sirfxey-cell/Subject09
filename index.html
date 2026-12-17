@@ -2438,22 +2438,42 @@ function scareHit(X, dest, t, v, pre){ if (!X || !dest) return; v = v || 1; try 
   for (let k = 0; k < 5; k++){ const tt = t + .03 + k*(.05 + Math.random()*.09), m = X.sampleRate*.03|0, cb = X.createBuffer(1, m, X.sampleRate), cd = cb.getChannelData(0); for (let q = 0; q < m; q++) cd[q] = (Math.random()*2 - 1)*Math.pow(1 - q/m, 6); const s = X.createBufferSource(), bp = X.createBiquadFilter(), g = X.createGain(); s.buffer = cb; bp.type = 'bandpass'; bp.frequency.value = 1400 + Math.random()*1800; bp.Q.value = 2; g.gain.value = 1.4*v; s.connect(bp); bp.connect(g); g.connect(dest); s.start(tt); }
   } catch(e){} }
 function scareCrack(X, t, v){ if (!X) return; try { for (let k = 0; k < 3; k++){ const tt = t + k*.035, m = X.sampleRate*.025|0, cb = X.createBuffer(1, m, X.sampleRate), cd = cb.getChannelData(0); for (let q = 0; q < m; q++) cd[q] = (Math.random()*2 - 1)*Math.pow(1 - q/m, 8); const s = X.createBufferSource(), bp = X.createBiquadFilter(), g = X.createGain(); s.buffer = cb; bp.type = 'bandpass'; bp.frequency.value = 2200 + k*500; bp.Q.value = 3; g.gain.value = 1.6*(v || 1); s.connect(bp); bp.connect(g); g.connect(X.destination); s.start(tt); } } catch(e){} }
-function deathSting(sub, tex){ if (DJ){ DJ.S.kill(); DJ = null; } if (!tex) return 0; msg = ''; msgT = 0; try { drawHud(); } catch(e){}
-  let v = SCV.n === 0 ? 1 : Math.random()*4|0; if (v === SCV.last) v = (v + 1 + (Math.random()*3|0)) % 4; if (SCV.force != null) v = SCV.force; SCV.last = v; SCV.n++;
-  const D = v === 0 ? .26 : v === 1 ? 1.1 + Math.random()*1.3 : v === 2 ? 1.5 + Math.random()*1.1 : .9 + Math.random()*.7;
+/* the picture jumpscare, directed. u = seconds from the hit; below 0 is the build-up.
+   what works on people who are hard to scare: they can't learn the rhythm (the wait is never the same), the face sometimes sits there silently
+   long enough for the brain to understand what it is looking at before the sound hits, a harmless bang first so they relax, and a second hit after they think it is over */
+function scarePhoto(tex, o){ const im = tex && tex.image, ar = im && im.width ? im.height/im.width : TALL_FH/TALL_FW, fw = ar > 1.3 ? TALL_FW : .62, sc = scareMake(tex, fw, fw*ar, {size:o.size || (ar > 1.3 ? .25 : .5)}), base = sc.base, W = {};
+  if (o.pre === 'static'){ const cvs = cv(256, 256), cx = cvs.getContext('2d'), id = cx.createImageData(256, 256); for (let k = 0; k < id.data.length; k += 4){ const q = Math.random()*255; id.data[k] = id.data[k + 1] = id.data[k + 2] = q; id.data[k + 3] = 255; } cx.putImageData(id, 0, 0); const tx = new THREE.CanvasTexture(cvs); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(3, 3);
+    W.st = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({map:tx, color:0x7a7a7a, depthTest:false, depthWrite:false, fog:false})); W.st.position.z = -.31; W.st.renderOrder = 998; W.st.visible = false; sc.g.add(W.st); }
+  W.tick = (u) => {
+    if (u < 0){ const pu = u + o.D; if (W.st) W.st.visible = false;
+      if (o.pre === 'stare'){ /* it is just there. small, far, dim, not moving, no sound. you have time to see it */
+        sc.tick(2); sc.r.visible = sc.c.visible = false; sc.f.visible = true; sc.f.rotation.z = 0; sc.g.position.set(0, 0, 0); const k = Math.min(1, pu/.9); sc.f.scale.setScalar(base*(.42 + pu*.03)); sc.f.material.color.setRGB(1.1 + k*1.1, 1 + k*1, 1 + k*1); return; }
+      if (o.pre === 'static'){ sc.tick(-1); W.st.visible = true; W.sf = (W.sf || 0) + 1; if (!CALM.on || W.sf % 8 === 0) W.st.material.map.offset.set(Math.random(), Math.random());
+        if (Math.random() < (CALM.on ? .02 : .07)){ sc.tick(2); sc.r.visible = sc.c.visible = false; sc.f.visible = true; sc.f.scale.setScalar(base*(.7 + Math.random()*.3)); sc.f.material.color.setRGB(.6, .6, .6); sc.g.position.set((Math.random() - .5)*.03, (Math.random() - .5)*.02, 0); } return; }
+      sc.tick(-1); return; }
+    if (W.st){ sc.g.remove(W.st); W.st.material.map.dispose(); W.st.material.dispose(); W.st = null; }
+    if (o.frz && u > o.frz && u < o.frz + .22) return; /* frozen mid-scream, like the game hung */
+    if (o.dt && u >= 1.05){ if (u < o.dt){ sc.tick(-1); return; } sc.base = base*1.3; u = u - o.dt; } /* it let go... then it is back, bigger */
+    sc.tick(u); };
+  W.kill = () => { if (W.st){ sc.g.remove(W.st); W.st.material.dispose(); W.st = null; } sc.kill(); };
+  W.tick(-o.D || -1); return W; }
+function deathSting(sub, tex){ if (DJ){ DJ.S.kill(); DJ = null; } if (!tex) return 0; if (tex.isCanvasTexture) tex = TALLTEX; msg = ''; msgT = 0; try { drawHud(); } catch(e){}
+  let v = SCV.n === 0 ? 1 : Math.random()*5|0; if (v === SCV.last) v = (v + 1 + (Math.random()*4|0)) % 5; if (SCV.force != null) v = SCV.force; SCV.last = v; SCV.n++;
+  /* 0 screamer: no wait at all. 1 stare: it sits there silent, then comes. 2 false scare: a bang in the dark, you relax, then it hits. 3 static. 4 long silence */
+  const D = v === 0 ? .1 : v === 1 ? .8 + Math.random()*1.2 : v === 2 ? 1.9 + Math.random()*1.2 : v === 3 ? .9 + Math.random()*.7 : 1.6 + Math.random()*1.2;
   const dbl = SCV.fdbl != null ? SCV.fdbl : SCV.n > 1 && Math.random() < .4, gap = .7 + Math.random()*.7, dt = dbl ? 1.05 + gap : 0, frz = Math.random() < .5 ? .34 + Math.random()*.14 : 0, now = performance.now();
-  DJ = {S:scare3D({t0:now + D*1000, tex, bg:true, pre:v === 1 ? 'stare' : v === 3 ? 'static' : '', preT:now, dt, frz}), t0:now + D*1000};
+  DJ = {S:scarePhoto(tex, {D, pre:v === 1 ? 'stare' : v === 3 ? 'static' : '', dt, frz}), t0:now + D*1000};
   const dur = D + (dbl ? dt + 1.1 : 1.15); DJ.dur = dur - D;
   const hit = (at, k, r) => { playS('scream', {vol:2*k, rate:.7*r, rv:0, delay:at}); playS('growl', {vol:2.4*k, rate:.55*r, rv:0, delay:at}); playS('bigroar', {vol:1.3*k, rate:1.2*r, delay:at}); playS('screech', {vol:1.4*k, rate:.9*r, delay:at + .02});
-    if (ac){ const t = ac.currentTime + at, dst = AU.master || ac.destination; scareBoom(ac, dst, t, 1.3*k); scareStinger(ac, dst, t, k); scareHit(ac, dst, t, k, v === 0 && at === D ? .24 : 0); }
+    if (ac){ const t = ac.currentTime + at, dst = AU.master || ac.destination; scareBoom(ac, dst, t, 1.3*k); scareStinger(ac, dst, t, k); scareHit(ac, dst, t, k, 0); }
     setTimeout(() => { [0, 1].forEach(i => pulse(i, 1, 900)); pcHit(750); hapt([380, 50, 160, 50, 600]); }, at*1000); };
   if (AU.master && ac){ const t = ac.currentTime, G = AU.master.gain; G.cancelScheduledValues(t); G.setValueAtTime(0, t); G.setValueAtTime(1, t + D);
     if (frz){ G.setValueAtTime(0, t + D + frz); G.setValueAtTime(1, t + D + frz + .22); }
     if (dbl){ G.setValueAtTime(0, t + D + 1.05); G.setValueAtTime(1, t + D + dt); } }
   hit(D, 1, 1); if (dbl) hit(D + dt, 1.15, 1.25);
   if (ac){ const t = ac.currentTime;
-    if (v === 1){ scareHeart(ac, t + .15, Math.max(2, (D - .3)/.75|0), .75, 1); scareBreath(ac, t, D, 1); scareCrack(ac, t + D - .2, 1); setTimeout(() => hapt([60, 130, 60, 560, 60, 130, 60]), 100); }
-    if (v === 2){ scareBreath(ac, t + .3, .9, .25); }
+    if (v === 1){ scareHeart(ac, t + .1, Math.max(1, (D - .2)/.7|0), .7, .7); setTimeout(() => hapt([50, 120, 50]), 80); }
+    if (v === 2){ scareBoom(ac, ac.destination, t + .05, .7); scareCrack(ac, t + .08, .8); setTimeout(() => hapt(120), 50); scareBreath(ac, t + 1, D - 1.1, .18); }
     if (v === 3) scareHiss(ac, t, D, 1); }
   return dur; }
 function djTick(){ if (!DJ) return; const u = (performance.now() - DJ.t0)/1000; DJ.S.tick(u);
@@ -6546,77 +6566,11 @@ function sSkinTex(){ const c = cv(512, 512), g = c.getContext('2d'); g.fillStyle
   for (let i = 0; i < 60; i++){ g.strokeStyle = 'rgba(' + (70 + Math.random()*40|0) + ',40,' + (70 + Math.random()*40|0) + ',' + (.15 + Math.random()*.3) + ')'; g.lineWidth = .6 + Math.random()*1.6; g.beginPath(); let x = Math.random()*512, y = Math.random()*512; g.moveTo(x, y); for (let k = 0; k < 8; k++){ x += (Math.random() - .5)*40; y += (Math.random() - .5)*40; g.lineTo(x, y); } g.stroke(); }
   for (let i = 0; i < 14; i++){ const x = Math.random()*512, y = Math.random()*512, r = 10 + Math.random()*40, rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, 'rgba(90,30,30,.35)'); rg.addColorStop(1, 'rgba(90,30,30,0)'); g.fillStyle = rg; g.fillRect(x - r, y - r, r*2, r*2); } return sRep(new THREE.CanvasTexture(c)); }
 const SC3 = {c:null, onHead:[]};
-function sCreature(){ if (SC3.c) return SC3.c; const g = new THREE.Group(), skin = new THREE.MeshMatcapMaterial({matcap:sMatcap(['#f2e6da', '#a89a8c'], '#2a1c18', 'rgba(170,20,10,.55)'), map:sSkinTex()}), dark = new THREE.MeshBasicMaterial({color:0x000000}),
-    gum = new THREE.MeshMatcapMaterial({matcap:sMatcap(['#c04040', '#601010'], '#200404')}), tooth = new THREE.MeshMatcapMaterial({matcap:sMatcap(['#fffbe8', '#c8bc98'], '#3a3020')}), C = {g};
-  /* the skull: long, the cheeks pulled in */
-  const head = new THREE.Group(); g.add(head); C.head = head; const sk = new THREE.Mesh(new THREE.SphereGeometry(.13, 28, 22), skin); sk.scale.set(.86, 1.28, .95); sk.position.y = .05; head.add(sk);
-  const brow = new THREE.Mesh(new THREE.SphereGeometry(.12, 20, 12, 0, Math.PI*2, 0, Math.PI*.45), skin); brow.scale.set(.95, .55, .9); brow.position.set(0, .09, .03); head.add(brow);
-  /* eyes: deep black sockets with a pinprick of white in each */
-  [-1, 1].forEach(s => { const so = new THREE.Mesh(new THREE.SphereGeometry(.034, 14, 10), dark); so.scale.set(1.2, .8, .6); so.position.set(s*.046, .065, .105); head.add(so); const p = new THREE.Mesh(new THREE.SphereGeometry(.0042, 8, 6), new THREE.MeshBasicMaterial({color:0xffffff})); p.position.set(s*.046 + s*.004, .064, .124); head.add(p); (C.pup = C.pup || []).push(p); }); C.pup = C.pup || [];
-  /* the mouth: a black hole ringed with teeth, and a jaw that drops far further than a jaw can */
-  const mouth = new THREE.Mesh(new THREE.CircleGeometry(.055, 24), dark); mouth.scale.set(1, .4, 1); mouth.position.set(0, -.04, .118); head.add(mouth); C.mouth = mouth;
-  const teeth = (par, y, n, up) => { for (let i = 0; i < n; i++){ const a = (i/(n - 1) - .5)*2.2, t = new THREE.Mesh(new THREE.ConeGeometry(.0065, .028 + Math.random()*.02, 5), tooth); t.position.set(Math.sin(a)*.05, y, .1 + Math.cos(a)*.012); t.rotation.z = up ? 0 : Math.PI; t.rotation.x = (Math.random() - .5)*.4; par.add(t); } };
-  teeth(head, -.025, 15, false); const jaw = new THREE.Group(); jaw.position.set(0, -.035, .02); head.add(jaw); C.jaw = jaw; const jm = new THREE.Mesh(new THREE.SphereGeometry(.1, 20, 14, 0, Math.PI*2, Math.PI*.45, Math.PI*.55), skin); jm.scale.set(.85, 1.25, .95); jm.position.y = -.02; jaw.add(jm);
-  const throat = new THREE.Mesh(new THREE.CircleGeometry(.05, 20), gum); throat.position.set(0, -.03, .09); throat.scale.set(1, .7, 1); jaw.add(throat); teeth(jaw, -.03, 15, true);
-  if (SC3.real){ const R = SC3.real; head.children.slice().forEach(ch => { head.remove(ch); }); const hm = new THREE.Mesh(R.geo, R.mat); hm.position.y = -.02; head.add(hm); C.realM = hm;
-    const gumM = new THREE.MeshMatcapMaterial({matcap:sMatcap(['#7a1a18', '#3a0806'], '#0a0000')}), throatM = new THREE.MeshBasicMaterial({color:0x050000});
-    const bag = new THREE.Mesh(new THREE.SphereGeometry(.026, 18, 14), gumM); bag.position.copy(R.mouth).add(V(0, -.008, -.05)); bag.scale.set(1, .95, .8); hm.add(bag);
-    const thr = new THREE.Mesh(new THREE.CircleGeometry(.016, 16), throatM); thr.position.copy(R.mouth).add(V(0, -.008, -.036)); hm.add(thr);
-    const up = (n, r, y, z, par, flip) => { for (let i = 0; i < n; i++){ const a = (i/(n - 1) - .5)*2.1, t = new THREE.Mesh(new THREE.ConeGeometry(.0034, (Math.abs(a) > .7 ? .016 : .011) + Math.random()*.005, 6), tooth); t.position.set(Math.sin(a)*r, y, z - (1 - Math.cos(a))*r*.9); t.rotation.z = flip ? 0 : Math.PI; t.rotation.x = (flip ? -.25 : .25); par.add(t); } };
-    up(14, .026, R.mouth.y + .001, R.mouth.z - .004, hm, false);
-    const lj = new THREE.Group(); lj.position.set(0, R.hy, R.hz); hm.add(lj); C.lowJaw = lj; const rel = V(R.mouth.x, R.mouth.y - R.hy, R.mouth.z - R.hz);
-    up(14, .024, rel.y - .009, rel.z - .006, lj, true); const tg = new THREE.Mesh(new THREE.SphereGeometry(.014, 14, 10), gumM); tg.scale.set(1.1, .3, 1.3); tg.position.set(0, rel.y - .012, rel.z - .03); lj.add(tg); C.tongue = tg;
-    R.eyes.forEach(e => { if (!e) return; const so = new THREE.Mesh(new THREE.SphereGeometry(.014, 12, 10), dark); so.position.copy(e).add(V(0, 0, -.012)); so.scale.set(1.2, .85, .6); hm.add(so); const p = new THREE.Mesh(new THREE.SphereGeometry(.0018, 8, 6), new THREE.MeshBasicMaterial({color:0xfff4e0})); p.position.copy(e).add(V(0, 0, -.006)); hm.add(p); C.pup.push(p); }); C.pup = C.pup.filter(p => p.parent === hm); C.mouth = bag; }
-  /* neck and shoulders, so it is a body and not a mask */
-  const nk = new THREE.Mesh(new THREE.CylinderGeometry(.05, .075, .22, 12), skin); nk.position.set(0, -.2, -.03); if (!SC3.real) g.add(nk); const sh = new THREE.Mesh(new THREE.SphereGeometry(.2, 18, 12), skin); sh.scale.set(1.5, .55, .7); sh.position.set(0, -.34, -.08); g.add(sh);
-  /* arms: long, coming at you from both sides, fingers spread */
-  C.arms = [-1, 1].map(s => { const a = new THREE.Group(); a.position.set(s*.26, -.32, -.05); g.add(a); const up = new THREE.Mesh(new THREE.CylinderGeometry(.03, .022, .5, 10), skin); up.rotation.x = Math.PI/2; up.position.z = .25; a.add(up);
-    const hd = new THREE.Group(); hd.position.z = .5; a.add(hd); const palm = new THREE.Mesh(new THREE.BoxGeometry(.07, .02, .08), skin); hd.add(palm);
-    const f = []; for (let i = 0; i < 5; i++){ const fg = new THREE.Group(); fg.position.set((i - 2)*.017, 0, .04); fg.rotation.y = (i - 2)*.22*s; hd.add(fg); const fm = new THREE.Mesh(new THREE.CylinderGeometry(.006, .004, .14, 6), skin); fm.rotation.x = Math.PI/2; fm.position.z = .07; fg.add(fm); f.push(fg); } return {a, hd, f, s}; });
-  /* a picture face for the subliminal frames */
-  C.flat = new THREE.Mesh(new THREE.PlaneGeometry(.5, .5), new THREE.MeshBasicMaterial({transparent:true, depthTest:false, depthWrite:false, fog:false})); C.flat.renderOrder = 1001; C.flat.visible = false;
-  g.traverse(o => { if (o.material && o !== C.flat){ o.material.depthTest = true; o.material.depthWrite = true; o.material.fog = false; o.renderOrder = 999; o.frustumCulled = false; } });
-  const clr = new THREE.Mesh(new THREE.PlaneGeometry(.01, .01), new THREE.MeshBasicMaterial({colorWrite:false, depthWrite:false, depthTest:false})); clr.renderOrder = 998; clr.frustumCulled = false; clr.position.z = -.3; clr.onBeforeRender = (r) => { r.clearDepth(); }; g.add(clr); C.clr = clr;
-  g.visible = false; SC3.c = C; return C; }
-/* the sound: a screaming string cluster, a bass hit and a ripping noise, all at once */
 function scareStinger(X, dest, t, v){ if (!X || !dest) return; v = v || 1; try { const out = X.createGain(); out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(.9*v, t + .015); out.gain.setValueAtTime(.9*v, t + .5); out.gain.exponentialRampToValueAtTime(.001, t + 1.6); out.connect(dest);
   const ws = X.createWaveShaper(), cu = new Float32Array(512); for (let i = 0; i < 512; i++){ const x = i/256 - 1; cu[i] = Math.tanh(x*3); } ws.curve = cu; ws.connect(out);
   [1760, 1864, 1975, 2093, 2637, 2794, 3136, 3322].forEach((f, i) => { const o = X.createOscillator(), g = X.createGain(), vb = X.createOscillator(), vg = X.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f*.82, t); o.frequency.exponentialRampToValueAtTime(f, t + .08); vb.frequency.value = 6 + i*1.3; vg.gain.value = f*.02; vb.connect(vg); vg.connect(o.frequency); g.gain.value = .07; o.connect(g); g.connect(ws); o.start(t); vb.start(t); o.stop(t + 1.7); vb.stop(t + 1.7); });
   const n = X.sampleRate*.6|0, b = X.createBuffer(1, n, X.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random()*2 - 1)*Math.pow(1 - k/n, 2); const s = X.createBufferSource(), hp = X.createBiquadFilter(), sg = X.createGain(); s.buffer = b; hp.type = 'highpass'; hp.frequency.value = 2500; sg.gain.value = .6; s.connect(hp); hp.connect(sg); sg.connect(ws); s.start(t); } catch(e){} }
 /* t0: when it hits (ms). tex: a face to flash for a frame or two. mask: put that face on the creature instead of its own */
-function scare3D(o){ o = o || {}; const C = sCreature(), g = C.g; camera.add(g); camera.add(C.flat); g.visible = false; C.flat.material.map = o.tex || null; C.flat.material.needsUpdate = true;
-  const S = {t0:o.t0 || performance.now(), fov0:camera.fov, jt:0, jx:0, jz:0, sub:[.22 + Math.random()*.05, .48 + Math.random()*.08, .8]};
-  if (o.bg){ S.bg = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({color:0x000000, depthTest:false, depthWrite:false, fog:false})); S.bg.position.z = -2.8; S.bg.renderOrder = 997; camera.add(S.bg); }
-  if (!C.mats){ C.mats = []; g.traverse(m => { if (m.material && m.material.color && m.material.color.getHex() !== 0) C.mats.push([m.material, m.material.color.clone()]); }); }
-  const dim = k => C.mats.forEach(q => { q[0].color.copy(q[1]).multiplyScalar(k); });
-  if (o.pre === 'static'){ const cvs = cv(256, 256), cx = cvs.getContext('2d'), id = cx.createImageData(256, 256); for (let k = 0; k < id.data.length; k += 4){ const q = Math.random()*255; id.data[k] = id.data[k + 1] = id.data[k + 2] = q; id.data[k + 3] = 255; } cx.putImageData(id, 0, 0); const tx = new THREE.CanvasTexture(cvs); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(3, 3);
-    S.st = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({map:tx, color:0x8a8a8a, depthTest:false, depthWrite:false, fog:false})); S.st.position.z = -2.7; S.st.renderOrder = 997.5; S.st.visible = false; camera.add(S.st); }
-  S.tick = () => { const now = performance.now(); let u = (now - S.t0)/1000;
-    if (u < 0){ C.flat.visible = false; if (S.st) S.st.visible = false;
-      if (o.pre === 'stare' && now >= o.preT){ /* it is already there. still. barely lit. breathing */ const p = (now - o.preT)/(S.t0 - o.preT); g.visible = true; dim(.14 + p*.3); C.arms.forEach(A => { A.a.visible = false; }); if (SC3.real) SC3.real.open(.02); g.position.set(0, -.02 + Math.sin(now/600)*.004, -.95 + p*.12); C.head.rotation.set(0, 0, 0); C.arms.forEach(A => { A.a.rotation.y = -A.s*1.1; });
-        if (u > -.22){ C.head.rotation.z = .42; C.head.rotation.x = -.15; } if (!renderer.xr.isPresenting){ camera.fov = S.fov0; camera.updateProjectionMatrix(); } return; }
-      if (o.pre === 'static' && now >= o.preT){ g.visible = false; S.st.visible = true; S.sf = (S.sf || 0) + 1; if (!CALM.on || S.sf % 8 === 0) S.st.material.map.offset.set(Math.random(), Math.random()); const fl = o.tex && Math.random() < .06; C.flat.visible = fl; if (fl){ C.flat.position.set((Math.random() - .5)*.1, (Math.random() - .5)*.06, -.5); C.flat.scale.setScalar(.5 + Math.random()*.3); C.flat.material.color.setRGB(.35, .35, .35); } return; }
-      g.visible = false; return; }
-    dim(1); C.arms.forEach(A => { A.a.visible = true; }); if (S.st){ camera.remove(S.st); S.st.material.map.dispose(); S.st.material.dispose(); S.st = null; }
-    /* the freeze: everything locks mid-scream for a moment, as if the game hung */
-    if (o.frz && u > o.frz && u < o.frz + .22) return;
-    /* the double tap: it lets go, black, silence... then it is back, closer */
-    let close = 0; if (o.dt && u >= 1.05){ if (u < o.dt){ g.visible = false; C.flat.visible = false; if (!renderer.xr.isPresenting){ camera.fov = S.fov0; camera.updateProjectionMatrix(); } return; } u = .13 + (u - o.dt); close = .09; }
-    g.visible = true;
-    /* the lunge: from the dark into your face in a tenth of a second, then it holds there, shaking */
-    const z0 = o.pre === 'stare' ? -.83 : -2.6, L = u < (o.pre === 'stare' ? .07 : .11) ? Math.pow(u/(o.pre === 'stare' ? .07 : .11), 3) : 1, z = z0 + L*((SC3.real ? -.48 : -.24) - z0) + (u > .11 ? Math.min(.05, (u - .11)*.5) : 0); g.position.set(0, (SC3.real ? -.02 : -.04) + (1 - L)*-.2, z + close); const sk = .03*Math.max(.2, 1 - u*.8);
-    if (performance.now() > S.jt){ S.jt = performance.now() + 45 + Math.random()*70; S.jx = (Math.random() - .5)*.5; S.jz = (Math.random() - .5)*.7; } C.head.rotation.z += (S.jz - C.head.rotation.z)*.7; C.head.rotation.x += (S.jx*.4 - C.head.rotation.x)*.7; g.position.x += (Math.random() - .5)*sk; g.position.y += (Math.random() - .5)*sk;
-    const jo = Math.min(1, Math.max(0, (u - .04)/.12)); if (SC3.real && C.realM){ const th = jo*.42 + Math.sin(u*70)*.025*jo; SC3.real.open(th); if (C.lowJaw) C.lowJaw.rotation.x = th; if (C.tongue) C.tongue.rotation.x = Math.sin(u*25)*.25; C.head.scale.y = 1 + jo*.03; } else { C.jaw.rotation.x = jo*1.15 + Math.sin(u*70)*.06*jo; C.mouth.scale.y = .4 + jo*1.3; C.head.scale.y = 1 + jo*.12; }
-    C.pup.forEach(p => { p.scale.setScalar(1 + Math.sin(u*40)*.3); });
-    /* the arms come in from the sides and close around you */
-    const ar = Math.min(1, Math.max(0, (u - .03)/.16)); C.arms.forEach(A => { A.a.rotation.y = -A.s*(1.1 - ar*.85); A.a.rotation.x = -.25 + ar*.1; A.f.forEach((f, i) => { f.rotation.x = -.2 + ar*(.9 + Math.sin(u*30 + i)*.15); }); });
-    /* the view jerks as if you were grabbed; on a screen it zooms in hard */
-    if (!renderer.xr.isPresenting){ const kk = u < .12 ? u/.12 : Math.max(0, 1 - (u - .12)/.5); camera.fov = S.fov0 - kk*22; camera.updateProjectionMatrix(); }
-    /* the subliminal frames */
-    const fl = o.tex && S.sub.some(s => u > s && u < s + .045); C.flat.visible = !!fl; if (fl){ C.flat.position.set((Math.random() - .5)*.04, 0, -.3); C.flat.scale.setScalar(.75 + Math.random()*.2); C.flat.material.color.setRGB(Math.random() < .5 ? 3 : 2.6, Math.random() < .5 ? .3 : 2.6, Math.random() < .5 ? .3 : 2.6); g.visible = false; }
-    if (o.mask && C.mask) C.mask.visible = true; };
-  S.kill = () => { if (C.mats) dim(1); C.arms.forEach(A => { A.a.visible = true; }); if (S.st){ camera.remove(S.st); S.st.material.dispose(); S.st = null; } if (SC3.real) SC3.real.open(0); if (S.bg){ camera.remove(S.bg); S.bg.material.dispose(); } camera.remove(g); camera.remove(C.flat); g.visible = false; C.flat.visible = false; if (!renderer.xr.isPresenting){ camera.fov = S.fov0; camera.updateProjectionMatrix(); } };
-  S.tick(); return S; }
 /* ---------- the real head: a photo-scanned face, repainted, with the mouth cut open and a jaw that unhinges ---------- */
 function sHeadLoad(){ if (SC3.hl || !THREE.GLTFLoader) return; SC3.hl = 1; const tl = new THREE.TextureLoader(), col = tl.load('models/scare/head_col.jpg'), nrm = tl.load('models/scare/head_nrm.jpg'); col.userData = nrm.userData = {keep:true};
   new THREE.GLTFLoader().load('models/scare/head.glb', gl => { try { gl.scene.updateMatrixWorld(true); let mesh = null; gl.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) return;
@@ -6636,10 +6590,10 @@ function sHeadLoad(){ if (SC3.hl || !THREE.GLTFLoader) return; SC3.hl = 1; const
     const mat = new THREE.MeshMatcapMaterial({matcap:sMatcap(['#e8dcd2', '#968a80'], '#1a1210', 'rgba(150,30,20,.45)'), map:col, normalMap:nrm, normalScale:new THREE.Vector2(1.2, 1.2), side:THREE.DoubleSide});
     SC3.real = {geo, mat, mouth, eyes, hy, hz, th:0, open(th){ SC3.real.th = th; for (let i = 0; i < P.count; i++){ const a = th*w[i]; if (!a){ P.setXYZ(i, base[i*3], base[i*3 + 1], base[i*3 + 2]); continue; } const y = base[i*3 + 1] - hy, z = base[i*3 + 2] - hz, c = Math.cos(a), s = Math.sin(a); P.setXYZ(i, base[i*3], hy + y*c - z*s, hz + y*s + z*c); } P.needsUpdate = true; }};
     SC3.onHead.splice(0).forEach(f => { try { f(); } catch(e){ console.warn('head', e); } });
-    SC3.c = null; setTimeout(() => { try { const C = sCreature(); camera.add(C.g); C.g.visible = true; C.g.position.set(0, 0, -50); setTimeout(() => { C.g.visible = false; camera.remove(C.g); }, 300); } catch(e){} }, 200); } catch(e){ console.warn('head', e); } }, undefined, () => {}); }
+    } catch(e){ console.warn('head', e); } }, undefined, () => {}); }
 setTimeout(sHeadLoad, 2500);
 /* compile its shaders while nothing is happening, so the first scare is not a stutter */
-setTimeout(() => { try { const C = sCreature(); camera.add(C.g); C.g.visible = true; C.g.position.set(0, 0, -50); setTimeout(() => { C.g.visible = false; camera.remove(C.g); }, 300); } catch(e){} }, 4000);
+
 
 /* ---------- materials for people: textured skin and cloth with bump, so they catch the flashlight ---------- */
 function sSkinMap(tone, dirt){ const c = cv(256, 256), g = c.getContext('2d'); g.fillStyle = tone; g.fillRect(0, 0, 256, 256); sNoise(g, 256, 256, 9000, .1, '40,20,20'); sNoise(g, 256, 256, 3000, .06, '255,230,220');
@@ -6815,8 +6769,8 @@ function storyStart(cp){ storyBuild(); try { clearMonsters(); } catch(e){} try {
   sAmbStart(); storyGo(cp || storyCp()); pub(); setTimeout(() => { if (STM.on) say(renderer.xr.isPresenting ? 'Story mode. Hold B for two seconds to leave. Your place is saved.' : 'Story mode. Press R to leave. Your place is saved.', 5); }, 1500); }
 function storyGo(cp){ STM.cp = cp; try { localStorage.setItem('s09storycp', cp); } catch(e){} const p = SCP[cp]; rig.position.set(p[0], 0, p[1]); rig.rotation.y = 0; vel.set(0, 0, 0); hist.length = 0; if (!renderer.xr.isPresenting){ yaw = p[2]; pitch = 0; camera.rotation.set(0, yaw, 0); } else { const hw = headW(); rig.position.x += p[0] - hw.x; rig.position.z += p[1] - hw.z; }
   STM.ph = cp; STM.t0 = performance.now(); STM.dead = false; dead = false; if (STM.sc){ STM.sc.kill(); STM.sc = null; } if (DJ){ DJ.S.kill(); DJ = null; }
-  const D = STM.doors; const W0 = STM.warn ? ['WARNING', 'flashing lights. loud jumpscares.', 'murder. grief. the death of a child.', 'hold B for two seconds to leave at any time.'] : []; STM.warn = false; if (W0.length) STM.t0 = performance.now() + 14000;
-  if (cp === 'start'){ D.obs.want = 0; storyText(W0.concat(['', '. . .', 'Subject 09.', 'Intake begins now.', 'Please do not be afraid.'])); } else if (W0.length) storyText(W0);
+  const D = STM.doors; const W0 = STM.warn ? ['WARNING: flashing lights, loud jumpscares, death of a child.', 'hold B to leave at any time.'] : []; STM.warn = false; if (W0.length) STM.t0 = performance.now() + 9000;
+  if (cp === 'start'){ D.obs.want = 0; storyText(W0.concat(['', 'Subject 09.', 'Intake begins now.'])); } else if (W0.length) storyText(W0);
   if (cp === 'loop'){ D.obs.want = 0; D.obs.open = 0; }
   if (cp === 'mia'){ STM.loops = 4; D.mia.want = 0; D.mia.open = 0; STM.kidStep = 0; ['kidEnd', 'kidHit', 'tape'].forEach(k => { delete STM.seen[k]; }); if (STM.snd.mbx){ STM.snd.mbx.stop(); STM.snd.mbx = null; } STM.fig.kid.g.visible = false; }
   if (cp === 'cafe'){ STM.loops = 4; D.mia.want = 1; D.frz.want = 0; D.frz.open = 0; ['tw', 'pg'].forEach(k => { delete STM.seen[k]; }); STM.tags = 0; SU.list.forEach(o => { if (o.ch === 1 && o.label === 'read the toe tag') o.reset && o.reset(); }); if (STM.snd.flies){ STM.snd.flies.stop(); STM.snd.flies = null; } }
@@ -6829,8 +6783,8 @@ addEventListener('keydown', e => { if (STM.on && state === 'story' && e.code ===
 function storyDoorsBoxes(){ setBoxes(STM.boxes.concat(Object.values(STM.doors).filter(d => d.open < .8).map(d => d.box))); }
 /* lines that type themselves in the middle of your view, one after another */
 function storyText(lines, cb){ if (STM.txt){ STM.txt.kill(); STM.txt = null; } STM.lines = lines; STM.li = 0; STM.lt = performance.now(); STM.tcb = cb || null; STM.txt = paleTextMake(); }
-function storyTextTick(now){ if (!STM.txt) return; const s = STM.lines[STM.li] || '', el = (now - STM.lt)/1000, tT = s.length*.06, hold = 1.6 + s.length*.03;
-  const shown = el < tT ? s.slice(0, Math.floor(el/.06)) : s, a = el > tT + hold ? Math.max(0, 1 - (el - tT - hold)/.6) : 1; STM.txt.draw(shown, '#e8e8e8', 'rgba(255,255,255,.2)', a, el < tT + hold && Math.floor(now/450) % 2 === 0);
+function storyTextTick(now){ if (!STM.txt) return; const s = STM.lines[STM.li] || '', el = (now - STM.lt)/1000, tT = s.length*.035, hold = 1 + s.length*.02;
+  const shown = el < tT ? s.slice(0, Math.floor(el/.035)) : s, a = el > tT + hold ? Math.max(0, 1 - (el - tT - hold)/.35) : 1; STM.txt.draw(shown, '#e8e8e8', 'rgba(255,255,255,.2)', a, el < tT + hold && Math.floor(now/450) % 2 === 0);
   if (a <= 0){ STM.li++; STM.lt = now; if (STM.li >= STM.lines.length){ STM.txt.kill(); STM.txt = null; const cb = STM.tcb; STM.tcb = null; if (cb) cb(); } } }
 /* dying in the story: the hit, then you wake at the last checkpoint */
 function storyDie(tex, line){ if (STM.dead) return; STM.dead = true; STM.deadT = performance.now(); dead = true; vel.set(0, 0, 0); STM.deadW = Math.max(2600, (deathSting('', tex) || 0)*1000 + 800); STM.deathLine = line; }
@@ -6864,20 +6818,20 @@ function storyTick(dt, t, hw){ if (!STM.on) return; if (STM.ch === 2) return c2T
     /* past the last turn: Mia's room */
     if (hw.z < SMIA.z0 + .5){ STM.ph = 'mia'; STM.cp = 'mia'; storySave('mia'); STM.t0 = now; STM.kidStep = 0; F.ghost.g.visible = false; } }
   else if (P === 'mia'){ lampOn = false; bk = .75; red = 0; const K2 = F.kid, poses = [[SBX - 22.6, SBZ - 61.6, -Math.PI/2, 'sit'], [SBX - 23.3, SBZ - 62.3, Math.PI*.25, 'stand'], [SBX - 17.6, SBZ - 62.4, -Math.PI*.2, 'stand'], [SBX - 20, SBZ - 57.8, 0, 'stand']];
-    if (!STM.snd.mbx && hw.z < SMIA.z0 - .5){ STM.snd.mbx = sMusicBox(SBX - 17.2, .7, SBZ - 57.4); K2.g.visible = true; STM.kidSeen = 0; STM.kidHid = now; storyText(['This is her room.', 'Every thing in it is exactly where she left it.']); }
-    if (STM.snd.mbx && !STM.seen.tape && Math.hypot(hw.x - (SBX - 17.3), hw.z - (SBZ - 56.95)) < 1.7){ STM.seen.tape = now; sTape(26); storyText(['[ a tape is in the recorder. it starts by itself ]', '"Hey, bug. It is Dad."', '"They said I can send you one tape. Just one."', '"I am going to be home before your birthday. I promise."', '"Be brave for me, okay? Keep the light on if you need to."', '"I love you all the way to the m-"', '[ the tape stops ]']); }
+    if (!STM.snd.mbx && hw.z < SMIA.z0 - .5){ STM.snd.mbx = sMusicBox(SBX - 17.2, .7, SBZ - 57.4); K2.g.visible = true; STM.kidSeen = 0; STM.kidHid = now; storyText(['Her room.', 'Nobody has touched it since.']); }
+    if (STM.snd.mbx && !STM.seen.tape && Math.hypot(hw.x - (SBX - 17.3), hw.z - (SBZ - 56.95)) < 1.7){ STM.seen.tape = now; sTape(26); storyText(['[ the tape clicks on by itself ]', '"Hey, bug. It\'s Dad."', '"Home before your birthday. Promise."', '"I love you all the way to the m-"', '[ it cuts out ]']); }
     if (STM.snd.mbx){ const ps = poses[Math.min(STM.kidStep, poses.length - 1)]; K2.g.position.set(ps[0], 0, ps[1]); K2.g.rotation.y = ps[2]; if (ps[3] === 'sit'){ K2.sit(); K2.hip.position.y = .55; K2.neck.rotation.z = .5; } else { K2.idle(now/1000, .15); K2.neck.rotation.z = .55; K2.neck.rotation.x = .25; K2.twitch(.35); if (STM.kidStep >= 2) K2.reach(.5); }
       const kp = V(ps[0], .8, ps[1]), see = sInView(kp, .8); if (see){ STM.kidSeen = now; STM.kidHid = now; } else if (((STM.kidSeen && now - STM.kidSeen > 1400) || now - (STM.kidHid || now) > 7000) && STM.kidStep < poses.length - 1){ STM.kidHid = now; STM.kidStep++; STM.kidSeen = 0; playS('cloth', {at:[ps[0], .5, ps[1]], vol:.6}); STM.snd.mbx.slow(1 + STM.kidStep*.35); }
       /* when it has come all the way, the music stops and the lights go. it is right in front of you */
       if (STM.kidStep === poses.length - 1 && !STM.seen.kidEnd && el > 8 && (!STM.seen.tape || now - STM.seen.tape > 27000)){ STM.seen.kidEnd = now; STM.snd.mbx.stop(); }
-      if (STM.seen.kidEnd){ const k = (now - STM.seen.kidEnd)/1000; bk = k < 2.2 ? 0 : .75; if (k > 2.2 && !STM.seen.kidHit){ STM.seen.kidHit = 1; K2.g.visible = false; STM.sc = scare3D({tex:sDollFace()}); STM.scT = now; if (ac){ scareBoom(ac, sfxBus(), ac.currentTime, 1.2); scareStinger(ac, sfxBus(), ac.currentTime, 1); } playS('screech', {vol:1.6, rate:1.3}); [0, 1].forEach(i => pulse(i, 1, 600)); pcHit(500); }
+      if (STM.seen.kidEnd){ const k = (now - STM.seen.kidEnd)/1000; bk = k < 2.2 ? 0 : .75; if (k > 2.2 && !STM.seen.kidHit){ STM.seen.kidHit = 1; K2.g.visible = false; STM.sc = scarePhoto(RARETEX, {D:0}); STM.scT = now; if (ac){ scareBoom(ac, sfxBus(), ac.currentTime, 1.2); scareStinger(ac, sfxBus(), ac.currentTime, 1); } playS('screech', {vol:1.6, rate:1.3}); [0, 1].forEach(i => pulse(i, 1, 600)); pcHit(500); }
         if (STM.sc){ STM.sc.tick((now - STM.scT)/1000); if (now - STM.scT > 1100){ STM.sc.kill(); STM.sc = null; D.mia.want = 1; playS('creak', {at:[SBX - 20, 1.4, SBZ - 63], vol:1.4}); storyText(['She is not in here anymore.']); } } } }
     if (hw.z < SCAF.z0 - .6 && STM.seen.kidHit){ STM.ph = 'cafe'; STM.cp = 'cafe'; storySave('cafe'); STM.t0 = now; if (STM.snd.mbx){ STM.snd.mbx.stop(); STM.snd.mbx = null; } F.kid.g.visible = false; } }
-  else if (P === 'cafe'){ lampOn = false; bk = .7 + (Math.random() < .04 && calmFlash() ? -.6 : 0); if (!STM.snd.flies){ STM.snd.flies = sFlies(SBX - 20, .6, SBZ - 70); sIntercom('"Processing complete."'); setTimeout(() => { if (STM.ph === 'cafe' && !STM.seen.pg) storyText(['The freezer is locked.', 'Someone has written on it: READ THEIR NAMES FIRST.']); }, 15000); setTimeout(() => { if (STM.ph === 'cafe') sIntercom('"Subject 04. Subject 05. Subject 06. Subject 07. Subject 08."'); }, 4200); setTimeout(() => { if (STM.ph === 'cafe') sIntercom('"Subject 09: in progress."'); }, 9800); }
+  else if (P === 'cafe'){ lampOn = false; bk = .7 + (Math.random() < .04 && calmFlash() ? -.6 : 0); if (!STM.snd.flies){ STM.snd.flies = sFlies(SBX - 20, .6, SBZ - 70); sIntercom('"Processing complete."'); setTimeout(() => { if (STM.ph === 'cafe' && !STM.seen.pg) storyText(['Locked.', 'Scratched into the door: READ THEIR NAMES.']); }, 15000); setTimeout(() => { if (STM.ph === 'cafe') sIntercom('"Subject 04. Subject 05. Subject 06. Subject 07. Subject 08."'); }, 4200); setTimeout(() => { if (STM.ph === 'cafe') sIntercom('"Subject 09: in progress."'); }, 9800); }
     /* one of the sheets moves when you walk past */
     const b = STM.bodies[3]; if (!STM.seen.tw && hw.distanceTo(V(b.position.x, 1.6, b.position.z)) < 2.2){ STM.seen.tw = now; playS('squish', {at:[b.position.x, .3, b.position.z], vol:1.4}); playS('bones', {at:[b.position.x, .3, b.position.z], vol:.8}); }
     if (STM.seen.tw){ const k = (now - STM.seen.tw)/1000; b.children[0].position.y = .14 + (k < 1.2 ? Math.abs(Math.sin(k*22))*.03*(1.2 - k) : 0); b.children[1].rotation.z = k < 1.5 ? Math.sin(k*9)*.25 : .25; }
-    if ((STM.tags >= 3 || el > 120) && !STM.seen.pg && !STM.txt){ STM.seen.pg = 1; storyText(['A note is pinned to the freezer door.', '"Tell 04 his daughter is fine."', '"Do not tell him which room she is in."'], () => { D.frz.want = 1; playS('creak', {at:[SBX - 20, 1.4, SBZ - 77], vol:1.6, rate:.7}); }); }
+    if ((STM.tags >= 3 || el > 120) && !STM.seen.pg && !STM.txt){ STM.seen.pg = 1; storyText(['A note on the freezer:', '"Tell 04 his daughter is fine."', '"Don\'t tell him where she is."'], () => { D.frz.want = 1; playS('creak', {at:[SBX - 20, 1.4, SBZ - 77], vol:1.6, rate:.7}); }); }
     if (hw.z < SWRD.z0 - .8){ STM.ph = 'ward'; STM.cp = 'ward'; storySave('ward'); STM.t0 = now; if (STM.snd.flies){ STM.snd.flies.stop(); STM.snd.flies = null; } D.frz.want = 0; playS('doorclose', {at:[SBX - 20, 1.5, SBZ - 77], vol:1.6, rate:.6}); } }
   else if (P === 'ward'){ lampOn = true; bk = .12 + (Math.random() < .02 && calmFlash() ? .3 : 0); const W2 = F.wom, wp = V(SBX - 24.15, 0, SBZ - 97.2); W2.g.position.copy(wp); W2.g.rotation.y = -Math.PI/2; W2.sob(now/1000, !STM.seen.turn); if (STM.seen.turn) { W2.shL.rotation.x = W2.shR.rotation.x = -.2; W2.neck.rotation.x = 0; W2.abd.rotation.x = .1; }
     if (!STM.seen.wom){ STM.seen.wom = 1; W2.g.visible = true; STM.snd.sob = sSob(wp.x, .9, wp.z); }
@@ -6892,8 +6846,8 @@ function storyTick(dt, t, hw){ if (!STM.on) return; if (STM.ch === 2) return c2T
     }
     if (hw.z < SELV.z0 - .9 && !STM.seen.elv){ STM.seen.elv = now; D.elv.want = 0; STM.ph = 'elv'; STM.t0 = now; playS('doorclose', {at:[SBX - 20, 1.5, SBZ - 111], vol:1.6}); } }
   else if (P === 'elv'){ lampOn = false; const k = el; bk = k < 3 ? .9 : k < 4 ? (Math.random() < .5 ? .9 : 0) : 0; if (STM.chase && F.ord.g.visible && k > 1.2){ F.ord.g.visible = false; STM.chase = null; playS('hit', {at:[SBX - 20, 1.5, SBZ - 111], vol:2.5}); thud(1); }
-    if (k > 4.5 && !STM.seen.voice){ STM.seen.voice = 1; storyText(['. . .', 'will you look at me?', 'nobody ever looks at me.', 'i have been down here since i was seven.', 'they told me my dad stopped looking for me.', 'they told him i was fine.', 'my name is Mia.', 'did he stop looking?'], () => { STM.seen.endT = performance.now(); }); }
-    if (STM.seen.endT && !STM.seen.end){ STM.seen.end = 1; try { if (storyProg() < 1) localStorage.setItem('s09story', '1'); } catch(e){} addCoins(25, 'Chapter 1 complete.', true); storyText(['CHAPTER 1: INTAKE', 'complete.', 'CHAPTER 2: THE CHAIR', 'coming soon.'], () => { storySave('start'); storyLeave('Chapter 1 complete. Chapter 2: THE CHAIR is coming.'); }); } }
+    if (k > 4.5 && !STM.seen.voice){ STM.seen.voice = 1; storyText(['you looked at me.', 'nobody looks at me.', 'my name is Mia.', 'did my dad stop looking?'], () => { STM.seen.endT = performance.now(); }); }
+    if (STM.seen.endT && !STM.seen.end){ STM.seen.end = 1; try { if (storyProg() < 1) localStorage.setItem('s09story', '1'); } catch(e){} addCoins(25, 'Chapter 1 complete.', true); storyText(['CHAPTER 1: INTAKE  complete.', 'CHAPTER 2 is waiting in the lobby.'], () => { storySave('start'); storyLeave('Chapter 1 complete. Chapter 2: THE CHAIR is coming.'); }); } }
   BAKEK.value = bk; BAKETINT.value.setRGB(1, 1 - red*.6, 1 - red*.6); hemi.intensity = .03*bk;
 }
 
@@ -6918,7 +6872,7 @@ function crMake(par, id, ch, x, y, z){ const m = new THREE.Group(), mat = new TH
   const w1 = new THREE.Mesh(new THREE.PlaneGeometry(.16, .07), mat); w1.rotation.set(-Math.PI/2, 0, .35); w1.position.y = .04; m.add(w1); const b = new THREE.Mesh(new THREE.ConeGeometry(.03, .1, 4), mat); b.rotation.z = Math.PI/2; b.position.y = .035; m.add(b); const nk = new THREE.Mesh(new THREE.ConeGeometry(.012, .08, 4), mat); nk.position.set(.06, .07, 0); nk.rotation.z = -.5; m.add(nk);
   m.position.set(x, y, z); par.add(m); m.visible = crGot().indexOf(id) < 0;
   sUseAdd({ch, g:m, p:V(x, y + .05, z), r:1.6, aim:.9, label:'pick up the paper crane', use(){ const got = crGot(); if (got.indexOf(id) < 0) got.push(id); try { localStorage.setItem('s09cranes', JSON.stringify(got)); } catch(e){} m.visible = false; playS('paper', {vol:1.3}); const n = got.length, N = crAll();
-    say('Paper crane ' + n + ' of ' + N + '.', 4); if (n === N) setTimeout(() => storyText(['Mia folded one for every day she waited.', 'There were more.', 'Someone threw the rest away.']), 1500); }});
+    say('Paper crane ' + n + ' of ' + N + '.', 4); if (n === N) setTimeout(() => storyText(['She folded one a day.', 'Someone threw the rest away.']), 1500); }});
   return m; }
 
 /* =======================================================================================================
@@ -7010,7 +6964,7 @@ function c2Build(){ if (SC2.built) return; SC2.built = true; const gp = new THRE
   { SC2.mons = []; for (let i = 0; i < 4; i++){ const m = new THREE.Mesh(new THREE.PlaneGeometry(.9, .62), new THREE.MeshBasicMaterial({color:0x111111})); m.position.set(CX - 14 + i*1.05, 1.7, CZ - 21.82); gp.add(m); SC2.mons.push(m); }
     SC2.mrt = new THREE.WebGLRenderTarget(256, 176); SC2.mcam = new THREE.PerspectiveCamera(80, 256/176, .05, 60); SC2.mcam.position.set(CX + 12, 9, CZ - 44); SC2.mcam.lookAt(CX, 1, CZ - 28);
     const duck = new THREE.Group(), dy = new THREE.MeshStandardMaterial({color:0xf2c230, roughness:.4}); const db = new THREE.Mesh(new THREE.SphereGeometry(.07, 10, 8), dy); db.scale.set(1.3, .9, 1); duck.add(db); const dh = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), dy); dh.position.set(.06, .07, 0); duck.add(dh); const bk = new THREE.Mesh(new THREE.ConeGeometry(.02, .05, 6), new THREE.MeshStandardMaterial({color:0xe07020})); bk.rotation.z = -Math.PI/2; bk.position.set(.11, .065, 0); duck.add(bk);
-    duck.position.set(CX - 11.2, .88, CZ - 21.3); duck.rotation.y = 2.4; gp.add(duck); sUseAdd({ch:2, p:V(CX - 11.2, .9, CZ - 21.3), r:1.5, aim:.9, label:'squeeze the duck', use(){ c2Quack(); storyText(['"Property of THE OWNER. Do not touch."', 'You touched it.']); }}); }
+    duck.position.set(CX - 11.2, .88, CZ - 21.3); duck.rotation.y = 2.4; gp.add(duck); sUseAdd({ch:2, p:V(CX - 11.2, .9, CZ - 21.3), r:1.5, aim:.9, label:'squeeze the duck', use(){ c2Quack(); storyText(['"Property of THE OWNER."', 'You touched it.']); }}); }
   /* the catwalk: twenty pieces that fall one by one behind you */
   { const cm = new THREE.MeshStandardMaterial({color:0x3e4244, roughness:.6, metalness:.5}); for (let i = 0; i < 20; i++){ const s = new THREE.Group(); const f = new THREE.Mesh(new THREE.BoxGeometry(2, .06, 1.6), cm); s.add(f); [-.78, .78].forEach(z => { const r = new THREE.Mesh(new THREE.BoxGeometry(2, .04, .04), cm); r.position.set(0, 1, z); s.add(r); const p = new THREE.Mesh(new THREE.BoxGeometry(.04, 1, .04), cm); p.position.set(-.95, .5, z); s.add(p); });
       s.position.set(CX + 16 + i*2, -.03, CZ - 38); gp.add(s); SC2.seg.push({g:s, x0:CX + 15 + i*2, x1:CX + 17 + i*2, fall:0, vy:0, rv:(Math.random() - .5)*2}); } }
@@ -7026,12 +6980,12 @@ function c2KeyDraw(){ const g = SC2.kpc.getContext('2d'); g.fillStyle = '#071008
 function c2Quack(){ if (!ac) return; const d = sfxAt(CX - 11.2, .9, CZ - 21.3); if (!d) return; toneAt(d, 700, .18, 'sawtooth', .18, 420); toneAt(d, 650, .16, 'square', .06, 380, .02); }
 function c2Breaker(i){ const B = SC2.brk[i]; B.down = true; B.lev.rotation.z = -.5; playS('lever', {at:[CX + 4.8, 1.3, CZ - 6 - i*2], vol:1.4}); SC2.order.push(B.s);
   const ok = SC2.order.every((s, k) => s === k); if (!ok){ SC2.wrong++; noiseBurst(.5, .5, 3000); thud(.8); playS('ebox', {vol:1.6}); SC2.brk.forEach(b => { b.down = false; b.lev.rotation.z = .5; }); SC2.order = []; SC2.ceil = performance.now();
-    if (SC2.wrong >= 3){ setTimeout(() => { if (SC2.ph === 'a1') storyDie(c2Face(), '"It heard the sparks."'); }, 1600); storyText(['EZRA (radio): no no no-']); } else storyText([SC2.wrong === 1 ? 'EZRA (radio): wrong order. it heard that. look at the wall again.' : 'EZRA (radio): it is RIGHT above you. one more mistake and it comes down.']); return; }
-  if (SC2.order.length === 3){ SC2.ph = 'a2'; SC2.t0 = performance.now(); playS('powerup', {vol:1.4}); SC2.doors.blast.want = 1; setTimeout(() => playS('servo', {at:[CX, 2, CZ - 16], vol:2, rate:.6}), 400); storyText(['EZRA (radio): power. you did it.', 'EZRA (radio): come into the theater. i will be by the chair.', 'EZRA (radio): do not look at the audience for too long.']); } }
+    if (SC2.wrong >= 3){ setTimeout(() => { if (SC2.ph === 'a1') storyDie(c2Face(), '"It heard the sparks."'); }, 1600); storyText(['EZRA (radio): no no no-']); } else storyText([SC2.wrong === 1 ? 'EZRA: wrong. check the wall. it heard that.' : 'EZRA: it is RIGHT above you. one more and it drops.']); return; }
+  if (SC2.order.length === 3){ SC2.ph = 'a2'; SC2.t0 = performance.now(); playS('powerup', {vol:1.4}); SC2.doors.blast.want = 1; setTimeout(() => playS('servo', {at:[CX, 2, CZ - 16], vol:2, rate:.6}), 400); storyText(['EZRA: power. you did it.', 'EZRA: meet me in the theater. don\'t stare at the audience.']); } }
 function c2Card1(i){ const c = SC2.cards[i]; c.got = true; playS('paper', {vol:1.1}); const n = SC2.cards.filter(q => q.got).length; say('Card ' + c.n + ': ' + c.d + '   (' + n + ' of 4)', 5);
-  if (SC2.ezOn) storyText([['EZRA: that is one.', 'EZRA: two. i hate this room.', 'EZRA: three. they moved when you were not looking. i saw it.', 'EZRA: that is all of them. the keypad is by the booth.'][n - 1]]); if (n === 4) SC2.ph = 'b1k'; }
+  if (SC2.ezOn) storyText([['EZRA: one.', 'EZRA: two. i hate this room.', 'EZRA: three. they moved. i saw it.', 'EZRA: that\'s all of them. keypad\'s by the booth.'][n - 1]]); if (n === 4) SC2.ph = 'b1k'; }
 function c2Key(k){ playS('tick', {vol:.8, rate:1.4}); SC2.kpErr = false; SC2.kpMsg = '';
-  if (k === 'C'){ SC2.key = ''; } else if (k === 'OK'){ if (SC2.key === SC2.code){ SC2.kpMsg = 'OPEN'; playS('ui_ok', {vol:1.2}); SC2.doors.booth.want = 1; SC2.ph = 'b1o'; SC2.t0 = performance.now(); storyText(['EZRA: it opened. it actually opened.', 'EZRA: go in. i will watch the door.']); }
+  if (k === 'C'){ SC2.key = ''; } else if (k === 'OK'){ if (SC2.key === SC2.code){ SC2.kpMsg = 'OPEN'; playS('ui_ok', {vol:1.2}); SC2.doors.booth.want = 1; SC2.ph = 'b1o'; SC2.t0 = performance.now(); storyText(['EZRA: it opened. go. i\'ve got the door.']); }
     else if (SC2.key === '642'){ SC2.kpMsg = 'SHE IS HERE'; SC2.kpErr = true; playS('whisper', {vol:1.2, rate:.7}); storyText(['. . .', 'mia?']); }
     else { SC2.kpMsg = 'DENIED'; SC2.kpErr = true; playS('ui_deny', {vol:1.2}); SC2.audJerk = performance.now(); } SC2.key = ''; setTimeout(() => { SC2.kpMsg = ''; SC2.kpErr = false; c2KeyDraw(); }, 1400); }
   else if (SC2.key.length < 4) SC2.key += k; c2KeyDraw(); }
@@ -7050,9 +7004,9 @@ function c2Go(cp){ c2Save(cp); const p = C2CP[cp]; rig.position.set(p[0], 0, p[1
   if (cp === 'b1'){ SC2.cards.forEach(c => { c.got = false; }); SC2.key = ''; c2KeyDraw(); }
   SC2.seg.forEach(s => { s.fall = 0; s.vy = 0; s.g.position.y = -.03; s.g.rotation.set(0, 0, 0); s.g.visible = true; }); SC2.colT = 0;
   if (cp === 'c0'){ D.gate.want = D.gate.open = 0; SC2.seen.ezDone = 1; }
-  const W0 = STM.warn ? ['WARNING', 'flashing lights. loud jumpscares.', 'murder. grief.', 'hold B for two seconds to leave at any time.'] : []; STM.warn = false;
+  const W0 = STM.warn ? ['WARNING: flashing lights, loud jumpscares, murder.', 'hold B to leave at any time.'] : []; STM.warn = false;
   if (cp === 'a0') setTimeout(() => { if (SC2.ph === 'a0' && STM.on){ SC2.doors.elv.want = 1; playS('dooropen', {at:[CX, 1.5, CZ], vol:1.2, rate:.7}); } }, 14000 + W0.length*4500);
-  if (cp === 'a0') storyText(W0.concat(['SUBLEVEL B.', '. . .', 'EZRA (radio): hey. HEY. you are the new one?', 'EZRA (radio): do not talk. they listen to everything.', 'EZRA (radio): my name is Ezra. Subject 08.', 'EZRA (radio): get out of the elevator. slowly.']), () => { if (SC2.ph === 'a0'){ D.elv.want = 1; playS('dooropen', {at:[CX, 1.5, CZ], vol:1.2, rate:.7}); } });
+  if (cp === 'a0') storyText(W0.concat(['SUBLEVEL B.', 'EZRA (radio): hey. you\'re the new one?', 'EZRA (radio): don\'t talk. they listen.', 'EZRA (radio): i\'m Ezra. get out of the elevator. slowly.']), () => { if (SC2.ph === 'a0'){ D.elv.want = 1; playS('dooropen', {at:[CX, 1.5, CZ], vol:1.2, rate:.7}); } });
   c2Boxes(); }
 function c2Boxes(){ setBoxes(SC2.boxes.concat(Object.values(SC2.doors).filter(d => d.open < .8).map(d => d.box))); }
 
@@ -7069,7 +7023,7 @@ function c2Tick(dt, t, hw){ const now = performance.now(), el = (now - SC2.t0)/1
   /* the audience turns to watch you. when a code is wrong they all snap round at once */
   { const jerk = SC2.audJerk && now - SC2.audJerk < 600; for (let i = (frameN % 3); i < SC2.aud.length; i += 3){ const a = SC2.aud[i], p = a.g.position, want = Math.atan2(hw.x - p.x, hw.z - p.z) - a.ry; const w = Math.atan2(Math.sin(want), Math.cos(want)); a.h.rotation.y += (Math.max(-1.6, Math.min(1.6, w)) - a.h.rotation.y)*(jerk ? 1 : .03); a.h.rotation.z = jerk ? (Math.random() - .5)*.6 : a.h.rotation.z*.95; } }
   let bk = 1, P = SC2.ph;
-  if (P === 'a0'){ lampOn = false; bk = .6; if (hw.z < CZ - 1){ SC2.ph = 'a1'; c2Save('a1'); SC2.t0 = now; storyText(['EZRA (radio): the big door at the end needs power.', 'EZRA (radio): three breakers on the right. the order is painted on the left wall.', 'EZRA (radio): get it wrong and it hears the sparks.']); } }
+  if (P === 'a0'){ lampOn = false; bk = .6; if (hw.z < CZ - 1){ SC2.ph = 'a1'; c2Save('a1'); SC2.t0 = now; storyText(['EZRA: the big door needs power.', 'EZRA: three breakers. the order is painted on the left wall.', 'EZRA: get it wrong and it hears you.']); } }
   else if (P === 'a1' || P === 'a2'){ lampOn = P === 'a1'; bk = P === 'a1' ? .18 : .7;
     /* after a mistake it crawls across the ceiling right over your head */
     if (SC2.ceil && now - SC2.ceil < 2600){ const k = (now - SC2.ceil)/2600; S.g.visible = true; S.g.position.set(CX - 4 + k*8, C2H - .05, hw.z - 1.5 + k*2); S.g.rotation.y = Math.PI/2; c2SurPose(S, now/120, 'ceil'); if (!SC2.seen['cs' + SC2.wrong]){ SC2.seen['cs' + SC2.wrong] = 1; playS('creatureverb', {at:[hw.x, C2H, hw.z], vol:1.8, rate:.6}); playS('scrape', {at:[hw.x, C2H, hw.z], vol:1.6}); } } else if (P === 'a1') S.g.visible = false;
@@ -7077,12 +7031,12 @@ function c2Tick(dt, t, hw){ const now = performance.now(), el = (now - SC2.t0)/1
   else if (P === 'b1' || P === 'b1k' || P === 'b1o'){ lampOn = true; bk = .55;
     /* Ezra: waiting by the chair, then he follows you */
     ez.g.visible = true; if (!SC2.ezOn){ ez.g.position.set(CX + 1.2, 0, CZ - 30); ez.g.rotation.y = Math.atan2(hw.x - ez.g.position.x, hw.z - ez.g.position.z); ez.idle(now/1000, 1); ez.shR.rotation.x = -2.6 + Math.sin(now/180)*.35; ez.shR.rotation.z = -.25; ez.elR.rotation.x = -.5 + Math.sin(now/180)*.3;
-      if (Math.hypot(hw.x - ez.g.position.x, hw.z - ez.g.position.z) < 3.2 && !SC2.seen.talk){ SC2.seen.talk = 1; storyText(['EZRA: you are real. hi. sorry.', 'EZRA: it has been a long time since anyone was real.', 'EZRA: i have been down here forty days. i count them on my arm.', 'EZRA: the booth in the corner opens the east gate. it needs a code. four numbers.', 'EZRA: the audience is holding them.', 'EZRA: i cannot look at them anymore. they used to be people.', 'EZRA: i will stay with you. i promise.'], () => { SC2.ezOn = true; }); } }
+      if (Math.hypot(hw.x - ez.g.position.x, hw.z - ez.g.position.z) < 3.2 && !SC2.seen.talk){ SC2.seen.talk = 1; storyText(['EZRA: you\'re real. sorry. hi.', 'EZRA: forty days down here. i count them on my arm.', 'EZRA: the booth needs a 4 number code. the audience is holding it.', 'EZRA: they used to be people.', 'EZRA: i\'m staying with you. promise.'], () => { SC2.ezOn = true; }); } }
     else { const to = V(hw.x - ez.g.position.x, 0, hw.z - ez.g.position.z), d = to.length(); if (d > 2.2){ ez.g.position.addScaledVector(to.normalize(), Math.min(d - 2.2, 3.4*dt)); SC2.ezPh = (SC2.ezPh || 0) + dt*7; ez.walk(SC2.ezPh, .55); } else { ez.idle(now/1000, 1); ez.shL.rotation.x = ez.shR.rotation.x = -.5; ez.elL.rotation.x = ez.elR.rotation.x = -1.6; ez.shL.rotation.z = .45; ez.shR.rotation.z = -.45; } ez.g.rotation.y = Math.atan2(hw.x - ez.g.position.x, hw.z - ez.g.position.z); ez.hip.position.y += Math.sin(now/600)*.004; ez.shR.rotation.z = 0;
-      if (!SC2.seen.hum && el > 50){ SC2.seen.hum = 1; storyText(['EZRA: sorry. i hum when i am scared.', 'EZRA: my mom used to sing it. i forgot the words.', 'EZRA: i only remember how it goes.']); } }
+      if (!SC2.seen.hum && el > 50){ SC2.seen.hum = 1; storyText(['EZRA: sorry. i hum when i\'m scared.', 'EZRA: my mom\'s song. i forgot the words.']); } }
     /* the booth: the owner has been watching all along */
     if (P === 'b1o' && hw.x < CX - 10.5 && !SC2.seen.booth){ SC2.seen.booth = now; SC2.mons.forEach((m, i) => { m.material = new THREE.MeshBasicMaterial({map:i === 1 ? SC2.mrt.texture : mkTex(256, 176, g => { g.fillStyle = '#0a0d0a'; g.fillRect(0, 0, 256, 176); g.fillStyle = '#c8d0c8'; g.font = 'bold 22px "Courier New", monospace'; g.fillText(['SUBLEVEL A', '', 'MIA - ROOM 1', 'SUBJECT 09'][i], 12, 28); for (let k = 0; k < 900; k++){ g.fillStyle = 'rgba(255,255,255,' + Math.random()*.25 + ')'; g.fillRect(Math.random()*256, 40 + Math.random()*136, 2, 1); } })}); });
-      const nm = String(myName || '').replace(/[^\w .'-]/g, '').trim().slice(0, 18); storyText(['A message is waiting on the screen.', '"Hello, ' + (nm && !/^Subject \d+$/.test(nm) ? nm : 'Subject 09') + '."', '"You found my booth. Good. I hoped you would."', '"I built every room you have walked through."', '"I chose your number. I chose Mia\'s."', '"I chose who stays and who leaves."', '"Every monster down here does what I tell it."', '"Now. Look at the chair."', '- THE OWNER'], () => { SC2.ph = 'b2'; c2Save('b2'); SC2.t0 = performance.now(); }); }
+      const nm = String(myName || '').replace(/[^\w .'-]/g, '').trim().slice(0, 18); storyText(['A message on the screen:', '"Hello, ' + (nm && !/^Subject \d+$/.test(nm) ? nm : 'Subject 09') + '."', '"I built every room you have walked through."', '"I chose your number. I chose Mia\'s."', '"Now look at the chair."', '- THE OWNER'], () => { SC2.ph = 'b2'; c2Save('b2'); SC2.t0 = performance.now(); }); }
     if (SC2.seen.booth && frameN % 3 === 0){ const xr = renderer.xr.enabled, prev = renderer.getRenderTarget(); renderer.xr.enabled = false; renderer.setRenderTarget(SC2.mrt); renderer.render(scene, SC2.mcam); renderer.setRenderTarget(prev); renderer.xr.enabled = xr; } }
   else if (P === 'b2'){ lampOn = true; bk = el < 1.5 ? .55 : .04;
     /* the chair is empty. then it isn't. the Surgeon wakes, and Ezra runs for the gate lever */
@@ -7102,18 +7056,18 @@ function c2Tick(dt, t, hw){ const now = performance.now(), el = (now - SC2.t0)/1
   else if (P === 'c0'){ lampOn = true; bk = .1;
     /* the part you watch through the bars */
     if (!SC2.seen.ezDone){ const k = el; ez.g.visible = true; ez.g.position.set(CX + 13.6, 0, CZ - 38); ez.g.rotation.y = Math.PI/2; S.g.visible = true; S.g.position.set(CX + 12.3, 0, CZ - 38); S.g.rotation.y = Math.PI/2; c2SurPose(S, now/1000, 'still');
-      if (k < 1.5){ ez.idle(now/250, 1); ez.reach(.85); ez.neck.rotation.y = 1.4; if (!SC2.seen.e1){ SC2.seen.e1 = 1; storyText(['EZRA: go. GO. do not look back.', 'EZRA: hey. hey, it is okay.', 'EZRA: ♪ hush now ... don\'t you cry ... ♪', 'EZRA: ♪ i remembered the words, mom ... ♪']); } }
+      if (k < 1.5){ ez.idle(now/250, 1); ez.reach(.85); ez.neck.rotation.y = 1.4; if (!SC2.seen.e1){ SC2.seen.e1 = 1; storyText(['EZRA: GO. don\'t look back.', 'EZRA: ♪ hush now... don\'t you cry... ♪', 'EZRA: ♪ i remember the words, mom ♪']); } }
       else if (k < 9){ S.reach(1); S.shL.rotation.z = .7; S.shR.rotation.z = -.7; S.elL.rotation.x = S.elR.rotation.x = -1.6; S.abd.rotation.x = .3; S.neck.rotation.z = Math.sin(now/120)*.4; ez.run(now/(k < 6 ? 55 : 400), k < 6 ? 1.3 : .2); ez.hip.position.y = ez.hipY + Math.min(.9, (k - 1.5)*.4); ez.jaw.position.y = -ez.H*.07; ez.neck.rotation.x = -.5; }
       else if (!SC2.seen.e2){ SC2.seen.e2 = 1; playS('bones', {at:[ez.g.position.x, 1.5, ez.g.position.z], vol:2.2, rate:.7}); playS('squish', {at:[ez.g.position.x, 1.5, ez.g.position.z], vol:2}); playS('scream', {at:[ez.g.position.x, 1.5, ez.g.position.z], vol:1.4, rate:1.1}); thud(1); ez.neck.rotation.z = 1.3; ez.neck.rotation.x = .6; }
       if (k > 9.4 && k < 12){ ez.hip.position.y = Math.max(.2, ez.hip.position.y - dt*2); ez.g.rotation.x = Math.min(1.5, (k - 9.4)*1.4); }
-      if (k > 12 && !SC2.seen.ezDone){ SC2.seen.ezDone = 1; S.g.visible = false; c2Save('c0'); storyText(['. . .', 'He held the gate until the end.']); } }
+      if (k > 12 && !SC2.seen.ezDone){ SC2.seen.ezDone = 1; S.g.visible = false; c2Save('c0'); storyText(['He held the gate.']); } }
     /* the catwalk falls apart behind you */
     if (SC2.seen.ezDone){ if (!SC2.colT && hw.x > CX + 19){ SC2.colT = now; playS('metal', {vol:2, rate:.5}); playS('rumble', {vol:1.8}); }
       if (SC2.colT){ const front = CX + 15 + ((now - SC2.colT)/1000)*4.6; SC2.seg.forEach(s => { if (!s.fall && s.x1 < front){ s.fall = 1; playS('clank', {at:[s.g.position.x, 0, s.g.position.z], vol:1.6}); } if (s.fall){ s.vy -= 9.8*dt; s.g.position.y += s.vy*dt; s.g.rotation.z += s.rv*dt; if (s.g.position.y < -26) s.g.visible = false; } }); }
       const on = hw.x > CX + 15 && hw.x < CX + 55, seg = SC2.seg.find(s => hw.x >= s.x0 && hw.x < s.x1); if (on && seg && seg.fall && SC2.fallY == null){ SC2.fallY = 0; SC2.fallV = 0; playS('whoosh', {vol:2, rate:.5}); }
       if (SC2.fallY != null){ SC2.fallV -= 9.8*dt; SC2.fallY += SC2.fallV*dt; if (SC2.fallY < -14 && !STM.dead){ storyDie(c2Face(), '"It is a long way down."'); } }
       /* the far side: his walkie is on the floor */
-      if (hw.x > CX + 55.6 && !SC2.seen.walk){ SC2.seen.walk = now; playS('ebox', {vol:.9, rate:1.4}); storyText(['His walkie is on the floor. It crackles.', 'EZRA (recorded): if you hear this, i did not make it.', 'EZRA (recorded): tell my mom i remembered the song. all of it.', 'EZRA (recorded): and ... i have to tell you something.', 'EZRA (recorded): the Owner said i could leave if i brought you to the chair.', 'EZRA (recorded): i said yes.', 'EZRA (recorded): i am so sorry.', '. . .', 'CHAPTER 2: THE CHAIR', 'complete.', 'CHAPTER 3: THE OWNER', 'coming soon.'], () => { try { if (storyProg() < 2) localStorage.setItem('s09story', '2'); localStorage.setItem('s09c2cp', 'a0'); } catch(e){} addCoins(40, 'Chapter 2 complete.', true); storyLeave('Chapter 2 complete. Chapter 3: THE OWNER is coming.'); }); } } }
+      if (hw.x > CX + 55.6 && !SC2.seen.walk){ SC2.seen.walk = now; playS('ebox', {vol:.9, rate:1.4}); storyText(['His walkie crackles.', 'EZRA (recorded): if you hear this, i didn\'t make it.', 'EZRA (recorded): the Owner said i could leave if i brought you to the chair.', 'EZRA (recorded): i said yes. i\'m sorry.', 'CHAPTER 2: THE CHAIR  complete.', 'CHAPTER 3: THE OWNER  coming soon.'], () => { try { if (storyProg() < 2) localStorage.setItem('s09story', '2'); localStorage.setItem('s09c2cp', 'a0'); } catch(e){} addCoins(40, 'Chapter 2 complete.', true); storyLeave('Chapter 2 complete. Chapter 3: THE OWNER is coming.'); }); } } }
   BAKEK.value = bk; BAKETINT.value.setRGB(1, P === 'b2' || P === 'c0' ? .55 : 1, P === 'b2' || P === 'c0' ? .55 : 1); hemi.intensity = .03*bk;
 }
 
@@ -7179,7 +7133,11 @@ function rareTick(dt){
     else if (el > 6.5) rareHit();
     return; }
   /* you turned around and there is nothing. the breathing stopped. turn back... */
-  if (RARE.ph === 'empty'){ camera.getWorldDirection(fxV1); fxV1.y = 0; fxV1.normalize(); if ((el > .45 && fxV1.dot(RARE.fw) > .35) || el > RARE.ew + 2.2) rareHit(); return; }
+  if (RARE.ph === 'empty'){ camera.getWorldDirection(fxV1); fxV1.y = 0; fxV1.normalize();
+    /* sometimes a bang somewhere behind you first. it is nothing. you relax */
+    if (!RARE.fake && RARE.fakeAt == null) RARE.fakeAt = Math.random() < .5 ? .5 + Math.random()*.5 : -1; if (!RARE.fake && RARE.fakeAt > 0 && el > RARE.fakeAt){ RARE.fake = 1; try { const X = rareAC(); scareBoom(X, X.destination, X.currentTime, .55); scareCrack(X, X.currentTime + .03, .7); } catch(e){} hapt(90); }
+    if ((el > .45 + (RARE.fake ? .9 : 0) && fxV1.dot(RARE.fw) > .35) || el > RARE.ew + 2.2) rareHit(); return; }
+  if (RARE.ph === 'reveal'){ rareStill(); if (el > RARE.rv) rareSlam(); return; }
   if (RARE.ph === 'scare'){ RARE.sc.tick(el); if (el < .95) return;
     /* then the picture tears apart */
     if (el > .95){ if (!RARE.gl){ RARE.gl = rareGlitch(); if (RARE.scr){ RARE.scr.stop(); RARE.scr = null; } RARE.stu = rareStutter(); RARE.hopT = 0; } RARE.gl.tick(el); RARE.sc.f.position.x = (Math.random() - .5)*.15; RARE.sc.f.scale.x *= 1 + (Math.random() - .5)*.8; RARE.sc.f.material.color.setRGB(Math.random()*3, Math.random()*2, Math.random()*3);
@@ -7189,10 +7147,14 @@ function rareTick(dt){
     return; }
 }
 /* their picture, right in your face, with no warning frame at all */
-function rareHit(){ if (RARE.br){ RARE.br.stop(); RARE.br = null; } const now = performance.now(); RARE.ph = 'scare'; RARE.t0 = now; RARE.sc = scareMake(RARETEX, .5, .5*RARE_AR, {size:.62, z:-.34}); RARE.sc.tick(0); rareScreech(0);
+/* when you turn back it is simply there: still, silent, close, for a moment long enough to understand what you are looking at. then it screams */
+function rareHit(){ if (RARE.br){ RARE.br.stop(); RARE.br = null; } const now = performance.now(); RARE.sc = scareMake(RARETEX, .5, .5*RARE_AR, {size:.62, z:-.34});
+  if (RARE.ph !== 'reveal' && Math.random() < .65){ RARE.ph = 'reveal'; RARE.t0 = now; RARE.rv = .3 + Math.random()*.45; rareStill(); return; } rareSlam(); }
+function rareStill(){ const S = RARE.sc; S.tick(2); S.r.visible = S.c.visible = false; S.f.visible = true; S.f.rotation.z = 0; S.g.position.set(0, 0, 0); S.f.scale.setScalar(S.base*.82); S.f.material.color.setRGB(1.6, 1.6, 1.6); }
+function rareSlam(){ const now = performance.now(); RARE.ph = 'scare'; RARE.t0 = now; RARE.sc.tick(0); rareScreech(0);
   try { const X = rareAC(); scareStinger(X, X.destination, X.currentTime, 1.2); scareHit(X, X.destination, X.currentTime, 1.1); scareBoom(X, X.destination, X.currentTime, 1.3); } catch(e){}
   [0, 1].forEach(i => pulse(i, 1, 1500)); pcHit(800); hapt([500, 60, 250, 60, 900]); }
-function rareStop(){ RARE.hitch = 0; rareHush(false); if (RARE.stu){ RARE.stu.stop(); RARE.stu = null; } if (RARE.scr){ RARE.scr.stop(); RARE.scr = null; } if (RARE.txt){ RARE.txt.kill(); RARE.txt = null; } if (RARE.face){ camera.remove(RARE.face); RARE.face = null; } if (RARE.sc){ RARE.sc.kill(); RARE.sc = null; } if (RARE.s3){ RARE.s3.kill(); RARE.s3 = null; } if (RARE.ac){ RARE.ac.stop(); RARE.ac = null; } if (RARE.br){ RARE.br.stop(); RARE.br = null; }
+function rareStop(){ RARE.fake = 0; RARE.fakeAt = null; RARE.hitch = 0; rareHush(false); if (RARE.stu){ RARE.stu.stop(); RARE.stu = null; } if (RARE.scr){ RARE.scr.stop(); RARE.scr = null; } if (RARE.txt){ RARE.txt.kill(); RARE.txt = null; } if (RARE.face){ camera.remove(RARE.face); RARE.face = null; } if (RARE.sc){ RARE.sc.kill(); RARE.sc = null; } if (RARE.s3){ RARE.s3.kill(); RARE.s3 = null; } if (RARE.ac){ RARE.ac.stop(); RARE.ac = null; } if (RARE.br){ RARE.br.stop(); RARE.br = null; }
   if (RARE.gl){ RARE.gl.kill(); RARE.gl = null; } tallHide(false); rareVoid(false); if (!VB.on) hudM.visible = true; if (RARE.hemi0 != null && !dead) hemi.intensity = RARE.hemi0; paleVol(1, .3); RARE.ph = ''; }
 /* the sound "lags": tiny pieces of the scream repeat and skip like a frozen game, then one piece sticks */
 function rareStutter(){ if (!ac || !SB.rarescream) return null; const X = rareAC(), B = SB.rarescream, src = X.createBufferSource(), g = X.createGain(), L = B.duration; let a = .15, w = .07;
