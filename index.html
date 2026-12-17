@@ -1212,7 +1212,7 @@ function frBadge(a, pr){
   if (a.frB){ a.frB.visible = on && a.head.visible && a.tag.s.visible !== false; if (a.frB.visible){ const up = ((a.own && a.own.visible) || (a.modB && a.modB.visible) ? .68 : .55) + (a.ogB && a.ogB.visible ? .12 : 0); a.frB.position.set(a.head.position.x, a.head.position.y + up, a.head.position.z); } }
 }
 
-const amMod = () => !isOwner && ((isModName(myName) && modNameOK(myName)) || staffPid());
+const amMod = () => !isOwner && ((isModName(myName) && modNameOK(myName)) || staffPid() || tempAdmin());
 /* the owner and moderators can't be kicked or silenced by a moderator */
 const protectedPr = pr => !pr || pr.o === 1 || isModPr(pr);
 function setMods(list, pids){ const was = amMod(); modNames = new Set(list.map(String)); if (pids) modPids = new Set(pids.map(String)); try { localStorage.setItem('s09ModsSeen', JSON.stringify([...modNames])); localStorage.setItem('s09ModPidsSeen', JSON.stringify([...modPids])); } catch(e){} const now = amMod(); if (now !== was && !isOwner) say(now ? 'The owner made you a moderator.' : 'You are no longer a moderator.', 5); drawTerm(); }
@@ -1279,6 +1279,7 @@ function checkMod(peers){
         if (e[1] === 'b' && banPend){ banPend = false; try { localStorage.removeItem('s09BanPend'); localStorage.removeItem('s09Ban'); } catch(x){} pub({jl:0}); }
         if (e[1] === 'm' || e[1] === 'u'){ mutedMe = e[1] === 'm'; micApply(); say(mutedMe ? 'You have been silenced by ' + who + '.' : 'You have been unsilenced by ' + who + '.', 5); }
         else if (e[1] === 'x'){ crashGame('A moderator hit you with the crash stick.'); return; }
+        else if (e[1] === 'rb'){ if (own) rainbowHit(); continue; }
         else { if (isOwner) continue; if (e[1] === 'b'){ banned = true; const until = typeof e[3] === 'number' ? e[3] : -1; try { if (until === -1) localStorage.setItem('s09Ban', '1'); else localStorage.setItem('s09BanUntil', String(until)); localStorage.setItem('s09BanR', e[4] || 'banned by the owner'); localStorage.setItem('s09BanAt', String(Date.now())); localStorage.setItem('s09BanWhy', (own ? 'the owner' : who) + ' banned you' + (until === -1 ? '' : ' until ' + new Date(until).toLocaleString()) + (e[4] ? ' (' + e[4] + ')' : '')); } catch(x){} } else { kickedUntil = Date.now() + 120000; try { localStorage.setItem('s09KickUntil', String(kickedUntil)); } catch(x){} } removeSelf(e[1] === 'b' ? 'You have been banned by ' + who + '.' : 'You were kicked by ' + who + '.'); return; }
       } else if (e[1] === 'm') muted.add(e[0]); else if (e[1] === 'u') muted.delete(e[0]);
     }
@@ -8878,7 +8879,7 @@ function hsClutter(){ const want = state === 'level' && round && round.m === 'h'
   setBoxes(lvBoxes.concat(HSC.boxes)); }
 function propCleanup(seen){ propBody.forEach((b, id) => { if (!seen.has(id) || !(state === 'level' && round && round.m === 'h')){ scene.remove(b.g); propBody.delete(id); } }); }
 /* ======================= MODERATOR ROOM: a door in the lobby; mods and the owner get in, anyone else is banned for a day ======================= */
-let MODG = null; const MODR = V(0, 0, -80), modDoorPos = V(-11.7, 1.3, -13.3); let crashStick = false, crashed = false, banStick = false; const myBd = {b:0, c:0, f:0};
+let MODG = null; const MODR = V(0, 0, -80), modDoorPos = V(-11.7, 1.3, -13.3); let crashStick = false, crashed = false, banStick = false, rainStick = false; const myBd = {b:0, c:0, f:0};
 try { Object.assign(myBd, JSON.parse(localStorage.getItem('s09Bd') || '{}') || {}); } catch(e){}
 const bdStr = () => (myBd.b ? 'b' : '') + (myBd.c ? 'c' : '') + (myBd.f ? 'f' : '');
 const MDM = {gold:GOLD, velvet:new THREE.MeshStandardMaterial({color:0x3a0a12, roughness:.95, emissive:0x120205}), dark:new THREE.MeshStandardMaterial({color:0x121214, roughness:.5, metalness:.4, emissive:0x050505}), floor:new THREE.MeshStandardMaterial({color:0x1a1416, roughness:.6, emissive:0x070405, map:TX.metal})};
@@ -8970,6 +8971,10 @@ const MDM = {gold:GOLD, velvet:new THREE.MeshStandardMaterial({color:0x3a0a12, r
   /* the crash stick on its rack */
   const rk = new THREE.Group(); rk.position.set(cx + 9.2, 0, cz + 5.6); g.add(rk); const rb = new THREE.Mesh(new THREE.BoxGeometry(.5, 1.2, 1.2), MDM.dark); rb.position.y = .6; rk.add(rb);
   MODR.stick = makeStick(); MODR.stick.position.set(0, 1.55, 0); MODR.stick.rotation.z = .3; rk.add(MODR.stick); MODR.rack = rk;
+  /* the rainbow stick: the owner's only */
+  const rbk = new THREE.Group(); rbk.position.set(cx + 9.2, 0, cz + 7.8); g.add(rbk); const rbb = new THREE.Mesh(new THREE.BoxGeometry(.5, 1.2, 1.2), MDM.dark); rbb.position.y = .6; rbk.add(rbb);
+  MODR.rstick = rainbowStickMake(); MODR.rstick.position.set(0, 1.55, 0); MODR.rstick.rotation.z = .3; rbk.add(MODR.rstick); MODR.rrack = rbk;
+  const rbl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .4), new THREE.MeshBasicMaterial({map:labelTex('RAINBOW STICK: OWNER ONLY', '#ff60ff', 1600, 120, 60), transparent:true, fog:false})); rbl.position.set(-.3, 2.4, 0); rbl.rotation.y = -Math.PI/2; rbk.add(rbl);
   /* the ban stick: head mods, head devs and the owner only */
   const bk = new THREE.Group(); bk.position.set(cx + 9.2, 0, cz + 3.4); g.add(bk); const bb = new THREE.Mesh(new THREE.BoxGeometry(.5, 1.2, 1.2), MDM.dark); bb.position.y = .6; bk.add(bb);
   MODR.bstick = redStick(makeStick()); MODR.bstick.position.set(0, 1.55, 0); MODR.bstick.rotation.z = .3; bk.add(MODR.bstick);
@@ -9022,6 +9027,7 @@ function modTick(dt, t, hw){
       if (it.model) it.model.rotation.y = t*.6; it.btn.getWorldPosition(it.wp); const hit = near3(it.wp, .45); if (hit && !it.pr){ it.on(); it.k = ''; } it.pr = hit; });
     MODR.stick.visible = !crashStick; MODR.stick.getWorldPosition(_st); const sh = near3(_st, .5); if (sh && !MODR.spr){ crashStick = !crashStick; if (crashStick) banStick = false; setTimeout(() => pub(), 0); beep(crashStick ? 300 : 600, .2, 'sawtooth', .1); say(crashStick ? 'You have the crash stick. Touch a player with it and pull the trigger (or click) to crash their game.' : 'Crash stick returned.', 4); } MODR.spr = sh;
     if (MODR.bstick){ MODR.bstick.visible = !banStick; MODR.bstick.getWorldPosition(_st); const bh = near3(_st, .5); if (bh && !MODR.bpr){ if (myRank() >= 2){ banStick = !banStick; if (banStick) crashStick = false; beep(banStick ? 200 : 600, .25, 'sawtooth', .12); say(banStick ? 'You have the ban stick. Touch a player with it and pull the trigger (or click) to ban them for a day.' : 'Ban stick returned.', 4); setTimeout(() => pub(), 0); } else { playS('ui_deny', {vol:1.4}); say('The ban stick is for head mods and head devs.', 3); } } MODR.bpr = bh; }
+    if (MODR.rrack){ MODR.rrack.visible = isOwner; MODR.rstick.visible = isOwner && !rainStick; MODR.rstick.getWorldPosition(_st); const rh = isOwner && near3(_st, .5); if (rh && !MODR.rpr){ rainStick = !rainStick; if (rainStick){ crashStick = false; banStick = false; } beep(rainStick ? 880 : 600, .2, 'triangle', .12); say(rainStick ? 'You have the rainbow stick. Hit someone with it and pull the trigger (or click).' : 'Rainbow stick returned.', 4); } MODR.rpr = rh; }
     if (near3(MODR.back.pos, 1.1) && performance.now() > portalLock){ portalLock = performance.now() + 2000; leaveModeRoom(); } }
   /* holding the stick: in VR it is in your right hand; on PC it sticks out in front of you */
   if (banStick && myRank() < 2) banStick = false;
@@ -9034,12 +9040,40 @@ function modTick(dt, t, hw){
         const pid = typeof q.id === 'string' ? q.id : '', now = Date.now(); modLog.push([p.peer, 'bp', now, myName]); if (pid) modLog.push(['pid:' + pid, 'bp', now + 1, myName]); while (modLog.length > 24) modLog.shift(); pub({m:modLog.slice()});
         BPEND = BPEND.filter(x => x.pid !== pid || !pid); BPEND.push({pid:pid, peer:p.peer, n:String(q.n || 'Player').slice(0, 14), at:now, time:'', why:''}); bpSave(); ui.bp = BPEND.length - 1; ui.s = 'pend'; ui.msg = ''; drawTerm();
         playS('crack', {vol:1.8}); beep(90, .5, 'sawtooth', .18); say(String(q.n || 'They') + ' is banned (pending). Go to the settings screen: type how long and the reason to finish it.', 6); } }); }
+  if (!isOwner) rainStick = false; heldRain.visible = rainStick && state === 'lobby';
+  if (heldRain.visible){ const Rr = hands[1 - HL()]; if (Rr.has){ heldRain.position.copy(Rr.vis); const grip = renderer.xr.getControllerGrip(1 - HL()); _sq.copy(rig.quaternion).multiply(grip.quaternion); heldRain.quaternion.copy(_sq); heldRain.rotateX(-Math.PI/2); }
+    else { camera.getWorldQuaternion(_sq); heldRain.position.copy(hw).add(V(.3, -.3, -.5).applyQuaternion(_sq)); heldRain.quaternion.copy(_sq); heldRain.rotateX(-1.1); }
+    heldRain.children.forEach((o, i) => { if (o.material && o.material.color) o.material.color.setHSL((t*.5 + i*.08) % 1, 1, .55); });
+    heldRain.userData.tip.getWorldPosition(_st); if (stickTrig()) zonePeers().forEach(p => { const q = p.presence; if (!Array.isArray(q.p) || p.isMe || p.peer === myId() || q.o === 1) return; const pts = [q.p, q.a, q.b].filter(Boolean);
+      if (pts.some(h => Math.hypot(h[0] - _st.x, h[1] - _st.y, h[2] - _st.z) < .45) || Math.hypot(q.p[0] - _st.x, q.p[2] - _st.z) < .35 && _st.y < q.p[1] + .3){ const last = MODR.rainAt && MODR.rainAt[p.peer]; if (last && performance.now() - last < 6000) return; (MODR.rainAt || (MODR.rainAt = {}))[p.peer] = performance.now();
+        modLog.push([p.peer, 'rb', Date.now()]); while (modLog.length > 24) modLog.shift(); pub({m:modLog.slice()}); rainbowBurst(V(q.p[0], q.p[1], q.p[2]), 3.2); [0, 1, 2, 3, 4, 5].forEach(k => beep(523*Math.pow(2, k*2/12), .12, 'triangle', .08, k*.07)); say(String(q.n || 'They') + ' got the rainbow.', 3); } }); }
   heldStick.visible = crashStick && state === 'lobby' && (isOwner || amMod()); if (!heldStick.visible) return;
   const Rh = hands[1 - HL()]; if (Rh.has){ heldStick.position.copy(Rh.vis); const grip = renderer.xr.getControllerGrip(1 - HL()); _sq.copy(rig.quaternion).multiply(grip.quaternion); heldStick.quaternion.copy(_sq); heldStick.rotateX(-Math.PI/2); }
   else { camera.getWorldQuaternion(_sq); heldStick.position.copy(hw).add(V(.3, -.3, -.5).applyQuaternion(_sq)); heldStick.quaternion.copy(_sq); heldStick.rotateX(-1.1); }
   heldStick.userData.tip.getWorldPosition(_st); if (!stickTrig()) return;
   zonePeers().forEach(p => { const q = p.presence; if (!Array.isArray(q.p) || p.isMe || p.peer === myId() || q.o === 1 || isModPr(q) || isTrustedPr(q)) return; const pts = [q.p, q.a, q.b].filter(Boolean); if (pts.some(h => Math.hypot(h[0] - _st.x, h[1] - _st.y, h[2] - _st.z) < .45) || Math.hypot(q.p[0] - _st.x, q.p[2] - _st.z) < .35 && _st.y < q.p[1] + .3){ const last = MODR.hitAt && MODR.hitAt[p.peer]; if (last && performance.now() - last < 5000) return; (MODR.hitAt || (MODR.hitAt = {}))[p.peer] = performance.now(); modLog.push([p.peer, 'x', Date.now()]); while (modLog.length > 24) modLog.shift(); pub({m:modLog.slice()}); playS('crack', {vol:1.6}); beep(120, .4, 'sawtooth', .15); say('Crashed ' + String(q.n || 'a player') + '.', 2); } });
 }
+/* ---------- the owner's rainbow stick ---------- */
+function rainbowStickMake(){ const g = makeStick(); g.traverse(o => { if (o.material){ o.material = o.material.clone(); o.material.color = new THREE.Color(0xff40ff); o.material.emissive = new THREE.Color(0x401040); } }); const st = new THREE.Mesh(new THREE.OctahedronGeometry(.06), new THREE.MeshBasicMaterial({color:0xffff60, fog:false})); st.position.copy(g.userData.tip.position); g.add(st); return g; }
+const heldRain = rainbowStickMake(); heldRain.visible = false; scene.add(heldRain);
+/* a rainbow arc (seven bands) and a ring of sparkles, at a spot in the world, for a few seconds */
+function rainbowBurst(at, life){ const g = new THREE.Group(); g.position.copy(at); scene.add(g); const cols = [0xff2020, 0xff8a10, 0xffe820, 0x30e040, 0x2070ff, 0x5030e0, 0xb040ff];
+  cols.forEach((c, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(1.6 - i*.09, .045, 6, 40, Math.PI), new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:.9, fog:false, depthWrite:false, side:THREE.DoubleSide})); m.position.y = .2; g.add(m); });
+  const t0 = performance.now(); (function f(){ const el = (performance.now() - t0)/1000; if (el > life){ scene.remove(g); g.traverse(o => { if (o.material) o.material.dispose(); if (o.geometry) o.geometry.dispose(); }); return; }
+    g.rotation.y = el*3; g.scale.setScalar(Math.min(1, el*3)); g.children.forEach((m, i) => { m.material.opacity = Math.min(.9, (life - el)*2); }); requestAnimationFrame(f); })(); }
+/* hit by it: you spin, a rainbow wraps around you, the colours flash, and then your game crashes. you are banned for an hour,
+   and the first time you come back after that you get admin for five minutes */
+function rainbowHit(){ if (isOwner || crashed || RBH.on) return; RBH.on = true; const t0 = performance.now(), hw = headW(); rainbowBurst(V(hw.x, hw.y - 1.6, hw.z), 3.6); playS('magic', {vol:1.6}); playS('whoosh', {vol:1.2, rate:1.4});
+  [0, 2, 4, 5, 7, 9, 11, 12, 11, 9, 7, 5, 4, 2, 0].forEach((n, i) => beep(523*Math.pow(2, n/12), .1, i % 2 ? 'square' : 'triangle', .07, i*.12));
+  try { localStorage.setItem('s09BanUntil', String(Date.now() + 36e5)); localStorage.setItem('s09BanR', 'you got hit with the rainbow stick'); localStorage.setItem('s09BanWhy', 'you got hit with the rainbow stick, until ' + new Date(Date.now() + 36e5).toLocaleString()); localStorage.setItem('s09AdminAfter', String(Date.now() + 36e5)); } catch(e){}
+  (function f(){ const el = (performance.now() - t0)/1000; if (el > 3.4){ try { flash.material.opacity = 0; } catch(e){} crashGame('The owner hit you with the rainbow stick. You are banned for 1 hour.'); return; }
+    const spin = Math.min(14, 2 + el*5)*(1/60); if (renderer.xr.isPresenting) rig.rotation.y += spin; else { yaw += spin; camera.rotation.set(pitch, yaw, 0); }
+    if (calmFlash()){ flash.material.color.setHSL((el*4) % 1, 1, .5); flash.material.opacity = .35 + Math.sin(el*40)*.15; } else { flash.material.color.setHSL((el*.6) % 1, .8, .5); flash.material.opacity = .25; }
+    requestAnimationFrame(f); })(); }
+const RBH = {on:false};
+/* five minutes of admin after a rainbow ban runs out */
+function tempAdmin(){ try { return Date.now() < +(localStorage.getItem('s09TempAdmin') || 0); } catch(e){ return false; } }
+try { const aa = +(localStorage.getItem('s09AdminAfter') || 0); if (aa && Date.now() >= aa){ localStorage.removeItem('s09AdminAfter'); localStorage.setItem('s09TempAdmin', String(Date.now() + 3e5)); setTimeout(() => { try { say('You served your time. You have ADMIN for 5 minutes.', 8); beep(660, .2, 'triangle', .1); beep(990, .3, 'triangle', .1, .2); } catch(e){} }, 6000); } } catch(e){}
 /* the crash: the game stops, the headset leaves VR, a crash screen covers everything, and the tab tries to close */
 function crashGame(why){ if (crashed || isOwner) return; crashed = true;
   try { if (R){ const r = R; R = null; r.leave(); } } catch(e){}
@@ -9051,8 +9085,8 @@ function crashGame(why){ if (crashed || isOwner) return; crashed = true;
     document.body.appendChild(d); try { window.close(); } catch(e){} }, 120); }
 /* ======================= GLITCHING OUT OF THE MAP: dragged into the backrooms alone, something huge sprints at you, then the game crashes ======================= */
 const GL = {t:0, on:false, mon:null};
-function outOfMap(hw){ if (hw.y < -2.5) return true;
-  if (state === 'level' && !GL.on) return hw.x < X0 - 1.5 || hw.x > X0 + NX*C + 1.5 || hw.z < Z0 - 1.5 || hw.z > Z0 + NZ*C + 1.5 || hw.y > CH + 2.5;
+function outOfMap(hw){ if (hw.y < -6) return true;
+  if (state === 'level' && !GL.on) return hw.x < X0 - 4 || hw.x > X0 + NX*C + 4 || hw.z < Z0 - 4 || hw.z > Z0 + NZ*C + 4 || hw.y > CH + 4;
   if (state === 'arena'){ const inHall = Math.abs(hw.x) < 27 && Math.abs(hw.z) < 27, inWR = Math.abs(hw.x - WR.x) < 10 && Math.abs(hw.z - WR.z) < 10, inTV = Math.abs(hw.x - TVR.x) < 11 && Math.abs(hw.z - TVR.z) < 9; return !(inHall || inWR || inTV) || hw.y > AH + 2; }
   if (state === 'lobby') return hw.y > LH + 3 || hw.x < -96 || hw.x > 96 || hw.z < -92 || hw.z > 60;
   return false; }
@@ -9060,7 +9094,7 @@ function glitchTick(dt, t, hw){
   if (GL.on) return glitchChase(dt, t, hw);
   if (dead || state === 'menu' || pendingLv || hw.y > 150 || (typeof powerUser === 'function' && powerUser()) || isOwner || amMod()){ GL.t = 0; return; }
   if (outOfMap(hw)) GL.t += dt; else GL.t = 0;
-  if (GL.t > 1.5){ GL.t = 0; GL.on = true; flash.material.color.setHex(0x000000); flash.material.opacity = 1; noiseBurst(1.2, .2, 800); say('You noclipped out of reality.', 4);
+  if (GL.t > 6){ GL.t = 0; GL.on = true; flash.material.color.setHex(0x000000); flash.material.opacity = 1; noiseBurst(1.2, .2, 800); say('You noclipped out of reality.', 4);
     setTimeout(() => { enterLevel(3, 'normal'); setTimeout(() => { zone = 'g' + Math.random().toString(36).slice(2, 7); pub({z:zone}); clearMonsters(); lvBat.forEach(b => { b.g.visible = false; }); flash.material.color.setHex(0xdadddf);
       const c = makeCreature(LV[2], 2); c.g.scale.setScalar(2.1); const h = headW(), f = V(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())); f.y = 0; f.normalize(); c.g.position.set(h.x + f.x*34, 0, h.z + f.z*34); scene.add(c.g); GL.mon = c; GL.t0 = performance.now(); }, 700); }, 600); } }
 function glitchChase(dt, t, hw){ const c = GL.mon; if (!c) return; const el = (performance.now() - GL.t0)/1000; if (el < 3.5){ c.g.lookAt(hw.x, 0, hw.z); animCreature(c, dt, 0, t, .3, false); return; }
