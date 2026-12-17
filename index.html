@@ -720,7 +720,7 @@ const LH = 7, lobbyFx = {cams:[], ring:null, flick:null, crea:null, slamT:6, sla
   box(K.glass, -12.2, 2.65, -2.5, .06, 3.5, 4.2); CB.push({min:V(-12.4, .9, -4.6), max:V(-12, 4.4, -.4)});
   [-4.6, -.4].forEach(z => box(K.metal, -12, 2.65, z, .5, 3.7, .25)); box(K.metal, -12, .85, -2.5, .5, .2, 4.6); box(K.metal, -12, 4.45, -2.5, .5, .2, 4.6); box(K.haz, -10.9, .006, -2.5, .3, .012, 4.6);
   fplane(K.floor, -18.1, 0, -2.5, 11.8, 5.6, true); fplane(K.ceil, -18.1, LH, -2.5, 11.8, 5.6, false); sbox(K.wall, -24.1, LH/2, -2.5, .4, LH, 6); sbox(K.wall, -18.1, LH/2, -5.5, 12.2, LH, .4); sbox(K.wall, -18.1, LH/2, .5, 12.2, LH, .4); CB.push({min:V(-24.4, 0, -5.8), max:V(-12.4, LH, -5.3)}, {min:V(-24.4, 0, .3), max:V(-12.4, LH, .8)}, {min:V(-24.4, 0, -5.8), max:V(-23.9, LH, .8)});
-  lights.push({x:-14.5, y:5.8, z:-2.5, r:.16, g:.015, b:.012, rad:5, room:2}); lights.push({x:-22.6, y:.9, z:-2.5, r:.32, g:.03, b:.02, rad:4.5, room:2}); glowCol(K.glow, 0x3a0805, .9); box(K.glow, -14.5, LH - .06, -2.5, .6, .04, .2); W(-7.95, LH/2, -16.2, 8.5, LH, .4); W(7.95, LH/2, -16.2, 8.5, LH, .4); W(0, (4.8 + LH)/2, -16.2, 7.4, LH - 4.8, .4); W(-9.75, LH/2, 14.2, 28.9, LH, .4); W(16.75, LH/2, 14.2, 14.9, LH, .4); W(7, 6.5, 14.2, 4.6, 1, .4);
+  lights.push({x:-14.5, y:5.8, z:-2.5, r:.03, g:.003, b:.003, rad:3, room:2}); W(-7.95, LH/2, -16.2, 8.5, LH, .4); W(7.95, LH/2, -16.2, 8.5, LH, .4); W(0, (4.8 + LH)/2, -16.2, 7.4, LH - 4.8, .4); W(-9.75, LH/2, 14.2, 28.9, LH, .4); W(16.75, LH/2, 14.2, 14.9, LH, .4); W(7, 6.5, 14.2, 4.6, 1, .4);
   W(12.2, LH/2, -15, .4, LH, 2); W(12.2, LH/2, .5, .4, LH, 7); W(12.2, .45, -8.5, .4, .9, 9); W(12.2, 5.7, -8.5, .4, 2.6, 9); W(12.2, LH/2, -13.5, .4, LH, 1); W(12.2, LH/2, -3.5, .4, LH, 1);
   box(K.glass, 12.2, 2.65, -8.5, .06, 3.5, 9); CB.push({min:V(12, .9, -13), max:V(12.4, 4.4, -4)});
   [[-13, -4]].forEach(() => { [-13, -4].forEach(z => box(K.metal, 12, 2.65, z, .5, 3.7, .25)); box(K.metal, 12, .85, -8.5, .5, .2, 9.4); box(K.metal, 12, 4.45, -8.5, .5, .2, 9.4); for (let z = -11.75; z < -4.5; z += 2.25) box(K.metal, 12.05, 2.65, z, .12, 3.5, .08); });
@@ -731,8 +731,7 @@ const LH = 7, lobbyFx = {cams:[], ring:null, flick:null, crea:null, slamT:6, sla
   decal(K.decal, 3, 23.88, 1.8, -10, 1.6, 1.8, -1, 0, 0); decal(K.decal, 2, 23.88, 1.2, -6.5, 1.2, 1.2, -1, 0, 0, .4); decal(K.decal, 0, 19, .01, -9, 2.6, 2.6, 0, 1, 0); decal(K.decal, 1, 18, 3, -14, 2.5, 3, 0, 0, 1); decal(K.decal, 9, 23.88, 3.6, -8.5, 2.6, 2.6, -1, 0, 0);
   for (let k=0;k<3;k++){ const z = -12 + k*3; cyl(K.metal, 23.4, LH - 1.3, z, .02, 2.6, 6); box(K.metal, 23.4, LH - 2.65, z, .12, .1, .05); }
   cyl(K.metal, 15, .02, -9, .3, .04, 14);
-  lights.push({x:15, y:6.4, z:-8.5, r:.1, g:.11, b:.13, rad:6, room:1});
-  glowCol(K.glow, 0x1c2024, 1); box(K.glow, 15, LH - .06, -8.5, .8, .04, .2);
+  lights.push({x:15, y:6.4, z:-8.5, r:.02, g:.025, b:.02, rad:3, room:1});
   /* the front concourse: 48 m wide from z 4 to the front wall, with the two mode rooms through doorways in its ends */
   [-1, 1].forEach(s => { const cx = s*18.2; fplane(K.floor, s*18.1, 0, 9.1, 12.2, 10.2, true); fplane(K.ceil, s*18.1, LH, 9.1, 12.2, 10.2, false);
     W(cx, LH/2, 4, 12, LH, .4);
@@ -776,7 +775,7 @@ function lobbyAnim(t, dt, hw){
   lobbyFx.ring.position.y = 1 + Math.sin(t*1.7)*.45; lobbyFx.ring.rotation.z = t;
   lobbyFx.flick.visible = Math.sin(t*13)*Math.sin(t*3.1) < .6 || Math.random() < .3;
   lobbyFx.cams.forEach(c => { c.lookAt(hw.x, hw.y, hw.z); });
-  if (!lobbyFx.crea){ lobbyFx.crea = makeCreature(LV[1], 1); lobbyFx.crea.g.position.set(20, 0, -10.5); lobbyG.add(lobbyFx.crea.g); }
+  if (!lobbyFx.crea){ lobbyFx.crea = makeCreature(LV[1], 1); lobbyFx.crea.g.position.set(20, -.55, -10.5); lobbyG.add(lobbyFx.crea.g); }
   const c = lobbyFx.crea, g = c.g, dx = hw.x - g.position.x, dz = hw.z - g.position.z, cnear = hw.x > 4 && hw.z < 0 && hw.z > -16;
   /* it stands facing the back corner. when you come close its head turns, slowly, all the way round, and the body does not */
   const face = lobbyFx.slam > 0 ? Math.atan2(dx, dz) : Math.PI*.78; let dr = face - g.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); g.rotation.y += dr*Math.min(1, dt*(lobbyFx.slam > 0 ? 9 : 1));
@@ -7407,7 +7406,7 @@ const chamberGore = [];
 })();
 /* the tall one, folded into the chamber: on all fours across the walls and ceiling, barely fitting, hands on the glass, breathing */
 const CHB = new THREE.MeshStandardMaterial({color:0x040404, roughness:.42, metalness:.05}); CHB.userData.keep = true;
-const CHF = new THREE.MeshBasicMaterial({map:TALLTEX, color:new THREE.Color(3.2, 3.2, 3.2), fog:false, transparent:true, depthWrite:false, side:THREE.DoubleSide}); CHF.userData.keep = true;
+const CHF = new THREE.MeshBasicMaterial({map:RARETEX, color:new THREE.Color(3.2, 3.2, 3.2), fog:false, transparent:true, depthWrite:false, side:THREE.DoubleSide}); CHF.userData.keep = true;
 const _ca = V(), _cb = V(), _cc = V(), _cd = V(), _UP = V(0, 1, 0);
 /* a limb segment of unit length along +y: a sinew-wrapped muscle that bulges near the top and thins to a knobbed joint */
 const CHMUS = new Map(); function chMuscle(r0, r1){ const k = r0.toFixed(3) + r1.toFixed(3); if (CHMUS.has(k)) return CHMUS.get(k); const pts = []; for (let i = 0; i <= 14; i++){ const t = i/14, b = Math.sin(Math.PI*Math.min(1, t/.75))*(r0 + r1)*.28*(t < .75 ? 1 : 0), knob = Math.exp(-Math.pow((t - .97)/.05, 2))*r1*.35 + Math.exp(-Math.pow((t - .02)/.05, 2))*r0*.2; pts.push(new THREE.Vector2(Math.max(.004, r0 + (r1 - r0)*t + b + knob + Math.sin(t*31)*.003), t - .5)); }
@@ -7433,7 +7432,7 @@ function chamberBuild(){
   T.torso = chTorso(); lobbyG.add(T.torso); T.pelvis = new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 10), CHB); lobbyG.add(T.pelvis);
   T.neck = chSeg(.09, .07); T.head = new THREE.Group(); lobbyG.add(T.head);
   const back = new THREE.Mesh(new THREE.SphereGeometry(.3, 14, 10), CHB); back.scale.set(.9, 1.5, .75); back.position.z = -.1; 
-  const f = new THREE.Mesh(new THREE.PlaneGeometry(.7, .7*512/300), CHF); f.position.z = .1; T.head.add(f);
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(.7, .7*RARE_AR), CHF); f.position.z = .1; T.head.add(f);
   /* [root on the body, contact point on a wall, upper, lower, bend, hand or foot, palm normal] */
   const L = (root, end, l1, l2, bend, foot, nrm) => { T.limbs.push({root:root, end:V(...end), e0:V(...end), l1:l1, l2:l2, bend:V(...bend).normalize(), a:chSeg(foot ? .1 : .075, foot ? .065 : .05), b:chSeg(foot ? .065 : .05, foot ? .04 : .032), j:new THREE.Mesh(new THREE.SphereGeometry(foot ? .07 : .055, 10, 8), CHB), h:chHand(foot ? 4 : 4, foot ? .2 : .3), nrm:V(...nrm), foot:foot}); lobbyG.add(T.limbs[T.limbs.length - 1].j); };
   L('sR', [-12.33, 3.55, -1.25], 1.45, 1.45, [0, .6, 1], false, [1, 0, 0]);
@@ -7466,46 +7465,53 @@ function chamberTick(t, dt, hw){
   if (near && br < -.95 && !T.bs){ T.bs = 1; playS('breath', {at:[-12.6, 3, -2.5], vol:.9, rate:.55}); } else if (br > 0) T.bs = 0;
 }
 
-/* ---------- the left chamber goes deep into the dark: at the back of the cage there is a child's room ---------- */
-const CH2 = {st:'corner', unseen:0, mb:0, mbT:0, knock:0};
-function ch2Build(){ const G = new THREE.Group(); lobbyG.add(G); CH2.g = G; const M = (c, r) => new THREE.MeshStandardMaterial({color:c, roughness:r || .85}), bx = (m, x, y, z, w, h, d) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); G.add(o); return o; };
-  const pl = (tx, x, y, z, w, h, ry, op) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({map:tx, transparent:true, roughness:.95, opacity:op || 1, depthWrite:false})); o.position.set(x, y, z); o.rotation.y = ry; G.add(o); return o; };
-  /* a small bed against the back wall, the sheet stained, the teddy sitting up facing the wall */
-  const wood = M(0x2a1d14, .7); bx(wood, -23.25, .2, -4.1, .95, .4, 1.9); [-5, -3.2].forEach(z => bx(wood, -23.25, .45, z, .95, .5, .06));
-  const sheetT = mkTex(256, 512, g => { g.fillStyle = '#8f8a80'; g.fillRect(0, 0, 256, 512); for (let i = 0; i < 40; i++){ g.fillStyle = 'rgba(120,110,150,.25)'; g.fillRect(0, i*13, 256, 4); } g.fillStyle = 'rgba(70,40,25,.55)'; g.beginPath(); g.ellipse(130, 300, 70, 110, .3, 0, 7); g.fill(); g.fillStyle = 'rgba(60,8,6,.6)'; g.beginPath(); g.ellipse(120, 120, 40, 30, 0, 0, 7); g.fill(); });
-  const sh = new THREE.Mesh(new THREE.BoxGeometry(.9, .12, 1.8), new THREE.MeshStandardMaterial({map:sheetT, roughness:.95})); sh.position.set(-23.25, .46, -4.1); G.add(sh); bx(M(0x9c968c), -23.25, .56, -4.8, .6, .1, .35);
-  const fur = M(0x5a4030, 1), ted = new THREE.Group(); ted.position.set(-23.1, .52, -3.6); ted.rotation.y = -Math.PI/2 - .3; G.add(ted); const sp = (r, x, y, z, sx, sy, sz) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), fur); o.position.set(x, y, z); o.scale.set(sx || 1, sy || 1, sz || 1); ted.add(o); return o; };
-  sp(.11, 0, .1, 0, 1, 1.1, .9); sp(.08, 0, .27, .01); sp(.03, -.06, .34, 0); sp(.03, .06, .34, 0); sp(.035, -.1, .1, .04, 1, 1.6, 1); sp(.035, .1, .1, .04, 1, 1.6, 1); sp(.04, -.05, -.01, .07, 1, 1, 1.5); const ear = sp(.04, .05, -.01, .07, 1, 1, 1.5); ear.rotation.x = .4;
-  /* the music box on the floor, lid open */
-  const mb = bx(M(0x3a2618, .5), -22.7, .07, -1.4, .22, .14, .16); const lid = bx(M(0x3a2618, .5), -22.79, .2, -1.4, .02, .16, .16); lid.rotation.z = .4; CH2.mbPos = V(-22.7, .2, -1.4);
-  /* crayon drawings taped to the back wall: a family, then the family and something tall, then just the tall thing holding a small hand */
-  const draw = (k) => mkTex(256, 200, g => { g.fillStyle = '#e8e2cf'; g.fillRect(0, 0, 256, 200); g.lineCap = 'round'; const L = (c, w, pts) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0] + (Math.random() - .5)*2, q[1] + (Math.random() - .5)*2) : g.moveTo(q[0], q[1])); g.stroke(); };
-    const fig = (x, h, c) => { L(c, 3, [[x, 170], [x, 170 - h*.5]]); L(c, 3, [[x - 10, 200 - 30], [x, 170 - h*.25], [x + 10, 170]]); L(c, 3, [[x - 14, 170 - h*.4], [x + 14, 170 - h*.4]]); g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); g.arc(x, 170 - h*.5 - 10, 10, 0, 7); g.stroke(); };
-    L('#3a7a3a', 4, [[0, 185], [256, 185]]); g.fillStyle = '#e8c83a'; g.beginPath(); g.arc(220, 30, 18, 0, 7); g.fill();
-    if (k < 2){ fig(60, 90, '#2a4ab0'); fig(100, 80, '#b02a5a'); fig(140, 45, '#d07a20'); }
-    if (k >= 1){ g.fillStyle = '#111'; g.fillRect(k === 1 ? 200 : 120, 30, 8, 140); g.beginPath(); g.ellipse(k === 1 ? 204 : 124, 30, 16, 22, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect((k === 1 ? 198 : 118), 24, 4, 4); g.fillRect((k === 1 ? 206 : 126), 24, 4, 4); L('#111', 4, [[k === 1 ? 204 : 124, 80], [k === 1 ? 160 : 150, 120]]); }
-    if (k === 2){ fig(160, 45, '#d07a20'); g.fillStyle = '#c01010'; g.font = 'bold 22px sans-serif'; g.fillText('MY NEW DAD', 20, 30); }
-    if (k === 3){ g.fillStyle = '#111'; for (let i = 0; i < 9; i++) g.fillRect(20 + i*26, 20, 18, 150); g.fillStyle = '#c01010'; g.font = 'bold 20px sans-serif'; g.fillText('I CANT FIND THE DOOR', 14, 190); } });
-  [[0, -.8, 1.4], [1, -1.9, 1.15], [2, -3, 1.45], [3, -4.3, 1.2]].forEach(q => { const o = pl(draw(q[0]), -23.86, q[2], q[1], .55, .43, Math.PI/2); o.rotation.z = (Math.random() - .5)*.12; });
-  /* the side walls: tally marks by the hundred, and the same words scratched over and over, smaller and smaller */
-  const scr = mkTex(1024, 512, g => { g.clearRect(0, 0, 1024, 512); g.strokeStyle = 'rgba(25,20,18,.85)'; g.lineWidth = 2; for (let r = 0; r < 18; r++) for (let c = 0; c < 38; c++){ if (Math.random() < .3) continue; const x = 10 + c*26, y = 10 + r*27; for (let k = 0; k < 4; k++){ g.beginPath(); g.moveTo(x + k*4, y); g.lineTo(x + k*4 + 1, y + 18); g.stroke(); } g.beginPath(); g.moveTo(x - 2, y + 15); g.lineTo(x + 16, y + 3); g.stroke(); } });
-  const words = mkTex(1024, 512, g => { g.clearRect(0, 0, 1024, 512); let sz = 64, y = 70; g.fillStyle = 'rgba(70,6,5,.8)'; while (y < 510){ g.font = '700 ' + sz + 'px sans-serif'; let x = (Math.random()*40); while (x < 1024){ g.save(); g.translate(x, y); g.rotate((Math.random() - .5)*.06); g.fillText('LET ME OUT', 0, 0); g.restore(); x += g.measureText('LET ME OUT ').width; } y += sz*.95; sz = Math.max(9, sz*.72); } });
-  pl(scr, -19.5, 2.6, -5.27, 8, 4, 0, .9); pl(words, -19.5, 2.6, .27, 8, 4, Math.PI, .85); pl(words, -21.5, 2.2, -5.26, 4, 2, 0, .7);
-  /* the child: small, black, the same face. it stands in the corner with its back to you. it does not stay there */
-  const k = makePng({sc:.52}, 0, 'janitor'); G.add(k.g); CH2.kid = k; ch2Place('corner'); }
-function ch2Place(st){ const k = CH2.kid; if (!k) return; CH2.st = st; k.g.visible = st !== 'gone';
-  if (st === 'corner'){ k.g.position.set(-23.55, 0, .02); k.g.rotation.y = -Math.PI*.75; k.neck.rotation.set(.35, 0, 0); }
-  if (st === 'glass'){ k.g.position.set(-12.85, 0, -2.5 + (Math.random() - .5)*2.6); k.g.rotation.y = Math.PI/2; k.neck.rotation.set(-.45, 0, .4); }
-  if (st === 'bed'){ k.g.position.set(-22.95, .18, -4.4); k.g.rotation.y = Math.PI/2; k.neck.rotation.set(0, 0, -.5); } }
-const LULL = [0, 0, 3, 0, 0, 3, 0, 3, 8, 7, 5, 5, 3, -2, 0, 2, -5, -2, 0, 2, -5, 0, 5, 3, 0, -2, 0, 3, 0]; /* Brahms' lullaby, slowly going wrong */
-function ch2Tick(t, dt, hw){ if (!CH2.g) ch2Build(); const k = CH2.kid; if (!k) return;
-  camera.getWorldDirection(_ca); _cb.set(-18, 1.2, -2.5).sub(hw); const d = _cb.length(); _cb.normalize(); const near = hw.x < -2 && hw.z < 6 && hw.z > -12, seen = near && _ca.dot(_cb) > .45;
-  /* it only moves when nobody is looking */
-  if (seen){ CH2.unseen = 0; if (CH2.st === 'glass' && d < 9 && CH2.knock <= 0){ CH2.knock = 6 + Math.random()*6; [0, .55, 1.1].forEach(dl => setTimeout(() => playS('punch', {at:[-12.3, 1, -2.5], vol:.35, rate:1.7}), dl*1000)); } }
-  else { CH2.unseen += dt; if (CH2.unseen > 2.5 + Math.random()*3){ CH2.unseen = -4; const o = {corner:['glass', 'gone', 'bed'], glass:['gone', 'corner'], gone:['corner', 'glass', 'bed'], bed:['corner', 'gone']}[CH2.st]; ch2Place(o[Math.random()*o.length|0]); } }
-  CH2.knock -= dt; if (k.g.visible){ animCreature(k, dt, 0, t, CH2.st === 'glass' ? -.1 : .35, false); if (CH2.st === 'bed'){ k.legs.forEach(l => { l.hp.rotation.x = -1.5; l.kn.rotation.x = 1.4; }); k.hips.position.y = k.hy*.55; } }
-  /* the music box plays while you are close, out of tune, slowing down */
-  if (near && d < 13 && ac){ CH2.mbT -= dt; if (CH2.mbT <= 0){ const n = LULL[CH2.mb % LULL.length], sl = 1 + (CH2.mb % LULL.length)/LULL.length*.8; CH2.mbT = .42*sl; CH2.mb++; const f = 784*Math.pow(2, n/12)*(1 + (Math.random() - .5)*.025); beep(f, .5, 'triangle', .022*Math.max(.2, 1 - d/14)); beep(f*2.01, .25, 'sine', .006); if (CH2.mb % LULL.length === 0) CH2.mbT = 3.5; } } }
+/* ---------- the owner's chamber: pitch black, and wrong. the room itself is breaking: walls that fail to load, missing-texture checkerboards,
+   error text, the monster stuttering, splitting into copies, skipping frames. the normal monster's cell: a black bog in the fog ---------- */
+const CH2 = {gl:0, glT:3, bub:0, fogF:0};
+function chLiner(cx, cz, w, d){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, LH - .02, d), new THREE.MeshBasicMaterial({color:0x000000, side:THREE.BackSide, fog:false})); m.position.set(cx, LH/2, cz); lobbyG.add(m); return m; }
+function chGlitchTex(k){ return mkTex(512, 512, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512);
+  if (k === 0){ for (let y = 0; y < 512; y += 64) for (let x = 0; x < 512; x += 64){ g.fillStyle = ((x + y)/64) % 2 ? '#000' : '#ff00dc'; g.fillRect(x, y, 64, 64); } g.globalAlpha = .7; g.fillStyle = '#000'; for (let i = 0; i < 9; i++) g.fillRect(0, Math.random()*512, 512, 6 + Math.random()*30); g.globalAlpha = 1; }
+  else if (k === 1){ for (let i = 0; i < 60; i++){ g.fillStyle = ['#ff0040', '#00ffe1', '#ffffff', '#1a1a1a', '#5a00ff'][Math.random()*5|0]; g.globalAlpha = .3 + Math.random()*.7; g.fillRect(Math.random()*512, Math.random()*512, 20 + Math.random()*400, 2 + Math.random()*24); } g.globalAlpha = 1; }
+  else if (k === 2){ g.fillStyle = '#c00'; g.font = '700 30px monospace'; ['FATAL: SUBJECT_00 NOT CONTAINED', 'texture "face" missing', 'it is not in the chamber', 'NULL NULL NULL NULL', 'DO NOT RENDER', 'it can see the render', 'it can see you'].forEach((t, i) => { g.globalAlpha = .5 + Math.random()*.5; g.fillText(t, 14 + Math.random()*30, 60 + i*66); }); g.globalAlpha = 1; for (let i = 0; i < 20; i++){ const y = Math.random()*512, h = 4 + Math.random()*14, sx = (Math.random() - .5)*120; g.drawImage(g.canvas, 0, y, 512, h, sx, y, 512, h); } }
+  else { const id = g.getImageData(0, 0, 512, 512); for (let q = 0; q < id.data.length; q += 4){ const v = Math.random() < .5 ? 0 : Math.random()*255; id.data[q] = v; id.data[q + 1] = v*.2; id.data[q + 2] = v*.25; id.data[q + 3] = 255; } g.putImageData(id, 0, 0); } }); }
+function chFogTex(){ return mkTex(256, 256, g => { const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(70,78,74,.42)'); gr.addColorStop(.5, 'rgba(50,58,54,.16)'); gr.addColorStop(1, 'rgba(40,46,43,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }); }
+function ch2Build(){ const G = new THREE.Group(); lobbyG.add(G); CH2.g = G;
+  /* ---- the owner's chamber ---- */
+  chLiner(-18.1, -2.5, 11.4, 5.5); CH2.tex = [0, 1, 2, 3, 1, 0].map(chGlitchTex);
+  CH2.pan = [[-20.5, 4.6, -5.2, 0, 3.2, 2.2], [-16.8, 1.4, -5.2, 0, 2.4, 1.6], [-21.8, 2.2, .2, Math.PI, 3.6, 2.6], [-17.2, 5.4, .2, Math.PI, 2.2, 1.4], [-23.75, 2.6, -2.5, Math.PI/2, 4, 3], [-19.5, 6.95, -2.5, 0, 3, 2]].map((q, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(q[4], q[5]), new THREE.MeshBasicMaterial({map:CH2.tex[i], color:0x6a6a6a, fog:false, transparent:true, opacity:.85})); m.position.set(q[0], q[1], q[2]); m.rotation.y = q[3]; if (i === 5){ m.rotation.set(Math.PI/2, 0, 0); } m.visible = false; G.add(m); return m; });
+  /* a second face: an afterimage that lags behind the real one */
+  CH2.ghost = new THREE.Mesh(new THREE.PlaneGeometry(.7, .7*RARE_AR), new THREE.MeshBasicMaterial({map:RARETEX, color:new THREE.Color(2, .1, .1), transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, fog:false})); CH2.ghost.visible = false; G.add(CH2.ghost);
+  CH2.ghost2 = CH2.ghost.clone(); CH2.ghost2.material = CH2.ghost.material.clone(); CH2.ghost2.material.color.setRGB(0, 1.2, 1.4); G.add(CH2.ghost2);
+  /* ---- the normal monster's cell: black water, roots, fog, and a face somewhere in it ---- */
+  chLiner(18.1, -8.5, 11.4, 11.0);
+  const wat = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 11), new THREE.MeshStandardMaterial({color:0x010201, roughness:.08, metalness:.5})); wat.rotation.x = -Math.PI/2; wat.position.set(18.1, .45, -8.5); G.add(wat); CH2.wat = wat;
+  const root = new THREE.MeshStandardMaterial({color:0x050403, roughness:.9}); for (let i = 0; i < 14; i++){ const r = new THREE.Mesh(chMuscle(.05 + Math.random()*.06, .01), root); const L = 1 + Math.random()*2.6; r.scale.set(1, L, 1); r.position.set(13.5 + Math.random()*10, .2 + L*.3, -13.6 + Math.random()*10.2); r.rotation.set((Math.random() - .5)*1.2, Math.random()*6, (Math.random() - .5)*1.2); G.add(r); }
+  const ft = chFogTex(); CH2.fog = []; for (let i = 0; i < 16; i++){ const m = new THREE.Mesh(new THREE.PlaneGeometry(4 + Math.random()*3, 2 + Math.random()*1.6), new THREE.MeshBasicMaterial({map:ft, transparent:true, opacity:.5 + Math.random()*.3, depthWrite:false, fog:false})); m.position.set(13.4 + Math.random()*10, .6 + Math.random()*1.8, -13.6 + Math.random()*10.2); m.userData.v = (Math.random() - .5)*.25; m.userData.y0 = m.position.y; G.add(m); CH2.fog.push(m); }
+  /* the face in the fog: huge, faint, only really there when you are not looking straight at it */
+  CH2.ff = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4*TALL_FH/TALL_FW), new THREE.MeshBasicMaterial({map:TALLTEX, color:new THREE.Color(2.2, 2.2, 2.2), transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, fog:false})); CH2.ff.position.set(21.5, 2.6, -9); CH2.ff.renderOrder = 6; G.add(CH2.ff);
+  CH2.rings = []; for (let i = 0; i < 4; i++){ const m = new THREE.Mesh(new THREE.RingGeometry(.08, .1, 24), new THREE.MeshBasicMaterial({color:0x3a443e, transparent:true, opacity:0, depthWrite:false, fog:false})); m.rotation.x = -Math.PI/2; m.position.y = .46; G.add(m); CH2.rings.push({m, t:9}); } }
+function chGlitchSnd(v){ if (!ac) return; for (let i = 0; i < 7; i++) beep(80 + Math.random()*2400, .025 + Math.random()*.05, Math.random() < .5 ? 'square' : 'sawtooth', .03*v, i*.035 + Math.random()*.02); }
+function ch2Tick(t, dt, hw){ if (!CH2.g) ch2Build(); const T = lobbyFx.tall; camera.getWorldDirection(_ca);
+  /* ---- the owner's chamber: every few seconds the room fails ---- */
+  const nearL = hw.x < -2 && hw.z < 6 && hw.z > -12; CH2.glT -= dt;
+  if (CH2.glT <= 0 && nearL){ CH2.gl = .25 + Math.random()*.6; CH2.glT = 1.5 + Math.random()*4.5; chGlitchSnd(Math.max(.3, 1 - Math.abs(hw.x + 12)/14)); if (Math.random() < .3) [0, 1].forEach(i => pulse(i, .25, 60)); }
+  const on = CH2.gl > 0; CH2.gl -= dt; CH2.pan.forEach(m => { if (on && Math.random() < (calmFlash() ? .5 : .12)){ m.visible = Math.random() < .7; m.material.map = CH2.tex[Math.random()*CH2.tex.length|0]; m.material.map.offset.set(Math.random(), 0); m.material.map.wrapS = THREE.RepeatWrapping; } else if (!on) m.visible = false; });
+  if (T){ const parts = [T.torso, T.pelvis, T.neck, T.head].concat(...T.limbs.map(l => [l.a, l.b, l.j, l.h]));
+    if (on){ const hide = Math.random() < .25; parts.forEach(o => { o.visible = !hide; }); T.head.position.x += (Math.random() - .5)*.4; T.head.position.y += (Math.random() - .5)*.25;
+      [CH2.ghost, CH2.ghost2].forEach((gm, i) => { gm.visible = Math.random() < .8; gm.position.copy(T.head.position); gm.position.z += (i ? .18 : -.18) + (Math.random() - .5)*.3; gm.position.y += (Math.random() - .5)*.2; gm.quaternion.copy(T.head.quaternion); gm.translateZ(.12); }); }
+    else { parts.forEach(o => { o.visible = true; }); CH2.ghost.visible = CH2.ghost2.visible = false; } }
+  /* ---- the bog ---- */
+  const nearR = hw.x > 2 && hw.z < 2 && hw.z > -18;
+  CH2.fog.forEach(m => { m.position.x += m.userData.v*dt; if (m.position.x > 23.6) m.position.x = 13.4; if (m.position.x < 13.4) m.position.x = 23.6; m.position.y = m.userData.y0 + Math.sin(t*.3 + m.userData.v*40)*.15; m.lookAt(hw.x, m.position.y, hw.z); });
+  _cb.copy(CH2.ff.position).sub(hw).normalize(); const direct = _ca.dot(_cb) > .975, want = nearR ? (direct ? .04 : .3 + Math.sin(t*.4)*.12) : 0; CH2.fogF += (want - CH2.fogF)*Math.min(1, dt*(direct ? 3 : .5)); CH2.ff.material.opacity = CH2.fogF;
+  /* look away long enough and, once in a while, when you look back it is right against the glass */
+  _cd.set(16, 1.7, -8.5).sub(hw).normalize(); CH2.away = nearR && _ca.dot(_cd) < .3 ? (CH2.away || 0) + dt : 0; CH2.fsCd = (CH2.fsCd || 20) - dt;
+  if (CH2.fs > 0){ CH2.fs -= dt; CH2.ff.position.set(12.75, 1.75, Math.max(-12.4, Math.min(-4.6, hw.z))); CH2.ff.scale.setScalar(.42); CH2.ff.material.opacity = CH2.fs > .05 ? 1 : 0; CH2.ff.lookAt(hw.x, 1.75, hw.z); return; }
+  _cc.set(16, 1.7, -8.5).sub(hw).normalize(); if (CH2.fsArm && nearR && _ca.dot(_cc) > .8){ CH2.fsArm = false; CH2.fs = .3; CH2.fsCd = 40 + Math.random()*40; playS('screech', {at:[12.6, 1.7, hw.z], vol:.9, rate:.8}); pcHit(300); [0, 1].forEach(i => pulse(i, .8, 200)); hapt([200, 40, 120]); return; }
+  if (CH2.away > 4 && CH2.fsCd <= 0 && Math.random() < dt*.3) CH2.fsArm = true;
+  CH2.ff.scale.setScalar(1); CH2.ff.position.x = 21.5 + Math.sin(t*.11)*1.2; CH2.ff.position.z = -9 + Math.sin(t*.07)*2.5; CH2.ff.position.y = 2.4 + Math.sin(t*.17)*.3; CH2.ff.lookAt(hw.x, CH2.ff.position.y, hw.z);
+  CH2.bub -= dt; if (CH2.bub <= 0){ CH2.bub = .6 + Math.random()*2.2; const R = CH2.rings.find(q => q.t > 3); if (R){ R.t = 0; R.m.position.x = 13.6 + Math.random()*9.6; R.m.position.z = -13.4 + Math.random()*9.8; if (nearR && Math.random() < .5) playS('squish', {at:[R.m.position.x, .4, R.m.position.z], vol:.35, rate:.45 + Math.random()*.2}); } }
+  CH2.rings.forEach(q => { q.t += dt; const k = q.t/3; q.m.scale.setScalar(1 + k*14); q.m.material.opacity = Math.max(0, .5*(1 - k)); }); }
 /* the owner's monster is the thing from the chamber: a black skinny body on four long limbs, walking with a smooth crawl, that face in front */
 const CRAWL = [];
 function crawlSeg(par, r0, r1){ const m = new THREE.Mesh(chMuscle(r0, r1), CHB); par.add(m); return m; }
@@ -7514,7 +7520,7 @@ function crawlMake(c){
   const g = new THREE.Group(); scene.add(g); const K = {c:c, g:g, legs:[], last:null, spd:0, ph:0, swing:0, t:0};
   K.torso = chTorso(); g.add(K.torso); K.pelvis = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), CHB); g.add(K.pelvis); K.chest = new THREE.Mesh(new THREE.SphereGeometry(.26, 12, 10), CHB); g.add(K.chest);
   K.neck = crawlSeg(g, .085, .065); K.head = new THREE.Group(); g.add(K.head);
-  K.face = new THREE.Mesh(new THREE.PlaneGeometry(.62, .62*512/300), new THREE.MeshBasicMaterial({map:TALLTEX, color:new THREE.Color(2.4, 2.4, 2.4), transparent:true, depthWrite:false, fog:false, side:THREE.DoubleSide})); K.face.position.z = .08; K.face.renderOrder = 4; K.head.add(K.face);
+  K.face = new THREE.Mesh(new THREE.PlaneGeometry(.62, .62*RARE_AR), new THREE.MeshBasicMaterial({map:RARETEX, color:new THREE.Color(2.4, 2.4, 2.4), transparent:true, depthWrite:false, fog:false, side:THREE.DoubleSide})); K.face.position.z = .08; K.face.renderOrder = 4; K.head.add(K.face);
   /* [root on the body (local), home of the hand or foot on the floor (local), upper, lower, bend (local), front?, diagonal pair] */
   [[-.3, 1.72, .5, -.62, 1.25, 1.05, 1.05, -1, .5, .4, true, 0], [.3, 1.72, .5, .62, 1.25, 1.05, 1.05, 1, .5, .4, true, 1], [-.24, 1.98, -.8, -.7, -1.35, 1.25, 1.25, -1, .9, -.2, false, 1], [.24, 1.98, -.8, .7, -1.35, 1.25, 1.25, 1, .9, -.2, false, 0]].forEach(q => {
     K.legs.push({root:V(q[0], q[1], q[2]), home:V(q[3], 0, q[4]), l1:q[5], l2:q[6], bend:V(q[7], q[8], q[9]).normalize(), front:q[10], pair:q[11], a:crawlSeg(scene, q[10] ? .075 : .1, q[10] ? .05 : .065), b:crawlSeg(scene, q[10] ? .05 : .065, q[10] ? .032 : .04), j:new THREE.Mesh(new THREE.SphereGeometry(q[10] ? .055 : .07, 10, 8), CHB), h:crawlHand(scene, q[10] ? .3 : .2), foot:V(), from:V(), to:V(), st:0, on:false}); });
