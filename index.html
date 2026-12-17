@@ -7219,7 +7219,7 @@ function c2Tick(dt, t, hw){ const now = performance.now(), el = (now - SC2.t0)/1
 }
 
 const RARE = {ph:'', t0:0, lines:null, li:0, txt:null, face:null, ac:null, br:null, gl:null};
-const rareCanStart = () => state === 'level' && !round && !dead && !kill && !TALL.ph && !PALEM.ph && !RARE.ph;
+const rareCanStart = () => state === 'level' && !round && !dead && !kill && !TALL.ph && !PALEM.ph && !RARE.ph && !RARE.pend;
 function rareLines(){ const vr = renderer.xr.isPresenting, nm = String(myName || '').replace(/[^\w .'-]/g, '').trim().slice(0, 18), d = new Date(), tm = d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
   return [(nm && !/^Subject \d+$/.test(nm) ? nm.toLowerCase() : 'hello') + '.', 'it is ' + tm + ' where you are.', vr ? 'you should not have put the headset on alone.' : 'the room behind you is very quiet.', 'i can hear you breathing.', 'i am closer than the screen.', 'do not turn around.']; }
 /* typed like someone is really there: uneven, stopping to think, getting a letter wrong and fixing it */
@@ -7254,7 +7254,7 @@ function rareHush(on){ if (on){ RARE.muted = RARE.muted || new Set(); MEDIA.forE
   if (RARE.muted){ RARE.muted.forEach(m => { m.muted = false; }); RARE.muted = null; } if (RARE.acOff && ac){ ac.resume().catch(() => {}); RARE.acOff = false; } }
 function rareStart(){ rareAC(); rareHush(true); rareVoid(true); RARE.st0 = state; RARE.ph = 'black'; RARE.t0 = performance.now(); RARE.lines = rareLines(); RARE.li = 0; RARE.hemi0 = hemi.intensity; vel.set(0, 0, 0); paleVol(0, .03); lampOn = false; }
 function rareTick(dt){
-  if (!RARE.ph) return; const now = performance.now(), el = (now - RARE.t0)/1000, hw = headW();
+  if (!RARE.ph){ if (RARE.pend) rarePendTick(dt); return; } const now = performance.now(), el = (now - RARE.t0)/1000, hw = headW();
   if (RARE.ph !== 'crash' && (state !== (RARE.st0 || 'level') || dead)){ rareStop(); return; }
   vel.set(0, 0, 0); lampOn = false; hemi.intensity = 0; tallHide(true, hw); if (TALL.fl) TALL.fl.visible = false; paleQuiet(); if (RARE.ph !== 'crash') rareHush(true); if (AU.master && RARE.ph !== 'scare') AU.master.gain.value = 0;
   if (RARE.ph === 'black'){ if (el > 3){ RARE.ph = 'type'; RARE.t0 = now; RARE.txt = paleTextMake(); RARE.ts = 0; } return; }
@@ -7288,13 +7288,13 @@ function rareTick(dt){
   if (RARE.ph === 'behind'){ camera.getWorldDirection(fxV1); fxV1.y = 0; fxV1.normalize(); fxV2.subVectors(RARE.bh, hw); fxV2.y = 0; fxV2.normalize();
     const cr = fxV1.x*fxV2.z - fxV1.z*fxV2.x, dt2 = fxV1.dot(fxV2); if (RARE.br){ RARE.br.pan(cr); RARE.br.out.gain.value = Math.min(1.5, .2 + el*.25); }
     if (dt2 > .55){ if (RARE.br){ RARE.br.stop(); RARE.br = null; } RARE.ph = 'empty'; RARE.t0 = now; RARE.fw = fxV2.clone().negate(); RARE.ew = .9 + Math.random()*1.6; }
-    else if (el > 6.5) rareHit();
+    else if (el > 6.5) rareRelease();
     return; }
   /* you turned around and there is nothing. the breathing stopped. turn back... */
   if (RARE.ph === 'empty'){ camera.getWorldDirection(fxV1); fxV1.y = 0; fxV1.normalize();
     /* sometimes a bang somewhere behind you first. it is nothing. you relax */
     if (!RARE.fake && RARE.fakeAt == null) RARE.fakeAt = Math.random() < .5 ? .5 + Math.random()*.5 : -1; if (!RARE.fake && RARE.fakeAt > 0 && el > RARE.fakeAt){ RARE.fake = 1; try { const X = rareAC(); scareBoom(X, X.destination, X.currentTime, .55); scareCrack(X, X.currentTime + .03, .7); } catch(e){} hapt(90); }
-    if ((el > .45 + (RARE.fake ? .9 : 0) && fxV1.dot(RARE.fw) > .35) || el > RARE.ew + 2.2) rareHit(); return; }
+    if ((el > .45 + (RARE.fake ? .9 : 0) && fxV1.dot(RARE.fw) > .35) || el > RARE.ew + 2.2) rareRelease(); return; }
   if (RARE.ph === 'reveal'){ rareStill(); if (el > RARE.rv) rareSlam(); return; }
   if (RARE.ph === 'scare'){ RARE.sc.tick(el); if (el < .95) return;
     /* then the picture tears apart */
@@ -7306,6 +7306,15 @@ function rareTick(dt){
 }
 /* their picture, right in your face, with no warning frame at all */
 /* when you turn back it is simply there: still, silent, close, for a moment long enough to understand what you are looking at. then it screams */
+/* everyone expects it when they turn back around. so nothing happens: the lights come back, the sound comes back, the game goes on.
+   it comes later, out of nowhere, when they have stopped thinking about it: the moment they stand still, or spin round, or just at some point */
+function rareRelease(){ rareStop(); lampOn = true; if (AU.master && ac){ AU.master.gain.cancelScheduledValues(ac.currentTime); AU.master.gain.setValueAtTime(1, ac.currentTime); }
+  RARE.pend = performance.now() + 25000 + Math.random()*55000; RARE.pst = state; RARE.still = 0; RARE.yaw0 = null; if (typeof PEEK !== 'undefined') PEEK.cd = RARE.pend + 30000; }
+function rarePendTick(dt){ const now = performance.now(); if (state !== RARE.pst || dead || (typeof round !== 'undefined' && round)){ RARE.pend = 0; return; } if (now < RARE.pend) return;
+  if (TALL.ph || PALEM.ph || DJ) return; camera.getWorldDirection(fxV1); const a = Math.atan2(fxV1.x, fxV1.z); let turn = 0; if (RARE.yaw0 != null){ turn = a - RARE.yaw0; turn = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)))/Math.max(dt, .001); } RARE.yaw0 = a;
+  RARE.still = Math.hypot(vel.x, vel.z) < .25 ? RARE.still + dt : 0;
+  if (RARE.still > 1.2 + Math.random()*.8 || turn > 3.2 || now > RARE.pend + 25000) rareLate(); }
+function rareLate(){ RARE.pend = 0; rareAC(); rareHush(true); RARE.st0 = state; RARE.hemi0 = hemi.intensity; vel.set(0, 0, 0); RARE.sc = scareMake(RARETEX, .5, .5*RARE_AR, {size:.62, z:-.34}); rareSlam(); }
 function rareHit(){ if (RARE.br){ RARE.br.stop(); RARE.br = null; } const now = performance.now(); RARE.sc = scareMake(RARETEX, .5, .5*RARE_AR, {size:.62, z:-.34});
   if (RARE.ph !== 'reveal' && Math.random() < .65){ RARE.ph = 'reveal'; RARE.t0 = now; RARE.rv = .3 + Math.random()*.45; rareStill(); return; } rareSlam(); }
 function rareStill(){ const S = RARE.sc; S.tick(2); S.r.visible = S.c.visible = false; S.f.visible = true; S.f.rotation.z = 0; S.g.position.set(0, 0, 0); S.f.scale.setScalar(S.base*.82); S.f.material.color.setRGB(1.6, 1.6, 1.6); }
