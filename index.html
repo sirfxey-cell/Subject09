@@ -7221,8 +7221,12 @@ function c2Tick(dt, t, hw){ const now = performance.now(), el = (now - SC2.t0)/1
 const RARE = {ph:'', t0:0, lines:null, li:0, txt:null, face:null, ac:null, br:null, gl:null};
 const rareCanStart = () => state === 'level' && !round && !dead && !kill && !TALL.ph && !PALEM.ph && !RARE.ph;
 function rareLines(){ const vr = renderer.xr.isPresenting, nm = String(myName || '').replace(/[^\w .'-]/g, '').trim().slice(0, 18), d = new Date(), tm = d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
-  return [(nm && !/^Subject \d+$/.test(nm) ? nm : 'Hello') + '.', 'It is ' + tm + ' where you are.', 'You thought you could run.', 'It was never chasing you.', 'It was moving you toward me.', 'Every room you hid in, I was already inside.', 'I have been standing behind you since the first room. You never turned around.', 'You breathe louder when you are scared.',
-    vr ? 'When you take the headset off, your room will be dark.' : 'When you look away from the screen, do not look at the corner.', 'I will be standing where you are not looking.', 'Found you.']; }
+  return [(nm && !/^Subject \d+$/.test(nm) ? nm.toLowerCase() : 'hello') + '.', 'it is ' + tm + ' where you are.', vr ? 'you should not have put the headset on alone.' : 'the room behind you is very quiet.', 'i can hear you breathing.', 'i am closer than the screen.', 'do not turn around.']; }
+/* typed like someone is really there: uneven, stopping to think, getting a letter wrong and fixing it */
+function rareTypeSched(s){ const out = [[0, '']]; let t = .4, cur = ''; const keys = 'qwertyuiopasdfghjklzxcvbnm';
+  for (let i = 0; i < s.length; i++){ if (Math.random() < .07) t += .35 + Math.random()*.7; if (/[a-z]/.test(s[i]) && Math.random() < .06){ cur += keys[Math.random()*26|0]; t += .07 + Math.random()*.08; out.push([t, cur]); t += .3 + Math.random()*.3; cur = cur.slice(0, -1); out.push([t, cur]); t += .12; }
+    cur += s[i]; t += s[i] === ' ' ? .05 + Math.random()*.08 : .06 + Math.random()*.11; out.push([t, cur]); }
+  return out; }
 /* only an air conditioner: low hum, fan rumble, a slow wobble */
 function rareAC(){ if (!RARE.ctx){ try { RARE.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ RARE.ctx = ac; } } if (RARE.ctx && RARE.ctx.state === 'suspended' && RARE.ctx !== ac) RARE.ctx.resume().catch(() => {}); return RARE.ctx; }
 function rareAir(){ if (!ac) return null; if (SB.airvent){ const X = rareAC(), out = X.createGain(), src = X.createBufferSource(); src.buffer = SB.airvent; src.loop = true; out.gain.value = 0; out.gain.setValueAtTime(0, X.currentTime); out.gain.linearRampToValueAtTime(1.1, X.currentTime + 2.5); src.connect(out); out.connect(X.destination); src.start(); return {out:out, stop(){ try { src.stop(); out.disconnect(); } catch(e){} }}; }
@@ -7253,23 +7257,30 @@ function rareTick(dt){
   if (!RARE.ph) return; const now = performance.now(), el = (now - RARE.t0)/1000, hw = headW();
   if (RARE.ph !== 'crash' && (state !== (RARE.st0 || 'level') || dead)){ rareStop(); return; }
   vel.set(0, 0, 0); lampOn = false; hemi.intensity = 0; tallHide(true, hw); if (TALL.fl) TALL.fl.visible = false; paleQuiet(); if (RARE.ph !== 'crash') rareHush(true); if (AU.master && RARE.ph !== 'scare') AU.master.gain.value = 0;
-  if (RARE.ph === 'black'){ if (el > 4){ RARE.ph = 'type'; RARE.t0 = now; RARE.txt = paleTextMake(); RARE.ts = 0; } return; }
+  if (RARE.ph === 'black'){ if (el > 3){ RARE.ph = 'type'; RARE.t0 = now; RARE.txt = paleTextMake(); RARE.ts = 0; } return; }
   if (RARE.ph === 'type'){
     /* each line types itself out, sits there, then deletes itself letter by letter */
-    const s = RARE.lines[RARE.li], last = RARE.li === RARE.lines.length - 1, tType = s.length*.075, tHold = last ? 2.4 : 1.8 + s.length*.02, tDel = s.length*.03; let shown = '', a = 1;
-    if (el < tType) shown = s.slice(0, Math.floor(el/.075)); else if (el < tType + tHold) shown = s; else if (!last && el < tType + tHold + tDel) shown = s.slice(0, Math.max(0, s.length - Math.floor((el - tType - tHold)/.03)));
-    else if (last){ shown = s; a = Math.max(0, 1 - (el - tType - tHold)/2.6); }
+    const s = RARE.lines[RARE.li], last = RARE.li === RARE.lines.length - 1; if (!RARE.sch || RARE.schI !== RARE.li){ RARE.sch = rareTypeSched(s); RARE.schI = RARE.li; RARE.sk = 0; }
+    const tType = RARE.sch[RARE.sch.length - 1][0], tHold = last ? 2.2 : .9 + s.length*.015, tDel = s.length*.02; let shown = '', a = 1;
+    if (el < tType){ let k = 0; while (k + 1 < RARE.sch.length && RARE.sch[k + 1][0] <= el) k++; shown = RARE.sch[k][1]; if (k !== RARE.sk){ RARE.sk = k; try { const X = rareAC(), o = X.createOscillator(), gn = X.createGain(); o.type = 'square'; o.frequency.value = 1800 + Math.random()*900; gn.gain.setValueAtTime(.012, X.currentTime); gn.gain.exponentialRampToValueAtTime(.0001, X.currentTime + .02); o.connect(gn); gn.connect(X.destination); o.start(); o.stop(X.currentTime + .03); } catch(e){} } }
+    else if (el < tType + tHold) shown = s; else if (!last && el < tType + tHold + tDel) shown = s.slice(0, Math.max(0, s.length - Math.floor((el - tType - tHold)/.02)));
+    else if (last){ shown = s; a = Math.max(0, 1 - (el - tType - tHold)/1.6); }
+    /* between lines, sometimes, for two frames: it */
+    if (!last && el > tType + tHold + tDel + .3 && !RARE.subDone && calmFlash() && Math.random() < .5){ RARE.subDone = true; const sf = new THREE.Mesh(new THREE.PlaneGeometry(.5, .5*RARE_AR), new THREE.MeshBasicMaterial({map:RARETEX, transparent:true, depthTest:false, depthWrite:false, fog:false})); sf.position.set((Math.random() - .5)*.6, (Math.random() - .5)*.3, -1.1 - Math.random()*1.4); sf.renderOrder = 997; camera.add(sf); setTimeout(() => { camera.remove(sf); sf.material.dispose(); }, 45); }
     const cur = !last || el < tType + tHold ? Math.floor(now/450)%2 === 0 : false; RARE.txt.draw(shown, '#f2f2f2', 'rgba(255,255,255,.25)', a, cur);
     const n = Math.floor(el/.075); if (el < tType && n !== RARE.tn){ RARE.tn = n; } 
-    if (!last && el >= tType + tHold + tDel + .9){ RARE.li++; RARE.t0 = now; }
+    if (!last && el >= tType + tHold + tDel + .55){ RARE.li++; RARE.t0 = now; RARE.subDone = false; }
     if (last && a <= 0){ RARE.txt.kill(); RARE.txt = null; RARE.ph = 'face'; RARE.t0 = now; RARE.ac = rareAir(); RARE.br = rareBreath();
       RARE.face = new THREE.Mesh(new THREE.PlaneGeometry(.5, .5*RARE_AR), new THREE.MeshBasicMaterial({map:RARETEX, transparent:true, opacity:0, depthTest:false, depthWrite:false, fog:false})); RARE.face.position.set(0, 0, -2.4); RARE.face.renderOrder = 996; camera.add(RARE.face); }
     return; }
   if (RARE.ph === 'face'){ const ST = [[-3.4, 0, 0, 0], [-2.75, .32, .05, .07], [-2.1, -.28, -.04, -.12], [-1.5, .14, -.02, .2], [-1.02, -.06, .02, -.32], [-.68, 0, -.01, .45]], P = 2.7, B0 = 5.5;
     const idx = el < B0 ? 0 : Math.min(ST.length - 1, 1 + Math.floor((el - B0)/P)), blink = el >= B0 && ((el - B0) % P) < .24, q = ST[idx], F = RARE.face;
     F.visible = !blink; if (RARE.ac) RARE.ac.out.gain.value = blink ? 0 : 1.1; F.material.opacity = el < 5 ? (el/5)*(el/5) : 1;
+    if (idx !== RARE.lastIdx){ RARE.lastIdx = idx; if (idx > 0){ try { scareHeart(rareAC(), rareAC().currentTime + .05, 1, 0, .5 + idx*.12); } catch(e){} hapt(40 + idx*20); } }
+    if (!RARE.side){ RARE.side = [-1, 1].map(sg => { const m = new THREE.Mesh(F.geometry, new THREE.MeshBasicMaterial({map:RARETEX, transparent:true, opacity:0, depthTest:false, depthWrite:false, fog:false})); m.position.set(sg*1.25, -.05, -1.7); m.rotation.z = -sg*.35; m.renderOrder = 995; camera.add(m); return m; }); }
+    RARE.side.forEach((m, k) => { const on = idx >= 3 + k && !blink && idx < ST.length - 1; m.material.opacity += ((on ? .85 : 0) - m.material.opacity)*Math.min(1, dt*(on ? 1.5 : 20)); });
     F.position.set(q[1] + Math.sin(el*.7)*.006, q[2], q[0]); F.rotation.z = q[3] + Math.sin(el*1.3)*.015; F.scale.set(1, 1 + idx*.025, 1);
-    if (el >= B0 + P*(ST.length - 1) + 1.4){ RARE.ph = 'gone'; RARE.t0 = now; if (RARE.br){ RARE.br.stop(); RARE.br = null; } if (RARE.ac){ RARE.ac.stop(); RARE.ac = null; } camera.remove(F); F.material.dispose(); RARE.face = null; }
+    if (el >= B0 + P*(ST.length - 1) + 1.4){ RARE.ph = 'gone'; RARE.t0 = now; if (RARE.br){ RARE.br.stop(); RARE.br = null; } if (RARE.ac){ RARE.ac.stop(); RARE.ac = null; } camera.remove(F); F.material.dispose(); RARE.face = null; (RARE.side || []).forEach(m => { camera.remove(m); m.material.dispose(); }); RARE.side = null; RARE.lastIdx = -1; try { scareHiss(rareAC(), rareAC().currentTime, .18, 1.4); } catch(e){} }
     return; }
   /* nothing. no sound, no face. you think it is over */
   if (RARE.ph === 'gone'){ if (el > 2.6){ RARE.ph = 'behind'; RARE.t0 = now; camera.getWorldDirection(fxV1); fxV1.y = 0; if (fxV1.lengthSq() < 1e-4) fxV1.set(0, 0, -1); fxV1.normalize(); RARE.bh = hw.clone().addScaledVector(fxV1, -.5); RARE.br = rareBreath(true); } return; }
@@ -7323,7 +7334,7 @@ function peekTick(dt){ const now = performance.now(); if (state !== 'level' || r
   if (PEEK.fol){ if (now > PEEK.fol.until) PEEK.fol = null; else if (Math.hypot(hw.x - PEEK.fol.p.x, hw.z - PEEK.fol.p.z) < 2.4 && rareCanStart()){ PEEK.fol = null; rareStart(); return; } }
   PEEK.a.push([now, a]); while (PEEK.a.length && now - PEEK.a[0][0] > 750) PEEK.a.shift();
   if (now > PEEK.cd && PEEK.a.length > 3 && rareCanStart()){ let d = a - PEEK.a[0][1]; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 2.3){ PEEK.a.length = 0; PEEK.cd = now + 15000; if (Math.random() < 1/3) peekStart(hw, fxV1); } } }
-function rareStop(){ RARE.fake = 0; RARE.fakeAt = null; RARE.hitch = 0; rareHush(false); if (RARE.stu){ RARE.stu.stop(); RARE.stu = null; } if (RARE.scr){ RARE.scr.stop(); RARE.scr = null; } if (RARE.txt){ RARE.txt.kill(); RARE.txt = null; } if (RARE.face){ camera.remove(RARE.face); RARE.face = null; } if (RARE.sc){ RARE.sc.kill(); RARE.sc = null; } if (RARE.s3){ RARE.s3.kill(); RARE.s3 = null; } if (RARE.ac){ RARE.ac.stop(); RARE.ac = null; } if (RARE.br){ RARE.br.stop(); RARE.br = null; }
+function rareStop(){ (RARE.side || []).forEach(m => { camera.remove(m); m.material.dispose(); }); RARE.side = null; RARE.lastIdx = -1; RARE.sch = null; RARE.subDone = false; RARE.fake = 0; RARE.fakeAt = null; RARE.hitch = 0; rareHush(false); if (RARE.stu){ RARE.stu.stop(); RARE.stu = null; } if (RARE.scr){ RARE.scr.stop(); RARE.scr = null; } if (RARE.txt){ RARE.txt.kill(); RARE.txt = null; } if (RARE.face){ camera.remove(RARE.face); RARE.face = null; } if (RARE.sc){ RARE.sc.kill(); RARE.sc = null; } if (RARE.s3){ RARE.s3.kill(); RARE.s3 = null; } if (RARE.ac){ RARE.ac.stop(); RARE.ac = null; } if (RARE.br){ RARE.br.stop(); RARE.br = null; }
   if (RARE.gl){ RARE.gl.kill(); RARE.gl = null; } tallHide(false); rareVoid(false); if (!VB.on) hudM.visible = true; if (RARE.hemi0 != null && !dead) hemi.intensity = RARE.hemi0; paleVol(1, .3); RARE.ph = ''; }
 /* the sound "lags": tiny pieces of the scream repeat and skip like a frozen game, then one piece sticks */
 function rareStutter(){ if (!ac || !SB.rarescream) return null; const X = rareAC(), B = SB.rarescream, src = X.createBufferSource(), g = X.createGain(), L = B.duration; let a = .15, w = .07;
