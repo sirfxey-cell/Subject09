@@ -2267,7 +2267,7 @@ function lvSpot(minSafe, RN){
   return [0, -27];
 }
 const monsters = [];
-function addMonster(T){ const KF = KIND_FLOOR[lvIdx] || KIND_FLOOR[0], c = makeCreature(T, lvIdx, KF[monsters.length % KF.length]), s = lvSpot(6); c.g.position.set(s[0], 0, s[1]); scene.add(c.g); monsters.push({c:c, g:c.g, T:T, pref:rnd()*4|0, near:false, face:0}); }
+function addMonster(T){ const KF = KIND_FLOOR[lvIdx] || KIND_FLOOR[0], c = makeFace(T, lvIdx, KF[monsters.length % KF.length]), s = lvSpot(6); c.g.position.set(s[0], 0, s[1]); scene.add(c.g); monsters.push({c:c, g:c.g, T:T, pref:rnd()*4|0, near:false, face:0}); }
 function clearMonsters(){ monsters.forEach(m => { dropBreath(m); if (m.sh) scene.remove(m.sh); scene.remove(m.g); m.c.mats.forEach(x => x.dispose()); }); monsters.length = 0; }
 
 /* ---------- Spectator room: a stacked wall of old CRT sets ---------- */
@@ -6550,6 +6550,39 @@ function makePng(T, li, kind){
   return {g:P.g, hips:P.hip, hy:P.hipY, spine:P.abd, chest:new THREE.Object3D(), neck:P.neck, head:hg, jaw:jaw, arms:[{sh:P.shL, el:P.elL, s:-1, hd:P.hdL, AL:1.32}, {sh:P.shR, el:P.elR, s:1, hd:P.hdR, AL:1.32}], legs:[{hp:P.thL, kn:P.knL}, {hp:P.thR, kn:P.knR}],
     ph:Math.random()*6, tw:0, step:0, mats:[sk], glow:[], h0:h0, kind:kind || 'janitor', sty0:K.sty, voice:K.voice, spdK:K.spd, climb:!!K.climb, freeze:!!K.freeze, stepK:K.step, fing:[], png:P};
 }
+/* ======================= CLASSIC: no body at all. just the face =======================
+   it does not walk. it is somewhere, and then it is somewhere closer. every jump leaves a fading copy of itself behind and a dry click.
+   when it hunts the jumps come faster and faster until they smear into a trail. a patch of dark hangs under it like something you can't quite see */
+let FCWISP = null;
+function makeFace(T, li, kind){ const K = KIND[kind] || KIND.janitor, g = new THREE.Group(), d = () => new THREE.Group();
+  const hips = d(), spine = d(), neck = d(), head = d(), jaw = d(); g.add(hips); hips.add(spine); spine.add(neck); neck.add(head); head.add(jaw); head.position.y = 1.7;
+  const arms = [-1, 1].map(s => { const sh = d(), el = d(), hd = d(); spine.add(sh); sh.add(el); el.add(hd); return {sh, el, s, hd, AL:1}; }), legs = [0, 1].map(() => { const hp = d(), kn = d(); hips.add(hp); hp.add(kn); return {hp, kn}; });
+  const inner = d(); g.add(inner); const fm = new THREE.MeshBasicMaterial({map:TALLTEX, color:new THREE.Color(3.6, 3.6, 3.6), transparent:true, depthWrite:false, fog:false, side:THREE.DoubleSide});
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(.62, .62*TALL_FH/TALL_FW), fm); face.position.y = 1.72; face.renderOrder = 6; inner.add(face);
+  if (!FCWISP){ FCWISP = mkTex(128, 256, (gx) => { const gr = gx.createRadialGradient(64, 90, 0, 64, 90, 64); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(.6, 'rgba(0,0,0,.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); gx.fillStyle = gr; gx.fillRect(0, 0, 128, 256); const g2 = gx.createLinearGradient(0, 90, 0, 256); g2.addColorStop(0, 'rgba(0,0,0,.55)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); gx.fillStyle = g2; gx.fillRect(34, 90, 60, 166); }); FCWISP.userData = {keep:true}; }
+  const wisp = new THREE.Mesh(new THREE.PlaneGeometry(.9, 1.8), new THREE.MeshBasicMaterial({map:FCWISP, transparent:true, depthWrite:false, fog:false})); wisp.position.y = 1.2; inner.add(wisp);
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(.45, 20), new THREE.MeshBasicMaterial({map:FCWISP, transparent:true, opacity:.6, depthWrite:false})); sh.rotation.x = -Math.PI/2; sh.position.y = .015; inner.add(sh);
+  const ghosts = []; for (let i = 0; i < 5; i++){ const gm = new THREE.Mesh(face.geometry, fm.clone()); gm.material.opacity = 0; gm.renderOrder = 5; g.add(gm); ghosts.push({m:gm, w:V(), a:0}); }
+  const c = {g, hips, hy:1, spine, chest:new THREE.Object3D(), neck, head, jaw, arms, legs, ph:0, tw:0, step:0, mats:[fm], glow:[], h0:1.78, kind:kind || 'janitor', sty0:K.sty, voice:K.voice, spdK:K.spd, climb:false, freeze:!!K.freeze, stepK:K.step, fing:[],
+    anim:animFace, inner, face, wisp, shadow:sh, ghosts, shown:null, snapT:0, faceOnly:true};
+  g.scale.setScalar(T.sc || 1); return c; }
+const _fcW = V(), _fcC = V();
+function animFace(c, dt, spd, t, lean, close){ const g = c.g, now = performance.now(); g.updateMatrixWorld(); if (!c.shown) c.shown = g.position.clone();
+  /* it moves in jumps: slow and far apart when it wanders, faster and faster when it hunts */
+  const moving = spd > .15, hunt = spd > 2.4; c.snapT -= dt;
+  if (moving && c.snapT <= 0){ const gh = c.ghosts.find(q => q.a <= .02) || c.ghosts[0]; gh.w.copy(c.shown); gh.w.y = 0; gh.a = hunt ? .45 : .7;
+    c.shown.copy(g.position).add(_fcW.set((Math.random() - .5)*.4, 0, (Math.random() - .5)*.4)); c.snapT = hunt ? .07 + Math.random()*.08 : .32 + Math.random()*.5;
+    if (!hunt || Math.random() < .3) playS('tick', {at:[c.shown.x, 1.7, c.shown.z], vol:hunt ? .35 : .55, rate:.5 + Math.random()*.4}); }
+  if (!moving) c.shown.lerp(g.position, Math.min(1, dt*.5));
+  /* place the face at the shown spot (the group itself goes where the hunter logic says) */
+  const k = g.scale.x || 1; _fcW.subVectors(c.shown, g.position); _fcW.applyAxisAngle(_UP, -g.rotation.y).divideScalar(k); _fcW.y = 0; c.inner.position.copy(_fcW);
+  camera.getWorldPosition(_fcC);
+  const bob = Math.sin(t*1.1 + c.ph)*.04, sz = close ? 1.35 + Math.sin(t*30)*.05 : 1; c.face.position.y = 1.72 + bob; c.face.scale.setScalar(sz); c.face.lookAt(_fcC); c.face.rotateZ(Math.sin(t*.7 + c.ph)*.12 + (close ? (Math.random() - .5)*.3 : 0));
+  c.wisp.lookAt(_fcC.x, c.wisp.getWorldPosition(_fcW).y, _fcC.z); c.wisp.material.opacity = .75 + Math.sin(t*2.3)*.15;
+  /* sometimes it just isn't there for a moment */
+  c.face.visible = !(calmFlash() && Math.random() < (hunt ? .06 : .015));
+  c.ghosts.forEach(q => { q.a = Math.max(0, q.a - dt*(hunt ? 2.6 : 1.4)); q.m.material.opacity = q.a*.6; q.m.visible = q.a > .01; if (!q.m.visible) return; _fcW.subVectors(q.w, g.position).applyAxisAngle(_UP, -g.rotation.y).divideScalar(k); q.m.position.set(_fcW.x, 1.72, _fcW.z); q.m.lookAt(_fcC); q.m.material.color.setRGB(1.6, 1.4 - q.a, 1.4 - q.a); });
+  return false; }
 /* ======================= THE LONG ONE: the normal monster in the facility =======================
    almost human, which is the problem: legs far too long and bending the wrong way, a back folded forward, arms that hang to its shins,
    fingers with one joint too many, a neck that is too long, and that face. its body bounces as it walks but its head stays perfectly still, locked on you */
