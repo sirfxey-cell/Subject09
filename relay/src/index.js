@@ -1,0 +1,192 @@
+// Subject 09 multiplayer relay. Players connect only to Cloudflare; nobody sees anyone else's IP.
+// One Durable Object per room keeps the sockets and forwards presence between players.
+const MAX_PEERS = 40, MAX_MSG = 64000;
+const ORIGINS = ['https://subject09.app', 'https://www.subject09.app', 'https://sirfxey-cell.github.io', 'http://localhost:8765'];
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const origin = req.headers.get('Origin') || '';
+    if (url.pathname === '/ice') return ice(env, origin);
+    if (url.pathname.startsWith('/r/')) {
+      const ok = !origin || ORIGINS.includes(origin) || origin.startsWith('https://appassets.androidplatform.net');
+      const cors = { 'Access-Control-Allow-Origin': ok && origin ? origin : 'https://subject09.app', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin' };
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+      if (!ok) return new Response('{}', { status: 403, headers: cors });
+      const r = await env.ROOMS.get(env.ROOMS.idFromName('__reports__')).fetch(req);
+      const h = new Headers(r.headers); for (const k in cors) h.set(k, cors[k]); return new Response(r.body, { status: r.status, headers: h });
+    }
+    if (req.headers.get('Upgrade') !== 'websocket') return new Response('Subject 09 relay', { status: 200 });
+    if (origin && !ORIGINS.includes(origin) && !origin.startsWith('https://appassets.androidplatform.net')) return new Response('forbidden', { status: 403 });
+    const room = (url.searchParams.get('room') || 'lobby').slice(0, 64);
+    return env.ROOMS.get(env.ROOMS.idFromName(room)).fetch(req);
+  }
+};
+
+// Short-lived TURN credentials for voice chat. Voice only ever flows through Cloudflare's TURN relay.
+async function ice(env, origin) {
+  const ok = !origin || ORIGINS.includes(origin) || origin.startsWith('https://appassets.androidplatform.net');
+  const h = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': ok && origin ? origin : 'https://subject09.app', 'Vary': 'Origin' };
+  if (!ok) return new Response('{}', { status: 403, headers: h });
+  if (!env.TURN_KEY_ID || !env.TURN_TOKEN) return new Response('{"iceServers":[]}', { status: 503, headers: h });
+  const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + String(env.TURN_KEY_ID).trim() + '/credentials/generate-ice-servers', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + String(env.TURN_TOKEN).trim(), 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 21600 }) });
+  if (!r.ok) return new Response(JSON.stringify({ iceServers: [] }), { status: 502, headers: h });
+  const d = await r.json();
+  // keep only relay (turn/turns) entries: no STUN, so a player's real address is never discovered or shared
+  let servers = d.iceServers; if (!Array.isArray(servers)) servers = [servers];
+  servers = servers.map(s => ({ ...s, urls: [].concat(s.urls || []).filter(u => /^turns?:/.test(u)) })).filter(s => s.urls.length);
+  return new Response(JSON.stringify({ iceServers: servers }), { headers: h });
+}
+
+export class Room {
+  constructor(state, env) { this.state = state; this.env = env; this.pres = new Map(); }
+  peers() { return this.state.getWebSockets(); }
+  info(ws) { try { return ws.deserializeAttachment() || {}; } catch (e) { return {}; } }
+  send(ws, obj) { try { ws.send(typeof obj === 'string' ? obj : JSON.stringify(obj)); } catch (e) {} }
+  broadcast(obj, except) { const s = JSON.stringify(obj); for (const ws of this.peers()) if (ws !== except && this.info(ws).joined) this.send(ws, s); }
+  async fetch(req) {
+    if (new URL(req.url).pathname.startsWith('/r/')) return reports(this, req);
+    if (this.peers().length >= MAX_PEERS) return new Response('room full', { status: 429 });
+    const pair = new WebSocketPair(), [client, server] = Object.values(pair);
+    const id = crypto.randomUUID().slice(0, 12);
+    this.state.acceptWebSocket(server);
+    server.serializeAttachment({ id, joined: false });
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  async webSocketMessage(ws, msg) {
+    if (typeof msg !== 'string' || msg.length > MAX_MSG) return;
+    let d; try { d = JSON.parse(msg); } catch (e) { return; }
+    const me = this.info(ws);
+    if (d.t === 'join' && !me.joined) {
+      if (typeof d.pid === 'string' && d.pid) { try {
+        const r = await this.env.ROOMS.get(this.env.ROOMS.idFromName('__reports__')).fetch('https://relay/r/banned?pid=' + encodeURIComponent(d.pid.slice(0, 40)));
+        const b = await r.json(); if (b && b.until) { this.send(ws, { t: 'banned', until: b.until, why: b.why || '' }); try { ws.close(4003, 'banned'); } catch (e) {} return; } } catch (e) {} }
+      /* coming back after a dropped connection or a server restart: keep the same id if nobody else has it */
+      if (typeof d.prev === 'string' && /^[a-f0-9-]{6,16}$/.test(d.prev) && ![...this.peers()].some(o => o !== ws && this.info(o).id === d.prev)) { this.pres.delete(me.id); me.id = d.prev; }
+      me.joined = true; me.pid = typeof d.pid === 'string' ? d.pid.slice(0, 40) : ''; ws.serializeAttachment(me);
+      const peers = [];
+      for (const o of this.peers()) { if (o === ws) continue; const i = this.info(o); if (i.joined) peers.push({ peer: i.id, presence: this.pres.get(i.id) || {} }); }
+      this.send(ws, { t: 'hello', id: me.id, peers });
+      this.broadcast({ t: 'join', peer: me.id }, ws);
+    } else if (d.t === 'p' && me.joined && d.patch && typeof d.patch === 'object') {
+      // presence lives in memory (socket attachments are limited to 2 KB, which big updates overflowed)
+      let pr = this.pres.get(me.id); if (!pr) { pr = {}; this.pres.set(me.id, pr); }
+      for (const k of Object.keys(d.patch)) { if (d.patch[k] === null) delete pr[k]; else pr[k] = d.patch[k]; }
+      // forward the raw text: no re-encoding per message
+      const out = '{"t":"p","peer":' + JSON.stringify(me.id) + ',"patch":' + JSON.stringify(d.patch) + '}';
+      for (const o of this.peers()) if (o !== ws && this.info(o).joined) this.send(o, out);
+    } else if (d.t === 'sig' && me.joined && typeof d.to === 'string' && d.d) {
+      for (const o of this.peers()) { if (this.info(o).id === d.to) { this.send(o, { t: 'sig', from: me.id, d: d.d }); break; } }
+    } else if (d.t === 'ping') this.send(ws, { t: 'pong' });
+  }
+  async webSocketClose(ws) { const me = this.info(ws); this.pres.delete(me.id); if (me.joined) this.broadcast({ t: 'left', peer: me.id }, ws); try { ws.close(); } catch (e) {} }
+  async webSocketError(ws) { return this.webSocketClose(ws); }
+}
+
+// ---------- Reports: players report others (with an optional video); the owner reviews them and picks a ban length ----------
+const OWNER_HASH = '0e8de4485b0160a2dd913e687f397e4e1cf26fcffea89513f80e42fc2f66d895';
+const REASONS = ['Cheating or glitching', 'Harassment or bullying', 'Hate speech', 'Inappropriate behavior', 'Inappropriate name', 'Other'];
+const ITEMS = { c500: { price: '1.99', coins: 500 }, c1500: { price: '4.99', coins: 1500 }, c4000: { price: '9.99', coins: 4000 }, vip: { price: '4.99', vip: 31 } };
+const CHUNK = 1500000, MAX_VIDEO = 60000000, KEEP = 80;
+const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
+async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+async function isOwner(st, code) {
+  if (typeof code !== 'string' || code.length < 3 || code.length > 64) return false;
+  const h = await sha(code + '|s09-reports'), saved = await st.get('okey'); if (saved) return saved === h;
+  const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('subject09-owner-v1'), iterations: 150000 }, key, 256);
+  const hex = [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join(''); if (hex !== OWNER_HASH) return false;
+  await st.put('okey', h); return true;
+}
+async function subUntil(env, sub) { const r = await fetch('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(sub), { headers: { Authorization: 'Bearer ' + String(env.STRIPE_KEY).trim() } }); if (!r.ok) return 0; const s = await r.json();
+  return s.status === 'active' || s.status === 'trialing' ? (s.current_period_end || (s.items && s.items.data && s.items.data[0] && s.items.data[0].current_period_end) || 0)*1000 + 864e5 : 0; }
+const BANS_OFF = true; // no ban from reports; only the owner's BAN button. Old bans were cleared once.
+async function banOf(st, pid) { if (!pid) return null; const b = await st.get('ban:' + pid); if (!b) return null; if (b.until !== -1 && b.until < Date.now()) { await st.delete('ban:' + pid); return null; } return b; }
+async function dropVideo(st, r) { if (r && r.vid) { const ks = []; for (let i = 0; i < r.vid.n; i++) ks.push('vid:' + r.id + ':' + i); for (let i = 0; i < ks.length; i += 100) await st.delete(ks.slice(i, i + 100)); } }
+async function reports(room, req) {
+  const st = room.state.storage, url = new URL(req.url), path = url.pathname;
+  if (BANS_OFF && !(await st.get('bansCleared1'))) { const bl = await st.list({ prefix: 'ban:' }); const ks = [...bl.keys()]; for (let i = 0; i < ks.length; i += 100) await st.delete(ks.slice(i, i + 100)); await st.put('bansCleared1', Date.now()); }
+  if (path === '/r/banned') { const b = await banOf(st, clip(url.searchParams.get('pid'), 40)); return J(b ? { until: b.until, why: b.why } : {}); }
+  // ---------- purchases: Stripe checkout sessions are verified here (secret STRIPE_KEY lives only on the relay) ----------
+  if (path === '/r/claim' && req.method === 'POST') {
+    let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); }
+    const sid = clip(d.session, 120), pid = clip(d.pid, 40); if (!/^cs_[A-Za-z0-9_]+$/.test(sid) || !pid) return J({ err: 'bad' }, 400);
+    if (!(room.env || {}).STRIPE_KEY) return J({ err: 'Purchases are not set up yet.' }, 503);
+    if (await st.get('paid:' + sid)) return J({ err: 'Already claimed.' }, 409);
+    const sr = await fetch('https://api.stripe.com/v1/checkout/sessions/' + sid, { headers: { Authorization: 'Bearer ' + String((room.env || {}).STRIPE_KEY).trim() } }); if (!sr.ok) return J({ err: 'Could not check that payment.' }, 502);
+    const cs = await sr.json(); if (cs.status !== 'complete' || (cs.mode === 'payment' && cs.payment_status !== 'paid')) return J({ err: 'That payment is not finished.' }, 402);
+    await st.put('paid:' + sid, { pid, at: Date.now() });
+    if (cs.mode === 'subscription' && cs.subscription) { const until = await subUntil(room.env, cs.subscription); await st.put('vip:' + pid, { sub: cs.subscription, until, chk: Date.now() }); return J({ vip: until }); }
+    const amt = +cs.amount_total || 0, table = { 199: 500, 499: 1500, 999: 4000, 1999: 9000 }; return J({ coins: table[amt] || Math.round(amt*2.6) });
+  }
+  if (path === '/r/vip') { const pid = clip(url.searchParams.get('pid'), 40), v = pid && await st.get('vip:' + pid); if (!v) return J({});
+    if ((room.env || {}).STRIPE_KEY && v.sub && Date.now() - (v.chk || 0) > 6*3600e3) { try { v.until = await subUntil(room.env, v.sub); v.chk = Date.now(); await st.put('vip:' + pid, v); } catch (e) {} }
+    return J({ until: v.until }); }
+  // ---------- PayPal.Me orders: the player makes an order with a code, pays with that code in the note, the owner checks PayPal and gives it ----------
+  if (path === '/r/order' && req.method === 'POST') {
+    let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); }
+    const pid = clip(d.pid, 40), item = clip(d.item, 10); if (!pid || !ITEMS[item]) return J({ err: 'bad' }, 400);
+    const rl = ((await st.get('orl:' + pid)) || []).filter(t => Date.now() - t < 3600e3); if (rl.length >= 8) return J({ err: 'Too many orders. Try again later.' }, 429); rl.push(Date.now()); await st.put('orl:' + pid, rl);
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ref = 'S09-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+    await st.put('ord:' + id, { id, ref, pid, name: clip(d.name, 20), item, at: Date.now(), st: 'open' });
+    const all = await st.list({ prefix: 'ord:' }); if (all.size > 150) { const old = [...all.values()].sort((a, b) => a.at - b.at).slice(0, all.size - 150); for (const o of old) await st.delete('ord:' + o.id); }
+    return J({ ok: 1, ref, price: ITEMS[item].price });
+  }
+  if (path === '/r/grants') { const pid = clip(url.searchParams.get('pid'), 40); if (!pid) return J({}); const g = (await st.get('gr:' + pid)) || []; if (g.length) await st.delete('gr:' + pid); return J({ grants: g }); }
+  if (path === '/r/mods') { const m = (await st.get('mods')) || null; return J(m ? { n: m.n, p: m.p, at: m.at } : {}); }
+  if (path === '/r/report' && req.method === 'POST') {
+    let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); }
+    const pid = clip(d.pid, 40), tpid = clip(d.tpid, 40), reason = REASONS.includes(d.reason) ? d.reason : 'Other';
+    if (!pid || !tpid || pid === tpid) return J({ err: 'bad' }, 400);
+    const rl = (await st.get('rl:' + pid)) || []; const now = Date.now(), recent = rl.filter(t => now - t < 3600e3); if (recent.length >= 6) return J({ err: 'Too many reports. Try again later.' }, 429);
+    recent.push(now); await st.put('rl:' + pid, recent);
+    const id = now.toString(36) + Math.random().toString(36).slice(2, 6), code = Math.random().toString(36).slice(2, 8).toUpperCase(), tok = crypto.randomUUID();
+    const r = { id, code, tok, at: now, pid, name: clip(d.name, 20), tpid, tname: clip(d.tname, 20), reason, note: clip(d.note, 200), room: clip(d.room, 30), vid: null, st: 'open' };
+    await st.put('rep:' + id, r); await st.put('code:' + code, id);
+    const all = await st.list({ prefix: 'rep:' }); if (all.size > KEEP) { const old = [...all.values()].sort((a, b) => a.at - b.at).slice(0, all.size - KEEP); for (const o of old) { await dropVideo(st, o); await st.delete(['rep:' + o.id, 'code:' + o.code]); } }
+    return J({ ok: 1, code });
+  }
+  if (path === '/r/video' && req.method === 'POST') {
+    const code = clip(url.searchParams.get('code'), 8).toUpperCase(), id = await st.get('code:' + code); const r = id && await st.get('rep:' + id);
+    if (!r) return J({ err: 'That report code was not found.' }, 404); if (r.vid) return J({ err: 'This report already has a video.' }, 409);
+    const len = +(req.headers.get('Content-Length') || 0); if (len > MAX_VIDEO) return J({ err: 'The video is too big (60 MB max). Trim it shorter.' }, 413);
+    const buf = new Uint8Array(await req.arrayBuffer()); if (!buf.length || buf.length > MAX_VIDEO) return J({ err: 'The video is too big (60 MB max).' }, 413);
+    let n = 0; for (let o = 0; o < buf.length; o += CHUNK) { await st.put('vid:' + id + ':' + n, buf.slice(o, o + CHUNK)); n++; }
+    r.vid = { n, size: buf.length, type: clip(req.headers.get('Content-Type') || 'video/mp4', 40) }; await st.put('rep:' + id, r); return J({ ok: 1 });
+  }
+  if (path === '/r/v') {
+    const r = await st.get('rep:' + clip(url.searchParams.get('id'), 20)); if (!r || !r.vid || url.searchParams.get('t') !== r.tok) return new Response('not found', { status: 404 });
+    const keys = []; for (let i = 0; i < r.vid.n; i++) keys.push('vid:' + r.id + ':' + i); const out = new Uint8Array(r.vid.size); let o = 0;
+    for (let i = 0; i < keys.length; i += 100) { const m = await st.get(keys.slice(i, i + 100)); for (const k of keys.slice(i, i + 100)) { const c = m.get(k); if (c) { out.set(new Uint8Array(c), o); o += c.byteLength; } } }
+    const size = r.vid.size, rg = /bytes=(\d*)-(\d*)/.exec(req.headers.get('Range') || '');
+    const h = { 'Content-Type': r.vid.type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=600' };
+    if (rg) { const a = rg[1] ? +rg[1] : size - +rg[2], b = rg[1] && rg[2] ? Math.min(+rg[2], size - 1) : size - 1; if (a >= size) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
+      return new Response(out.slice(a, b + 1), { status: 206, headers: { ...h, 'Content-Range': 'bytes ' + a + '-' + b + '/' + size, 'Content-Length': String(b - a + 1) } }); }
+    return new Response(out, { headers: { ...h, 'Content-Length': String(size) } });
+  }
+  if (path === '/r/admin' && req.method === 'POST') {
+    let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); }
+    if (!(await isOwner(st, d.key))) return J({ err: 'Only the owner can do that.' }, 403);
+    if (d.op === 'list') { const all = await st.list({ prefix: 'rep:' }); const reps = [...all.values()].sort((a, b) => b.at - a.at).map(r => ({ id: r.id, at: r.at, name: r.name, pid: r.pid, tname: r.tname, tpid: r.tpid, reason: r.reason, note: r.note, room: r.room, st: r.st, ban: r.ban || 0, vid: r.vid ? '/r/v?id=' + r.id + '&t=' + r.tok : '' }));
+      const bl = await st.list({ prefix: 'ban:' }); const bans = []; for (const [k, b] of bl) { if (b.until !== -1 && b.until < Date.now()) { await st.delete(k); continue; } bans.push({ pid: k.slice(4), ...b }); }
+      return J({ reports: reps, bans }); }
+    if (d.op === 'ban') { const pid = clip(d.pid, 40), ms = +d.ms; if (!pid || !(ms === -1 || ms > 0)) return J({ err: 'bad' }, 400);
+      await st.put('ban:' + pid, { until: ms === -1 ? -1 : Date.now() + Math.min(ms, 3650 * 864e5), name: clip(d.name, 20), why: clip(d.why, 80), at: Date.now() });
+      if (d.rid) { const r = await st.get('rep:' + clip(d.rid, 20)); if (r) { r.st = 'banned'; r.ban = ms; await st.put('rep:' + r.id, r); } } return J({ ok: 1 }); }
+    if (d.op === 'setmods') { const n = (Array.isArray(d.n) ? d.n : []).map(x => clip(x, 20)).filter(Boolean).slice(0, 60), p = (Array.isArray(d.p) ? d.p : []).map(x => clip(x, 40)).filter(Boolean).slice(0, 120);
+      await st.put('mods', { n, p, at: Date.now() }); return J({ ok: 1 }); }
+    if (d.op === 'orders') { const all = await st.list({ prefix: 'ord:' }); return J({ orders: [...all.values()].sort((a, b) => (a.st === 'open' ? 0 : 1) - (b.st === 'open' ? 0 : 1) || b.at - a.at).slice(0, 60) }); }
+    if (d.op === 'grant' || d.op === 'reject') { const o = await st.get('ord:' + clip(d.oid, 20)); if (!o) return J({ err: 'Order not found.' }, 404); if (o.st !== 'open') return J({ err: 'Already handled.' }, 409);
+      o.st = d.op === 'grant' ? 'given' : 'rejected'; await st.put('ord:' + o.id, o);
+      if (d.op === 'grant') { const it = ITEMS[o.item], g = (await st.get('gr:' + o.pid)) || []; g.push({ id: o.id, coins: it.coins || 0, vip: it.vip || 0, item: o.item }); await st.put('gr:' + o.pid, g);
+        if (it.vip) { const v = (await st.get('vip:' + o.pid)) || {}; v.until = Math.max(v.until || 0, Date.now()) + it.vip*864e5; v.chk = Date.now(); await st.put('vip:' + o.pid, v); } }
+      return J({ ok: 1 }); }
+    if (d.op === 'unban') { await st.delete('ban:' + clip(d.pid, 40)); return J({ ok: 1 }); }
+    if (d.op === 'dismiss') { const r = await st.get('rep:' + clip(d.rid, 20)); if (r) { r.st = 'dismissed'; await st.put('rep:' + r.id, r); } return J({ ok: 1 }); }
+    if (d.op === 'delete') { const r = await st.get('rep:' + clip(d.rid, 20)); if (r) { await dropVideo(st, r); await st.delete(['rep:' + r.id, 'code:' + r.code]); } return J({ ok: 1 }); }
+    return J({ err: 'bad op' }, 400);
+  }
+  return J({ err: 'not found' }, 404);
+}
