@@ -775,7 +775,7 @@ function lobbyAnim(t, dt, hw){
   lobbyFx.ring.position.y = 1 + Math.sin(t*1.7)*.45; lobbyFx.ring.rotation.z = t;
   lobbyFx.flick.visible = Math.sin(t*13)*Math.sin(t*3.1) < .6 || Math.random() < .3;
   lobbyFx.cams.forEach(c => { c.lookAt(hw.x, hw.y, hw.z); });
-  if (!lobbyFx.crea){ lobbyFx.crea = makeCreature(LV[1], 1); lobbyFx.crea.g.position.set(20, -.55, -10.5); lobbyG.add(lobbyFx.crea.g); }
+  if (!lobbyFx.crea){ lobbyFx.crea = makePng(LV[1], 1, 'butcher'); lobbyFx.crea.g.position.set(20, -.55, -10.5); lobbyG.add(lobbyFx.crea.g); }
   const c = lobbyFx.crea, g = c.g, dx = hw.x - g.position.x, dz = hw.z - g.position.z, cnear = hw.x > 4 && hw.z < 0 && hw.z > -16;
   /* it stands facing the back corner. when you come close its head turns, slowly, all the way round, and the body does not */
   const face = lobbyFx.slam > 0 ? Math.atan2(dx, dz) : Math.PI*.78; let dr = face - g.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); g.rotation.y += dr*Math.min(1, dt*(lobbyFx.slam > 0 ? 9 : 1));
@@ -1743,7 +1743,7 @@ const ORGM = new THREE.MeshStandardMaterial({vertexColors:true, roughness:.22, m
 const ORGMAP = {heart:'o_heart', lung:'o_lung', liver:'o_liver', kid:'o_liver', meat:'o_skin', coil:'o_gut', flap:'o_skin', bone:'o_ribs', brain:'o_brain', eye:'o_eye'};
 function organMesh(k){ const n = ORGMAP[k]; if (n && s9ok(n)){ const m = new THREE.Mesh(S9M.geo(n), ORGM); if (k === 'kid') m.scale.setScalar(.5); if (k === 'meat') m.scale.setScalar(.6 + Math.random()*.4); return m; } return null; }
 function makeCreature(T, li, kind){
-  return makePng(T || {sc:1}, li, kind || ['mannequin', 'butcher', 'crawler', 'sprinter'][li] || 'janitor');
+  return makeLong(T || {sc:1}, li, kind || ['mannequin', 'butcher', 'crawler', 'sprinter'][li] || 'janitor');
   const c = makeKind(T, li, kind || ['mannequin', 'butcher', 'crawler', 'sprinter'][li] || 'janitor'); kindExtras(c); return c;
 }
 function makeCreatureOld(T, li){
@@ -1788,7 +1788,7 @@ function makeCreatureOld(T, li){
 }
 /* ---------- creature motion: stride matched to ground speed (no foot sliding), weight shifts, and a personality per monster ---------- */
 const STY = {heavy:{sp:.86, acc:1.6, dec:2.2, turn:2.4, stride:1.3, bob:.09, sway:.1, arm:.7, lean:0}, erratic:{sp:1.05, acc:7, dec:9, turn:10, stride:.95, bob:.05, sway:.05, arm:.5, lean:.08}, robot:{sp:1, acc:30, dec:30, turn:4.5, stride:1.05, bob:.03, sway:.02, arm:.35, lean:0}, animal:{sp:1.14, acc:4.5, dec:3.5, turn:7, stride:.82, bob:.06, sway:.06, arm:.9, lean:.35}, base:{sp:1, acc:5, dec:5, turn:6, stride:1, bob:.05, sway:.05, arm:.55, lean:0}};
-function animCreature(c, dt, spd, t, lean, close){
+function animCreature(c, dt, spd, t, lean, close){ if (c.anim) return c.anim(c, dt, spd, t, lean, close);
   const S = STY[c.sty] || STY.base, sc = c.g.scale.x || 1, w = Math.min(1, spd/(1.4*sc));
   /* the legs cycle exactly as fast as the body travels, so the planted foot stays put */
   c.ph += dt*(spd/Math.max(.25, S.stride*.95*sc))*Math.PI;
@@ -6550,6 +6550,72 @@ function makePng(T, li, kind){
   return {g:P.g, hips:P.hip, hy:P.hipY, spine:P.abd, chest:new THREE.Object3D(), neck:P.neck, head:hg, jaw:jaw, arms:[{sh:P.shL, el:P.elL, s:-1, hd:P.hdL, AL:1.32}, {sh:P.shR, el:P.elR, s:1, hd:P.hdR, AL:1.32}], legs:[{hp:P.thL, kn:P.knL}, {hp:P.thR, kn:P.knR}],
     ph:Math.random()*6, tw:0, step:0, mats:[sk], glow:[], h0:h0, kind:kind || 'janitor', sty0:K.sty, voice:K.voice, spdK:K.spd, climb:!!K.climb, freeze:!!K.freeze, stepK:K.step, fing:[], png:P};
 }
+/* ======================= THE LONG ONE: the normal monster in the facility =======================
+   almost human, which is the problem: legs far too long and bending the wrong way, a back folded forward, arms that hang to its shins,
+   fingers with one joint too many, a neck that is too long, and that face. its body bounces as it walks but its head stays perfectly still, locked on you */
+function lgSkinTex(){ const c = cv(256, 256), g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256); sNoise(g, 256, 256, 9000, .25, '20,20,20'); sNoise(g, 256, 256, 4000, .2, '220,220,220');
+  for (let i = 0; i < 40; i++){ g.strokeStyle = 'rgba(30,30,30,.5)'; g.lineWidth = 1 + Math.random()*2; let x = Math.random()*256, y = Math.random()*256; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 8; k++){ x += (Math.random() - .5)*24; y += 6 + Math.random()*14; g.lineTo(x, y); } g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+let LGTEX = null; const LGFM = new THREE.MeshBasicMaterial({map:TALLTEX, color:new THREE.Color(4.2, 4.2, 4.2), transparent:true, depthWrite:false, fog:false, side:THREE.DoubleSide}); LGFM.userData.keep = true;
+function makeLong(T, li, kind){
+  const K = KIND[kind] || KIND.janitor; LGTEX = LGTEX || lgSkinTex(); LGTEX.userData = {keep:true};
+  const sk = new THREE.MeshStandardMaterial({color:0x0b0b0b, roughness:.3, metalness:.06, bumpMap:LGTEX, bumpScale:.006}), nail = new THREE.MeshStandardMaterial({color:0x1c1915, roughness:.2, metalness:.15});
+  const M = (geo, m) => new THREE.Mesh(geo, m || sk), seg = (par, r0, r1, L) => { const m = M(chMuscle(r0, r1)); m.scale.y = L; m.position.y = -L/2; par.add(m); return m; }, ball = (par, r, x, y, z, sx, sy, sz) => { const m = M(new THREE.SphereGeometry(r, 12, 9)); m.position.set(x || 0, y || 0, z || 0); m.scale.set(sx || 1, sy || 1, sz || 1); par.add(m); return m; };
+  const g = new THREE.Group(), hy = 1.82, hips = new THREE.Group(); hips.position.y = hy; g.add(hips);
+  ball(hips, .17, 0, -.02, 0, 1.2, .8, .85); [-1, 1].forEach(sg => ball(hips, .07, sg*.13, .03, -.02, 1, 1.3, .9));
+  const spine = new THREE.Group(); hips.add(spine); spine.rotation.x = .75;
+  /* a starved waist, then the cage */
+  const ab = M(chMuscle(.1, .085)); ab.scale.y = .36; ab.position.y = .18; ab.scale.x = 1.1; spine.add(ab);
+  for (let i = 0; i < 6; i++) ball(spine, .028, 0, .04 + i*.065, -.085, 1, .7, 1.1);
+  const chest = new THREE.Group(); chest.position.y = .36; spine.add(chest); const cage = chTorso({thin:true}); cage.material = sk; cage.traverse(o => { if (o.isMesh) o.material = sk; }); cage.scale.set(.22, .33, .16); cage.position.y = .3; chest.add(cage);
+  for (let i = 0; i < 9; i++) ball(chest, .026, 0, .02 + i*.065, -.12 - Math.sin(i/8*Math.PI)*.03, 1, .7, 1.1);
+  [-1, 1].forEach(sg => { const sb = ball(chest, .1, sg*.1, .42, -.11, 1, 1.3, .3); sb.rotation.z = sg*.3; });
+  /* the neck: too long, a column of vertebrae pushing through the skin */
+  const neck = new THREE.Group(); neck.position.set(0, .64, .02); chest.add(neck); seg(neck, .045, .055, .32).position.y = .16; neck.children[0].rotation.x = Math.PI; for (let i = 0; i < 5; i++) ball(neck, .022, 0, .04 + i*.06, -.04, 1, .7, 1);
+  const head = new THREE.Group(); head.position.y = .32; neck.add(head); const skull = ball(head, .13, 0, .06, -.04, .92, 1.25, 1.05);
+  const fw = .34, face = new THREE.Mesh(new THREE.PlaneGeometry(fw, fw*TALL_FH/TALL_FW), LGFM); face.position.set(0, .02, .13); face.renderOrder = 5; head.add(face); const jaw = new THREE.Group(); head.add(jaw);
+  /* arms: they hang to its shins. four fingers, each with one joint too many, each ending in a hooked nail */
+  const arms = [], fing = [];
+  [-1, 1].forEach(sg => { const sh = new THREE.Group(); sh.position.set(sg*.21, .55, -.02); chest.add(sh); ball(sh, .075, 0, 0, 0, 1, 1, .9); seg(sh, .046, .068, .72);
+    const el = new THREE.Group(); el.position.y = -.72; sh.add(el); ball(el, .042); seg(el, .028, .045, .78); const hd = new THREE.Group(); hd.position.y = -.78; el.add(hd); ball(hd, .03);
+    const palm = ball(hd, .06, 0, -.07, 0, .8, 1.25, .32);
+    for (let f = 0; f < 4; f++){ let par = new THREE.Group(); par.position.set((f - 1.5)*.026, -.15, 0); par.rotation.z = (f - 1.5)*.06; hd.add(par); fing.push(par); const Ls = [.1, .085, .075, .06];
+      Ls.forEach((L, j) => { ball(par, .011 - j*.0015); seg(par, .008 - j*.0012, .011 - j*.0015, L); const nx = new THREE.Group(); nx.position.y = -L; nx.rotation.x = .18; par.add(nx); par = nx; });
+      const cl = M(new THREE.ConeGeometry(.007, .05, 6), nail); cl.position.y = -.02; cl.rotation.x = Math.PI + .3; par.add(cl); }
+    const th = new THREE.Group(); th.position.set(-sg*.05, -.06, .02); th.rotation.z = -sg*.7; hd.add(th); seg(th, .008, .012, .12);
+    arms.push({sh, el, s:sg, hd, AL:1.5}); });
+  /* legs: the knee bends forward, the shin goes back, then a long foot stands on its toes like a dog's hind leg */
+  const legs = [];
+  [-1, 1].forEach(sg => { const hp = new THREE.Group(); hp.position.set(sg*.13, -.02, 0); hips.add(hp); ball(hp, .1); seg(hp, .06, .105, .8);
+    const kn = new THREE.Group(); kn.position.y = -.8; hp.add(kn); ball(kn, .062, 0, 0, .01); seg(kn, .036, .062, .86);
+    const an = new THREE.Group(); an.position.y = -.86; kn.add(an); ball(an, .045, 0, 0, -.01); seg(an, .03, .042, .42);
+    const toe = new THREE.Group(); toe.position.y = -.42; an.add(toe); for (let k = -1; k <= 1; k++){ const tg = new THREE.Group(); tg.rotation.set(-1.45, k*.25, 0); toe.add(tg); seg(tg, .01, .02, .14); const cl = M(new THREE.ConeGeometry(.009, .06, 6), nail); cl.position.y = -.16; cl.rotation.x = Math.PI + .5; tg.add(cl); }
+    legs.push({hp, kn, an, toe}); });
+  const c = {g, hips, hy, spine, chest:new THREE.Object3D(), neck, head, jaw, arms, legs, ph:Math.random()*6, tw:0, step:0, mats:[sk, nail], glow:[], h0:0, kind:kind || 'janitor', sty0:K.sty, voice:K.voice, spdK:K.spd*1.22, climb:!!K.climb, freeze:!!K.freeze, stepK:K.step*1.35, fing, anim:animLong, lean0:.75};
+  c.anim(c, 0, 0, 0, 0, false); g.updateMatrixWorld(true); c.h0 = head.getWorldPosition(V()).y + .1; g.scale.setScalar(T.sc*(.9 + (K.scale - 1)*.4)); return c; }
+function animLong(c, dt, spd, t, lean, close){
+  const sc = c.g.scale.x || 1, w = Math.min(1, spd/(1.6*sc)), run = Math.max(0, Math.min(1, (spd/sc - 2.4)/2.2)), robot = c.sty === 'robot';
+  c.ph += dt*(spd/Math.max(.3, 1.55*sc))*Math.PI; let ph = c.ph, tt = t; if (robot){ ph = Math.round(ph*3)/3; tt = Math.round(t*8)/8; }
+  const s = Math.sin(ph), q = Math.cos(ph);
+  /* legs: long strides, the knee lifting high on the swing; the long foot pushes off */
+  c.legs.forEach((L, k) => { const sw = k ? -s : s, lift = Math.max(0, k ? -q : q); L.hp.rotation.x = -.45 - sw*(.5 + run*.25)*w - lift*.35*w*run; L.hp.rotation.z = (k ? 1 : -1)*.04;
+    L.kn.rotation.x = .9 + lift*.75*w; L.an.rotation.x = -.75 - lift*.45*w + Math.max(0, -sw)*.3*w; L.toe.rotation.x = Math.max(0, -sw)*.5*w; });
+  /* the body: bobbing and swaying, folding lower as it speeds up */
+  const ln = c.lean0 + run*.4 + (lean || 0)*.4 + (close ? .25 : 0); c.hips.position.y = c.hy - Math.abs(s)*.07*w - run*.18 + Math.sin(tt*1.3)*.006; c.hips.position.x = q*.04*w; c.hips.rotation.y = s*.14*w; c.hips.rotation.z = q*.05*w;
+  c.spine.rotation.x = ln + Math.sin(ph*2)*.04*w + Math.sin(tt*1.9)*.015; c.spine.rotation.z = -q*.05*w;
+  /* arms: dangling and swinging late when it walks; reaching ahead, claws out, when it runs or is close */
+  c.arms.forEach((a, k) => { const sw = (k ? s : -s);
+    if (close){ a.sh.rotation.x = -ln - 1.25 + Math.sin(tt*7 + k)*.2; a.sh.rotation.z = a.s*.25; a.el.rotation.x = -.5; }
+    else { const reach = run; a.sh.rotation.x = (-ln + .15 + sw*.45*w)*(1 - reach) + (-ln - .9 + sw*.7)*reach; a.sh.rotation.z = a.s*(.12 + Math.sin(tt*1.1 + k)*.03); a.el.rotation.x = -.15 - Math.max(0, sw)*.35*w - reach*.4; }
+    a.hd.rotation.x = -.1 + Math.sin(tt*2 + k)*.08; });
+  /* fingers flex on their own, slowly, all the time */
+  c.fing.forEach((f, i) => { const b = .25 + Math.sin(tt*1.7 + i*1.3)*.2 + (close ? .5 : 0); let o = f; for (let j = 0; j < 4 && o; j++){ o.rotation.x = b*(j ? 1 : .6); o = o.children.find(x => x.isGroup); } });
+  /* the head does not bounce with the body. it stays level and still, looking at you. sometimes it snaps sideways and holds */
+  if (Math.random() < dt*(c.sty === 'erratic' ? 1.6 : robot ? .2 : .45)) c.tw = (Math.random() - .5)*1.6;
+  c.neck.rotation.x = -ln + .35 - c.spine.rotation.x*.0 + (c.lookPitch || 0); c.neck.rotation.y = 0;
+  c.head.rotation.x = -.15 - Math.sin(ph*2)*.04*w; c.head.rotation.z += (c.tw - c.head.rotation.z)*Math.min(1, dt*16); c.tw *= 1 - Math.min(1, dt*2);
+  if (c.lookYaw !== undefined){ const want = Math.max(-1.2, Math.min(1.2, c.lookYaw)); c.head.rotation.y += (want - c.head.rotation.y)*Math.min(1, dt*(robot ? 20 : 6)); }
+  const st = Math.sign(s); if (st !== c.step){ c.step = st; return w > .25; } return false; }
 /* Be the Monster and Hide and Seek only: the real one. grey starved skin over bone, a scanned human face gone wrong, long hands, claws */
 function rmSkinMap(){ const c = cv(512, 512), g = c.getContext('2d'); g.fillStyle = '#8c8a80'; g.fillRect(0, 0, 512, 512); sNoise(g, 512, 512, 40000, .12, '40,35,30'); sNoise(g, 512, 512, 15000, .08, '200,190,180');
   for (let i = 0; i < 70; i++){ g.strokeStyle = 'rgba(' + (40 + Math.random()*30|0) + ',' + (40 + Math.random()*20|0) + ',' + (60 + Math.random()*30|0) + ',' + (.25 + Math.random()*.3) + ')'; g.lineWidth = .6 + Math.random()*1.6; let x = Math.random()*512, y = Math.random()*512; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++){ x += (Math.random() - .5)*40; y += 8 + Math.random()*22; g.lineTo(x, y); } g.stroke(); }
@@ -7423,8 +7489,8 @@ function chHand(fingers, len){ const g = new THREE.Group(); const p = new THREE.
   const th = new THREE.Group(); th.position.set(-.09, .0, 0); th.rotation.z = 1.1; g.add(th); const tb = new THREE.Mesh(chMuscle(.014, .009), CHB); tb.scale.y = len*.6; tb.position.y = len*.3; th.add(tb); const tc2 = new THREE.Mesh(new THREE.ConeGeometry(.008, .06, 6), CHB); tc2.position.y = len*.6 + .025; th.add(tc2);
   lobbyG.add(g); return g; }
 /* the torso on a unit axis: a starved waist, a cage of ribs you can count, a ridge of spine */
-function chTorso(){ const pr = [[.02, -1], [.5, -.96], [.56, -.75], [.42, -.45], [.46, -.2], [.82, .1], [.98, .4], [.95, .65], [.78, .85], [.45, .97], [.02, 1]], m = new THREE.Mesh(new THREE.LatheGeometry(pr.map(q => new THREE.Vector2(q[0], q[1])), 22), CHB);
-  for (let i = 0; i < 8; i++){ const y = -.12 + i*.12, r = Math.max(.5, .86 + Math.sin((i + 1)/9*Math.PI)*.14), t = new THREE.Mesh(new THREE.TorusGeometry(r, .035, 5, 22, Math.PI*1.3), CHB); t.rotation.x = Math.PI/2; t.rotation.z = -Math.PI*.15 + (i % 2)*.02; t.position.y = y; t.scale.z = 1.6; m.add(t); }
+function chTorso(o){ o = o || {}; const pr = [[.02, -1], [.5, -.96], [.56, -.75], [.42, -.45], [.46, -.2], [.82, .1], [.98, .4], [.95, .65], [.78, .85], [.45, .97], [.02, 1]], m = new THREE.Mesh(new THREE.LatheGeometry(pr.map(q => new THREE.Vector2(q[0], q[1])), 22), CHB);
+  for (let i = 0; i < (o.thin ? 5 : 8); i++){ const y = -.12 + i*(o.thin ? .17 : .12) + (o.thin ? (Math.random() - .5)*.03 : 0), r = Math.max(.5, .86 + Math.sin((i + 1)/9*Math.PI)*.14), t = new THREE.Mesh(new THREE.TorusGeometry(r, o.thin ? .018 : .035, 5, 22, Math.PI*(o.thin ? .9 : 1.3)), CHB); t.rotation.x = Math.PI/2; t.rotation.z = -Math.PI*.15 + (i % 2)*.02; t.position.y = y; t.scale.z = 1.6; m.add(t); }
   for (let i = 0; i < 16; i++){ const b = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), CHB); b.scale.set(1, .6, 1); b.position.set(0, -.9 + i*.12, -(.5 + Math.sin(i/15*Math.PI)*.45)); m.add(b); }
   return m; }
 function chamberBuild(){
