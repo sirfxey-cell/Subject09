@@ -4050,6 +4050,44 @@ function dpOrder(D){ return D.al.slice().sort((a, b) => a - b); }
 
 /* ---------- per-frame client ---------- */
 let wheelSpin = 0, wheelA = 0, scrT = 0, specT = 0;
+/* ---------- the stage lives under the floor: two heavy trapdoors swing down, the pit lights up red, and the stage rises when a game is picked ---------- */
+const DPH = {g:null, open:0, want:0, t0:0, closeAt:0, L:null, R:null, beacons:[], dust:[], wasUp:false, allY:0};
+function dpHatchBuild(){ if (DPH.g) return; const g = new THREE.Group(); arenaG.add(g); DPH.g = g; const S = 6.0;
+  const plate = mkTex(512, 512, (x, w, h) => { x.fillStyle = '#3b3f43'; x.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++){ x.fillStyle = 'rgba(' + (RR() < .5 ? '20,22,24' : '90,96,100') + ',' + RR()*.25 + ')'; x.fillRect(RR()*w, RR()*h, 2, 2); }
+    for (let i = 0; i < 26; i++){ x.strokeStyle = 'rgba(15,16,18,.55)'; x.lineWidth = 3; x.beginPath(); const y = 24 + i*18.6; x.moveTo(20, y); x.lineTo(w - 20, y); x.stroke(); }
+    for (let k = 0; k < 2; k++){ const y0 = k ? h - 34 : 0; for (let i = -2; i < 20; i++){ x.fillStyle = i % 2 ? '#d8a820' : '#141414'; x.beginPath(); x.moveTo(i*32, y0); x.lineTo(i*32 + 32, y0); x.lineTo(i*32 + 16, y0 + 34); x.lineTo(i*32 - 16, y0 + 34); x.fill(); } }
+    x.fillStyle = '#1a1c1e'; for (let i = 0; i < 12; i++){ x.beginPath(); x.arc(20 + i*42, 52, 6, 0, 7); x.fill(); x.beginPath(); x.arc(20 + i*42, h - 52, 6, 0, 7); x.fill(); } for (let k = 0; k < 6; k++) stain(x, RR()*w, RR()*h, 30 + RR()*60, .3, '20,14,8'); });
+  const pm = new THREE.MeshStandardMaterial({map:plate, roughness:.55, metalness:.75});
+  [-1, 1].forEach(sx => { const piv = new THREE.Group(); piv.position.set(sx*S, ST + .03, 0); g.add(piv); const d = new THREE.Mesh(new THREE.BoxGeometry(S, .12, S*2), pm); d.position.set(-sx*S/2, -.06, 0); piv.add(d);
+    for (let k = 0; k < 3; k++){ const hg = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 1.2, 12), new THREE.MeshStandardMaterial({color:0x22252a, roughness:.4, metalness:.9})); hg.rotation.x = Math.PI/2; hg.position.set(0, -.02, -4 + k*4); piv.add(hg); }
+    if (sx < 0) DPH.L = piv; else DPH.R = piv; });
+  /* the pit under the trapdoors */
+  const pit = new THREE.MeshStandardMaterial({color:0x0b0b0c, roughness:.9, side:THREE.BackSide}); const box = new THREE.Mesh(new THREE.BoxGeometry(S*2 - .05, 3.2, S*2 - .05), pit); box.position.set(0, ST - 1.62, 0); g.add(box); DPH.pit = box;
+  DPH.pitL = new THREE.PointLight(0xff2a10, 0, 14, 2); DPH.pitL.position.set(0, ST - 2.2, 0); g.add(DPH.pitL);
+  /* amber beacons on the four corners of the rim */
+  [[-6.15, -6.15], [6.15, -6.15], [-6.15, 6.15], [6.15, 6.15]].forEach(q => { const b = new THREE.Group(); b.position.set(q[0], ST + .1, q[1]); g.add(b); const base = new THREE.Mesh(new THREE.CylinderGeometry(.14, .16, .12, 14), new THREE.MeshStandardMaterial({color:0x1a1a1a, roughness:.5})); b.add(base);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 10, 0, Math.PI*2, 0, Math.PI/2), new THREE.MeshStandardMaterial({color:0xffa020, emissive:0x000000, transparent:true, opacity:.85, roughness:.2})); dome.position.y = .06; b.add(dome);
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(.28, 1.3, 12, 1, true), new THREE.MeshBasicMaterial({color:0xffa020, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide})); beam.rotation.z = Math.PI/2; beam.position.set(.7, .06, 0); const rot = new THREE.Group(); rot.position.y = .12; rot.add(beam); b.add(rot);
+    DPH.beacons.push({dome, rot, beam}); });
+  /* while the stage is down or still coming up, anyone already placed on it stands on the closed trapdoors instead of dropping into the pit */
+  tiles.forEach(t => { t.o.position.y = t.home.y - 2.9; t.tgt.y = t.o.position.y; syncMover(t); });
+  DPH.floor = {min:V(-6, ST - .15, -6), max:V(6, ST, 6)}; arenaBoxes.push(DPH.floor); if (state === 'arena') setBoxes(arenaBoxes); }
+function dpHatchTick(dt, D, E){ dpHatchBuild(); const now = performance.now(), stageGame = !!(E && !E.all), upPh = stageGame && ['xform', 'count', 'play', 'res', 'win'].indexOf(D.ph) >= 0 || D.ph === 'win';
+  if (upPh && !DPH.want){ DPH.want = 1; DPH.t0 = now; playS('alarm', {at:[0, ST, 0], vol:2.2}); playS('servo', {at:[0, ST, 0], vol:2.4, rate:.5}); setTimeout(() => { playS('metal', {at:[0, ST, 0], vol:2.6, rate:.45}); playS('thud', {at:[0, ST, 0], vol:2.6, rate:.5}); [0, 1].forEach(i => pulse(i, .7, 160)); }, 850); }
+  if (!upPh && DPH.want){ DPH.want = 0; DPH.closeAt = now; }
+  const rising = DPH.want && now - DPH.t0 > 950; /* the doors open first, then the stage comes up */
+  const up = DPH.want && now - DPH.t0 > 2700; DPH.floor.min.y = up ? -60 : ST - .15; DPH.floor.max.y = up ? -59.8 : ST;
+  if (!rising){ tiles.forEach(t => { t.tgt.y = t.home.y - 2.9; }); peds.forEach(p => { p.tgt.y = Math.min(p.tgt.y, ST - .7); }); }
+  const sunk = tiles.every(t => t.o.position.y < t.home.y - 2.4), wantOpen = DPH.want || !sunk;
+  DPH.open += Math.sign((wantOpen ? 1 : 0) - DPH.open)*Math.min(Math.abs((wantOpen ? 1 : 0) - DPH.open), dt*(wantOpen ? 1.25 : .9));
+  const ease = DPH.open < .5 ? 2*DPH.open*DPH.open : 1 - Math.pow(-2*DPH.open + 2, 2)/2; DPH.L.rotation.z = -ease*1.62; DPH.R.rotation.z = ease*1.62;
+  DPH.pitL.intensity = DPH.open*3.5*(.75 + Math.sin(now*.02)*.25); DPH.pit.visible = DPH.open > .01 || !sunk;
+  const alert = DPH.want && now - DPH.t0 < 5000 || (!DPH.want && now - DPH.closeAt < 2500 && DPH.open > .02); DPH.beacons.forEach((B, i) => { B.rot.rotation.y += dt*6; B.beam.material.opacity = alert ? .1 : 0; B.dome.material.emissive.setHex(alert ? 0xff8a10 : 0x000000); });
+  if (DPH.want && now - DPH.t0 > 950 && now - DPH.t0 < 2600 && Math.random() < dt*30) dpDust(V((Math.random() - .5)*11, ST + .2, (Math.random() - .5)*11));
+  /* everyone-plays games come up out of the hall floor */
+  const allOn = !!(E && E.all && ['xform', 'count', 'play', 'res'].indexOf(D.ph) >= 0); DPH.allY += ((allOn ? 0 : -3) - DPH.allY)*Math.min(1, dt*2.2); allG.position.y = DPH.allY; }
+function dpDust(p){ const m = new THREE.Sprite(new THREE.SpriteMaterial({map:typeof grMistTex === 'function' ? grMistTex() : null, color:0x8a8478, transparent:true, opacity:.5, depthWrite:false})); m.position.copy(p); arenaG.add(m); DPH.dust.push({m, t:0}); if (DPH.dust.length > 40){ const o = DPH.dust.shift(); arenaG.remove(o.m); o.m.material.dispose(); } }
+function dpDustTick(dt){ for (let k = DPH.dust.length - 1; k >= 0; k--){ const d = DPH.dust[k]; d.t += dt; d.m.position.y += dt*.6; d.m.scale.setScalar(.6 + d.t*1.8); d.m.material.opacity = Math.max(0, .45*(1 - d.t/1.6)); if (d.t > 1.6){ arenaG.remove(d.m); d.m.material.dispose(); DPH.dust.splice(k, 1); } } }
 function arenaTick(dt, t, hw){
   if (dpIsHost()){ dpHostTick(); } else H = null;
   const D = dpView(); speechTick(); faceTick(dt, t, hw);
@@ -4084,6 +4122,7 @@ function arenaTick(dt, t, hw){
   const showAll = !!(E && E.all && ['xform', 'count', 'play', 'res'].indexOf(D.ph) >= 0); allG.visible = showAll; rlG.visible = chG.visible = rpsG.visible = false; bombs.forEach(b => { b.visible = false; });
   if (showAll && D.ph !== 'play'){ if (D.exp === 'redlight') rlG.visible = true; if (D.exp === 'rps') rpsG.visible = true; if (D.exp === 'chairs'){ chG.visible = true; chRing.visible = false; const x = D.x || {}; chairs.forEach((c, k) => { c.visible = k < (x.c || 0); if (c.visible){ const p = chairPos(k, x.c); c.position.set(p[0], 0, p[1]); c.rotation.y = p[2]; } }); } }
   if (E && (D.ph === 'xform' || D.ph === 'count' || D.ph === 'play' || D.ph === 'res')){ E.stage(D.x || {}); if (D.ph === 'play' || (D.ph === 'res' && !E.all)) info = E.client(D.x || {}, D.ph === 'play' ? el : E.dur) || ''; }
+  try { dpHatchTick(dt, D, E); dpDustTick(dt); } catch(e){ console.error('[S09] hatch', e); }
   if (E && E.all && D.ph === 'play' && info && info !== dpLocal.hint && dpAmAlive()){ dpLocal.hint = info; say(info.replace('\n', '. '), 3); }
   if (D.ph === 'count'){ const c = Math.ceil(DPC.count - el); if (c !== dpLocal.cd && c > 0){ dpLocal.cd = c; if (!playS(c > 1 ? 'ui_back' : 'ui_open', {vol:1.2})) beep(c > 1 ? 660 : 990, .15, 'square', .1); } }
   /* screens */
@@ -8994,7 +9033,7 @@ function propTick(dt){
     const dr = new THREE.Mesh(new THREE.BoxGeometry(.72, 2.45, .05), wd); dr.geometry.translate(.36, 0, 0); dr.position.set(-.7, 1.25, .24); dr.rotation.y = -.35; cl.add(dr);
     Q.eyes = []; [-.07, .07].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(.022, 8, 6), new THREE.MeshBasicMaterial({color:0xfff2d0, fog:false})); e.position.set(.15 + x, 1.62, -.12); cl.add(e); Q.eyes.push(e); }); lobbyBoxes.push({min:V(cx - 6.9, 0, cz - D/2), max:V(cx - 5.1, 2.7, cz - D/2 + .6)});
     /* ceiling lights */
-    [[-6.5, 6], [-6.5, -3], [7.5, -6.5], [0, 0], [0, 7]].forEach(q => { C(M.white, q[0], CH2 - .05, q[1], .24, .16, .1, 20); C(M.warm, q[0], CH2 - .1, q[1], .14, .14, .02, 20); const gl = C(new THREE.MeshBasicMaterial({color:0xffd890, transparent:true, opacity:.03, blending:THREE.AdditiveBlending, depthWrite:false, fog:false, side:THREE.DoubleSide}), q[0], CH2/2, q[1], .25, 2.2, CH2 - .2, 20, true); gl.geometry = new THREE.CylinderGeometry(.25, 2.2, CH2 - .2, 20, 1, true); });
+    [[-6.5, 6], [-6.5, -3], [7.5, -6.5], [0, 0], [0, 7]].forEach(q => { C(M.white, q[0], CH2 - .05, q[1], .24, .16, .1, 20); C(M.warm, q[0], CH2 - .1, q[1], .14, .14, .02, 20); const gl = C(new THREE.MeshBasicMaterial({color:0xffd890, transparent:true, opacity:.03, blending:THREE.AdditiveBlending, depthWrite:false, fog:false, side:THREE.DoubleSide}), q[0], CH2/2, q[1], .25, 2.2, CH2 - .2, 20, true); gl.geometry = new THREE.CylinderGeometry(.25, 2.2, CH2 - .2, 20, 1, true); gl.visible = false; });
     /* clutter: shoes, a ball, toys, a dropped teddy */
     C(M.red, -1, .14, 4, .14, .14, .28, 14).rotation.z = Math.PI/2; [['#c83a3a', -.5, 3.2], ['#3a6ac8', -.2, 3.4], ['#e0b83a', .1, 3.1]].forEach(q => B(new THREE.MeshStandardMaterial({color:q[0], roughness:.7}), q[1], .1, q[2], .2, .2, .2));
     const ted = new THREE.Group(); ted.position.set(cx - 7.9, .62, cz + 6.2); ted.rotation.set(0, 1.4, .5); g.add(ted); const tm = new THREE.MeshStandardMaterial({color:0x7a5034, roughness:1, emissive:0x140a04}); [[0, 0, 0, .14], [0, .2, 0, .1], [-.08, .28, 0, .04], [.08, .28, 0, .04], [-.14, .02, .03, .05], [.14, .02, .03, .05], [-.07, -.14, .04, .055], [.07, -.14, .04, .055]].forEach(q => { const o = new THREE.Mesh(new THREE.SphereGeometry(q[3], 10, 8), tm); o.position.set(q[0], q[1], q[2]); ted.add(o); });
@@ -9007,7 +9046,11 @@ function propTick(dt){
     const conc = mkTex(512, 512, (x, w, h) => { x.fillStyle = '#26282a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++){ const v = Math.random(); x.fillStyle = 'rgba(' + (v < .5 ? '0,0,0' : '90,90,92') + ',' + Math.random()*.12 + ')'; x.fillRect(Math.random()*w, Math.random()*h, 2, 2); } for (let k = 0; k < 6; k++){ const gr = x.createRadialGradient(Math.random()*w, Math.random()*h, 0, 0, 0, 0); } x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 3; for (let k = 0; k <= 2; k++){ x.beginPath(); x.moveTo(k*256, 0); x.lineTo(k*256, h); x.moveTo(0, k*256); x.lineTo(w, k*256); x.stroke(); } for (let k = 0; k < 5; k++){ x.strokeStyle = 'rgba(0,0,0,.5)'; x.lineWidth = 1.5; x.beginPath(); let px = Math.random()*w, py = Math.random()*h; x.moveTo(px, py); for (let s = 0; s < 8; s++){ px += (Math.random() - .5)*60; py += Math.random()*40; x.lineTo(px, py); } x.stroke(); } x.fillStyle = 'rgba(40,10,8,.35)'; for (let k = 0; k < 4; k++){ x.beginPath(); x.ellipse(Math.random()*w, Math.random()*h, 30 + Math.random()*60, 20 + Math.random()*30, Math.random()*3, 0, 7); x.fill(); } });
     Q.g.children.forEach(o => { if (o.material === Q.fm){ const t = conc.clone(); t.needsUpdate = true; t.repeat.set(W/4, D/4); o.material = new THREE.MeshStandardMaterial({map:t, roughness:.35, metalness:.15, emissive:0x0c0c0c, emissiveMap:t}); } });
     /* a black void all around so nothing else exists */
-    const voidM = new THREE.MeshBasicMaterial({color:0x020203, side:THREE.BackSide, fog:false}); const vb = new THREE.Mesh(new THREE.BoxGeometry(W + 40, 40, D + 40), voidM); vb.position.set(cx, 10, cz); g.add(vb); Q.voids = [vb];
+    const voidM = new THREE.MeshBasicMaterial({color:0x020203, side:THREE.DoubleSide, fog:false}); Q.voids = [];
+    /* the void starts at the lobby-side wall (it used to wrap round the lobby too, so the lobby's walls showed through the bars); only the doorway looks back out */
+    { const xw = cx - W/2 - .25, xe = cx + W/2 + 20, z0 = cz - D/2 - 20, z1 = cz + D/2 + 20, y0 = -10, y1 = 30, pl = (w, h, x, y, z, ry, rx) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), voidM); m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, 0); g.add(m); Q.voids.push(m); };
+      pl(z1 - z0, y1 - y0, xe, (y0 + y1)/2, (z0 + z1)/2, Math.PI/2); pl(xe - xw, y1 - y0, (xw + xe)/2, (y0 + y1)/2, z0, 0); pl(xe - xw, y1 - y0, (xw + xe)/2, (y0 + y1)/2, z1, 0); pl(xe - xw, z1 - z0, (xw + xe)/2, y1, (z0 + z1)/2, 0, Math.PI/2);
+      pl(10 - z0, y1 - y0, xw, (y0 + y1)/2, (z0 + 10)/2, Math.PI/2); pl(z1 - 13, y1 - y0, xw, (y0 + y1)/2, (13 + z1)/2, Math.PI/2); pl(3, y1 - 3.4, xw, (3.4 + y1)/2, 11.5, Math.PI/2); }
     const voidF = new THREE.Mesh(new THREE.PlaneGeometry(W + 40, D + 40), new THREE.MeshBasicMaterial({color:0x030304})); voidF.rotation.x = -Math.PI/2; voidF.position.set(cx, -.2, cz); g.add(voidF); Q.voids.push(voidF);
     /* the bars: every wall and the roof, one draw call */
     const bar = new THREE.MeshStandardMaterial({color:0x2c2e30, roughness:.35, metalness:.9, emissive:0x0a0a0b}), pts = [];
@@ -9024,7 +9067,7 @@ function propTick(dt){
     const pl1 = new THREE.Mesh(new THREE.BoxGeometry(9.6, 7, .1), plate); pl1.position.set(cx, 3.6, cz - D/2 - .02); g.add(pl1); const pl2 = new THREE.Mesh(new THREE.BoxGeometry(.1, 5.2, 5.6), plate); pl2.position.set(cx - W/2 - .02, 2.7, cz - 2.4); g.add(pl2);
     /* hanging industrial lamps with cones of dirty light */
     Q.lamps = []; [[-6, -4], [6, -4], [0, 3], [-7, 6], [7, 6]].forEach((q, i) => { const pv = new THREE.Group(); pv.position.set(cx + q[0], H, cz + q[1]); g.add(pv); const cord = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, 2.6, 4), bar); cord.position.y = -1.3; pv.add(cord); const sh = new THREE.Mesh(new THREE.ConeGeometry(.35, .3, 16, 1, true), new THREE.MeshStandardMaterial({color:0x1a1c1e, metalness:.7, roughness:.4, side:THREE.DoubleSide})); sh.position.y = -2.75; pv.add(sh);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(.07, 10, 8), new THREE.MeshBasicMaterial({color:0xffc890, fog:false})); bulb.position.y = -2.85; pv.add(bulb); const cone = new THREE.Mesh(new THREE.ConeGeometry(2.4, 5.2, 24, 1, true), new THREE.MeshBasicMaterial({color:0xffb070, transparent:true, opacity:.022, blending:THREE.AdditiveBlending, depthWrite:false, fog:false, side:THREE.DoubleSide})); cone.position.y = -5.4; pv.add(cone);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(.07, 10, 8), new THREE.MeshBasicMaterial({color:0xffc890, fog:false})); bulb.position.y = -2.85; pv.add(bulb); const cone = new THREE.Mesh(new THREE.ConeGeometry(2.4, 5.2, 24, 1, true), new THREE.MeshBasicMaterial({color:0xffb070, transparent:true, opacity:.022, blending:THREE.AdditiveBlending, depthWrite:false, fog:false, side:THREE.DoubleSide})); cone.position.y = -5.4; cone.visible = false; pv.add(cone);
       const pool = new THREE.Mesh(new THREE.CircleGeometry(2.2, 28), new THREE.MeshBasicMaterial({color:0xffb070, transparent:true, opacity:.07, blending:THREE.AdditiveBlending, depthWrite:false, fog:false})); pool.rotation.x = -Math.PI/2; pool.position.set(cx + q[0], .02, cz + q[1]); g.add(pool); Q.lamps.push({pv:pv, bulb:bulb, cone:cone, pool:pool, ph:i*1.7}); });
     /* chains, hooks, a smaller broken cage, bones, drains, blood, claw marks */
     const link = new THREE.TorusGeometry(.06, .016, 6, 12), chM = bar;
@@ -9040,7 +9083,7 @@ function propTick(dt){
     const sc = mkTex(512, 256, (x) => { for (let k = 0; k < 4; k++){ x.save(); x.translate(60 + k*120, 20); x.rotate(.1 + k*.05); for (let f = 0; f < 4; f++){ x.strokeStyle = 'rgba(200,200,200,.35)'; x.lineWidth = 3; x.beginPath(); x.moveTo(f*14, 0); x.bezierCurveTo(f*14 + 6, 70, f*14 - 4, 150, f*14 + 3, 220); x.stroke(); } x.restore(); } }); const fs = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.6), new THREE.MeshBasicMaterial({map:sc, transparent:true, depthWrite:false})); fs.rotation.x = -Math.PI/2; fs.position.set(cx - 6, .016, cz - 3); g.add(fs);
     /* something big moves around out in the dark: two eyes that drift past the bars */
     Q.watch = new THREE.Group(); [-.18, .18].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({color:0xff2a10, fog:false})); e.position.x = x; Q.watch.add(e); }); g.add(Q.watch);
-    try { mergeStatic(g, new Set([Q.watch].concat(Q.blood, Q.lamps.map(L => L.pv), Q.lamps.map(L => L.pool)))); } catch(e){}
+    try { mergeStatic(g, new Set([Q.watch].concat(Q.blood, Q.voids, Q.lamps.map(L => L.pv), Q.lamps.map(L => L.pool)))); } catch(e){}
   }
 })();
 function decorTick(t){ const H = MR.h, B = MR.b; { const lob = state === 'lobby'; const hwd = headW(); H.g.visible = lob && (modeRoom === 'h' || (!modeRoom && hwd.x < 6 && hwd.z > 3.4)); B.g.visible = lob && (modeRoom === 'b' || (!modeRoom && hwd.x > -6 && hwd.z > 3.4));
@@ -9274,7 +9317,7 @@ function tbBuild(){ if (TBL.g) return; const G = new THREE.Group(); scene.add(G)
   TBL.brass = brass;
   /* the way out: a door frame glowing faintly, 7 m behind the rail */
   TBL.exit = V(TBC.x, 0, TBC.z - 7.5); const ex = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.2), new THREE.MeshBasicMaterial({color:0x1a0303})); ex.position.set(TBL.exit.x, 1.1, TBL.exit.z); G.add(ex); tbWatchBuild(G);
-  const es = new THREE.Mesh(new THREE.PlaneGeometry(1, .26), new THREE.MeshBasicMaterial({map:labelTex('WAITING ROOM', '#ff3020', 768, 128, 70), transparent:true, fog:false})); es.position.set(TBL.exit.x, 2.45, TBL.exit.z + .01); es.scale.x = 1.5; G.add(es);
+  const es = new THREE.Mesh(new THREE.PlaneGeometry(1, .26), new THREE.MeshBasicMaterial({map:labelTex('EXIT TO LOBBY', '#ff3020', 768, 128, 70), transparent:true, fog:false})); es.position.set(TBL.exit.x, 2.45, TBL.exit.z + .01); es.scale.x = 1.5; G.add(es);
   /* the console by the rail: game mode and play */
   TBL.cons = new THREE.Group(); TBL.cons.position.set(TBC.x + 1.4, 0, TBC.z - 4.1); TBL.cons.rotation.y = Math.PI; G.add(TBL.cons); const ped = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.05, .4), dwood); ped.position.y = .52; TBL.cons.add(ped);
   TBL.btn = {}; [['mode', -.35, '#e8c070'], ['play', .35, '#40d060']].forEach(q => { const B = btnMake(q[0].toUpperCase(), q[2], 1.6); B.g.position.set(q[1], 1.045, -.06); TBL.cons.add(B.g); TBL.btn[q[0]] = B; });
@@ -9351,9 +9394,9 @@ function tbWatchBuild(G){ const C = TWR, W = 12, D = 10, H = 3.4, wm = new THREE
   box(wm, C.x - 3.6, H/2, C.z + D/2, W/2 - 1.2 + 1.2, H, .2, true); box(wm, C.x + 3.6, H/2, C.z + D/2, W/2 - 1.2 + 1.2, H, .2, true); box(wm, C.x, (2.4 + H)/2, C.z + D/2, 1.2 + 1.2, H - 2.4, .2, true);
   box(wm, C.x - W/2, H/2, C.z - 3, .2, H, 4, true); box(wm, C.x - W/2, H/2, C.z + 3, .2, H, 4, true); box(wm, C.x - W/2, (2.4 + H)/2, C.z, .2, H - 2.4, 2, true);
   TBL.wDoor = V(C.x, 0, C.z + D/2); TBL.wOut = V(C.x - W/2, 0, C.z);
-  const dm = new THREE.MeshBasicMaterial({color:0x080404}); const d1 = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.4), dm); d1.position.set(C.x, 1.2, C.z + D/2 - .02); d1.rotation.y = Math.PI; G.add(d1);
+  const dm = new THREE.MeshBasicMaterial({color:0x080404}); box(wm, C.x, 1.2, C.z + D/2, 2.4, 2.4, .2, true); /* no door to the table: you are brought in */
   const d2 = new THREE.Mesh(new THREE.PlaneGeometry(2, 2.4), dm); d2.position.set(C.x - W/2 + .02, 1.2, C.z); d2.rotation.y = Math.PI/2; G.add(d2);
-  const l1 = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .3), new THREE.MeshBasicMaterial({map:labelTex('TO THE TABLE', '#e8c070', 768, 128, 64), transparent:true})); l1.position.set(C.x, 2.65, C.z + D/2 - .12); l1.rotation.y = Math.PI; G.add(l1); TBL.wDoorSign = l1;
+
   const l2 = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .3), new THREE.MeshBasicMaterial({map:labelTex('EXIT TO LOBBY', '#ff3020', 768, 128, 64), transparent:true})); l2.position.set(C.x - W/2 + .12, 2.65, C.z); l2.rotation.y = Math.PI/2; G.add(l2);
   /* the screen: a live camera on the table */
   TBL.rt = new THREE.WebGLRenderTarget(768, 432); TBL.cam = new THREE.PerspectiveCamera(46, 16/9, .1, 30);
@@ -9372,10 +9415,10 @@ function tbScreenTick(hw, S, dark){ if (!TBL.rt || !tbInWatch(hw)) return; TBL.s
   const t = performance.now()/1000, a = Math.sin(t*.07)*.5; const L = TBL.lay || tbLay(4), R0 = Math.max(L.sx, L.sz) + 1.4; TBL.cam.position.set(TBC.x + Math.sin(a)*R0, 2.7, TBC.z - Math.cos(a)*R0); TBL.cam.lookAt(TBC.x, .7, TBC.z);
   const hi = hemi.intensity, fd = scene.fog.density, xr = renderer.xr.enabled, prev = renderer.getRenderTarget(); hemi.intensity = dark ? 0 : .05; scene.fog.density = .07; TBL.screen.visible = false;
   renderer.xr.enabled = false; renderer.setRenderTarget(TBL.rt); renderer.render(scene, TBL.cam); renderer.setRenderTarget(prev); renderer.xr.enabled = xr; TBL.screen.visible = true; hemi.intensity = hi; scene.fog.density = fd;
-  const ck = (S ? (S.m === 'rr' ? 'RUSSIAN ROULETTE' : 'IMPOSTER') + '   ' + (S.ph === 'wait' ? 'WAITING FOR PLAYERS. GO THROUGH THE DOOR TO SIT DOWN.' : S.ph === 'over' ? 'GAME OVER. ' + (S.msg || '') : (S.msg || '')) : '').toUpperCase().slice(0, 90);
+  const ck = (S ? (S.m === 'rr' ? 'RUSSIAN ROULETTE' : 'IMPOSTER') + '   ' + (S.ph === 'wait' ? 'WAITING FOR PLAYERS. YOU WILL BE BROUGHT TO THE TABLE.' : S.ph === 'over' ? 'GAME OVER. ' + (S.msg || '') : (S.msg || '')) : '').toUpperCase().slice(0, 90);
   if (ck !== TBL.capK){ TBL.capK = ck; const g = TBL.capG; g.clearRect(0, 0, 1024, 96); g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(0, 0, 1024, 96); g.fillStyle = '#ff3030'; g.beginPath(); g.arc(34, 48, 10, 0, 7); g.fill(); g.font = '600 26px ' + FM; g.fillStyle = '#e8e0d0'; g.textBaseline = 'middle'; g.fillText('LIVE   ' + ck, 56, 48); TBL.capT.needsUpdate = true; } }
-function tbEnter(){ tbBuild(); if (modeRoom) leaveModeRoom(true); zone = 'TR'; TBL.in = true; TBL.g.visible = true; tbToWatch(); TBL.myN = 0; TBL.done = {}; TBL.st = null; TBL.myTs = -1; TBL.myTa = null; TBL.lastEv = 0; TBL.hemiC = hemi.color.getHex(); TBL.hemiI = hemi.intensity;
-  if (TBL.fog0 == null) TBL.fog0 = {c:scene.fog.color.getHex(), d:scene.fog.density, bg:scene.background}; pub({z:zone, ts:-1, ta:null, tb:null, td:0}); playS('doorclose', {vol:1}); say('RUSSIAN ROULETTE. You are in the waiting room. Watch the table on the screen, or go through the door to sit down. You need at least 2 players.', 8); }
+function tbEnter(){ tbBuild(); if (modeRoom) leaveModeRoom(true); zone = 'TR'; TBL.in = true; TBL.g.visible = true; tbToWatch(); TBL.enterT = performance.now(); TBL.waitK = ''; TBL.myN = 0; TBL.done = {}; TBL.st = null; TBL.myTs = -1; TBL.myTa = null; TBL.lastEv = 0; TBL.hemiC = hemi.color.getHex(); TBL.hemiI = hemi.intensity;
+  if (TBL.fog0 == null) TBL.fog0 = {c:scene.fog.color.getHex(), d:scene.fog.density, bg:scene.background}; pub({z:zone, ts:-1, ta:null, tb:null, td:0}); playS('doorclose', {vol:1}); say('RUSSIAN ROULETTE. You are in the waiting room. You will be brought to the table when it is free.', 6); }
 function tbLeave(quiet){ if (TBL.micCut){ TBL.micCut = 0; deathUncut(); } if (!TBL.in) return; TBL.in = false; TBL.g.visible = false; if (state === 'lobby') lobbyG.visible = true; tbClearFx(); TBL.st = null; TBL.myTs = -1; if (TBL.hemiC != null){ hemi.color.setHex(TBL.hemiC); hemi.intensity = TBL.hemiI; } if (TBL.fog0){ scene.fog.color.setHex(TBL.fog0.c); scene.fog.density = TBL.fog0.d; scene.background = TBL.fog0.bg; } if (!quiet){ zone = 'L'; rig.position.set(RRX, 0, 10.2); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = 0; camera.rotation.set(0, 0, 0); } vel.set(0, 0, 0); portalLock = performance.now() + 2500; } pub({z:zone, ts:null, ta:null, tb:null, td:0}); }
 function tbPlaying(id){ const S = TBL.st; if (!S || !S.seats || S.ph === 'wait' || S.ph === 'over') return false; const i = S.seats.findIndex(s => s && s.p === id); return i >= 0 && S.al[i] !== false; }
 const tbDeadMe = () => { const S = TBL.st; if (!S || !S.seats) return false; const i = S.seats.findIndex(s => s && s.p === myId()); return i >= 0 && S.al && S.al[i] === false; };
@@ -9501,8 +9544,10 @@ function tbTick(dt, t, hw){ if (TBL.in && lobbyG.visible) lobbyG.visible = false
   tbFx(dt);
   /* leaving */
   tbScreenTick(hw, S, dark);
-  if (!(me >= 0 && inGame && !iDead) && Math.hypot(hw.x - TBL.exit.x, hw.z - TBL.exit.z) < .9){ if (TBL.myTs >= 0){ TBL.myTs = -1; pub({ts:-1}); } tbToWatch(); }
-  if (tbInWatch(hw) && Math.hypot(hw.x - TBL.wDoor.x, hw.z - TBL.wDoor.z) < .9 && performance.now() > (TBL.doorLock || 0)){ TBL.doorLock = performance.now() + 1500; if (inGame){ deny('A game is on. Watch it on the screen; you go in when it ends.'); rig.position.z -= .8; } else { tbToTable(); playS('doorclose', {vol:1}); } }
+  if (!(me >= 0 && inGame && !iDead) && Math.hypot(hw.x - TBL.exit.x, hw.z - TBL.exit.z) < .9){ if (TBL.myTs >= 0){ TBL.myTs = -1; pub({ts:-1}); } tbLeave(); return; }
+  /* the waiting room has no door to the table. While a game is on you wait and watch; when there is no game and someone else is here, you are brought to the table. Alone, you stay and wait for company. */
+  if (tbInWatch(hw) && !iDead && !(me >= 0)){ const others = ps.length; if (!inGame && others >= 1 && performance.now() > (TBL.doorLock || 0) && performance.now() - (TBL.enterT || 0) > 1500){ TBL.doorLock = performance.now() + 3000; tbToTable(); flash.material.color.setHex(0x000000); flash.material.opacity = 1; playS('doorclose', {vol:1}); say('You were brought to the table. Sit in a chair to play.', 4); }
+    const wk = inGame ? 'game' : others ? 'go' : 'alone'; if (wk !== TBL.waitK){ TBL.waitK = wk; if (wk === 'game') say('A game is on. Watch it on the screen. You will be brought to the table when it ends.', 5); else if (wk === 'alone') say('Nobody else is here yet. You will be brought to the table when someone joins.', 5); } }
   if (tbInWatch(hw) && Math.hypot(hw.x - TBL.wOut.x, hw.z - TBL.wOut.z) < 1){ if (TBL.myTs >= 0){ TBL.myTs = -1; pub({ts:-1}); } tbLeave(); }
   if (iDead && keys.KeyX){ tbLeave(); } }
 /* ======================= SANDBOX: a big test map with weapons, machines and NPCs to spawn ======================= */
