@@ -118,7 +118,7 @@ small{display:block;margin-top:18px;font:400 .74rem/1.6 var(--mono);color:var(--
 .bt li.w{color:#d23a2a}
 .bt .go{border-color:#3a1210;color:#d8cfc9;font-family:"Special Elite",monospace;letter-spacing:.45em}
 .bt .go:hover{border-color:#a01a10;box-shadow:0 0 24px rgba(160,20,10,.35)}
-@keyframes glitch{0%,100%{transform:none;clip-path:none}91%{transform:translate(2px,-1px) skewX(-6deg);clip-path:inset(12% 0 58% 0)}92%{transform:translate(-3px,1px);clip-path:inset(60% 0 8% 0)}93%{transform:none;clip-path:none}96%{opacity:.4}97%{opacity:1}}
+@keyframes glitch{0%,100%{transform:none}91%{transform:translate(2px,-1px) skewX(-6deg)}92%{transform:translate(-3px,1px)}93%{transform:none}96%{opacity:.85}97%{opacity:1}}
 @keyframes warnIn{from{opacity:0;letter-spacing:.3em}}
 #overlay.ts{background:#000;overflow:hidden}
 #overlay.ts::before{content:"";position:absolute;inset:-10%;background:radial-gradient(ellipse 22% 26% at 50% 84%,rgba(120,14,10,.75),transparent 70%),radial-gradient(ellipse 55% 42% at 50% 58%,rgba(70,8,8,.45),transparent 70%),radial-gradient(ellipse 20% 70% at 50% 100%,rgba(140,140,150,.08),transparent 70%);animation:hum 6s ease-in-out infinite}
@@ -176,6 +176,15 @@ small{display:block;margin-top:18px;font:400 .74rem/1.6 var(--mono);color:var(--
 #tos input{width:20px;height:20px;accent-color:#d23a2a}
 #tos button{width:100%;padding:14px;background:#d23a2a;color:#fff;border:0;font:700 15px "Courier New",monospace;letter-spacing:.25em;cursor:pointer}
 #tos button:hover{background:#ff4a3a}
+/* start screens fit any screen: nothing cut off on short or narrow phones, and they scroll if they still do not fit */
+#boot,#pick,#overlay.ts{overflow-y:auto;overflow-x:hidden}
+#boot .bt,#pick .pk{margin:auto;max-width:94vw;box-sizing:border-box}
+#pick .pk{gap:clamp(8px,2.6vh,22px)}
+#pick .pklogo,.ts .logo{width:min(86vw,720px,140vh);max-width:100%}
+.bt h2{font-size:min(3.6rem,8.4vw,12vh)!important;letter-spacing:.14em!important;text-indent:.14em!important;white-space:normal!important;overflow-wrap:anywhere}
+#pick p{letter-spacing:.22em;max-width:92vw}
+#pick .pkb{white-space:nowrap;min-width:min(200px,40vw);padding:16px 20px}
+.ownby{font:400 clamp(.72rem,2.4vw,1.05rem)/1.2 "Special Elite","Courier New",monospace;letter-spacing:.42em;text-indent:.42em;color:#c9a49a;text-transform:uppercase;text-shadow:0 0 12px rgba(190,30,20,.45);margin-top:-4px;position:relative}
 </style>
 </head>
 <body>
@@ -287,10 +296,11 @@ small{display:block;margin-top:18px;font:400 .74rem/1.6 var(--mono);color:var(--
   b.onclick = function(){ if (b.disabled) return; try { localStorage.setItem('s09calm', c.checked ? '1' : '0'); if (document.getElementById('tosNo').checked) localStorage.setItem(k, '1'); } catch(e){} t.remove(); }; })();</script>
 <canvas id="grain" width="160" height="90"></canvas>
 <div id="dot" hidden></div><div id="pcamFl"></div><div id="pcam" hidden><span id="pcamN">CAMERA 09</span><button id="pcamP" type="button">PHOTO (O)</button><button id="pcamV" type="button">VIDEO (I)</button><button id="pcamW" type="button">1ST PERSON (V)</button></div>
-<div id="pick"><div class="pk"><img class="pklogo" src="models/title.png" alt="Subject 09, a game by Veltrix Studios"><p>HOW ARE YOU PLAYING?</p><div class="pkrow"><button id="pickFlat" class="pkb">ON A SCREEN</button><button id="pickVR" class="pkb" disabled>IN VR</button></div><small id="pickNote">Checking for a VR headset...</small></div></div>
+<div id="pick"><div class="pk"><img class="pklogo" src="models/title.png" alt="Subject 09, a game by Veltrix Studios"><div class="ownby">OWNED BY BADGORILLA</div><p>HOW ARE YOU PLAYING?</p><div class="pkrow"><button id="pickFlat" class="pkb">ON A SCREEN</button><button id="pickVR" class="pkb" disabled>IN VR</button></div><small id="pickNote">Checking for a VR headset...</small></div></div>
 <div id="boot" role="status" aria-live="polite"><div class="bt">
   <div class="warn"><b>WARNING</b>This game contains blood, gore, flashing lights<br>and things that will follow you in the dark.<br>Play with the lights off. Do not play alone.</div>
   <div class="studio">VELTRIX STUDIOS presents</div>
+  <div class="ownby" style="margin:-6px 0 18px">OWNED BY BADGORILLA</div>
   <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring" cx="60" cy="60" r="56"/><circle class="ring2" cx="60" cy="60" r="48"/><circle class="core" cx="60" cy="60" r="38"/><path class="core" d="M60 2v14M60 104v14M2 60h14M104 60h14"/><text class="num" x="60" y="71" text-anchor="middle">09</text></svg>
   <h2>Subject 09</h2>
   <div class="tagl">Loading</div>
@@ -306,6 +316,7 @@ small{display:block;margin-top:18px;font:400 .74rem/1.6 var(--mono);color:var(--
   <div class="kick">A VR horror game</div>
   <h1>Subject 09</h1>
   <img class="logo" src="models/title.png" alt="Subject 09, a game by Veltrix Studios">
+  <div class="ownby">OWNED BY BADGORILLA</div>
 
   <div class="rule"></div>
   <button id="vrBtn" class="play" disabled>Play</button>
@@ -2684,7 +2695,7 @@ async function micNext(){
   micDevId = n.deviceId; micPicked = true; try { localStorage.setItem('s09MicDev', micDevId); } catch(e){} ui.msg = 'Microphone: ' + (n.label || 'device ' + ((i + 2) % micDevs.length || micDevs.length)); micOn = true; askMic(true); drawTerm();
 }
 if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { if (!mic || !mic.getAudioTracks().some(t => t.readyState === 'live')){ mic = null; askMic(); } });
-function micApply(){ if (mic) mic.getAudioTracks().forEach(t => { t.enabled = micOn && !mutedMe && !(typeof micDead !== 'undefined' && micDead); }); }
+function micApply(){ if (mic) mic.getAudioTracks().forEach(t => { t.enabled = micOn && !mutedMe && !(typeof micDead !== 'undefined' && micDead) && !window.__s09mute; }); }
 /* Remote voices play through plain audio elements: the browser's echo cancellation only covers media elements, and some headsets output nothing for remote streams routed only through Web Audio. */
 function addVoice(stream, id){
   dropVoice(id);
@@ -8099,7 +8110,7 @@ const prAdmin = pr => !!pr && (pr.o === 1 || isTrustedPr(pr) || (isModPr(pr) && 
 const EFX = [['js', 'JUMP SCARE'], ['startle', 'STARTLE'], ['chase', 'CHASE'], ['gm', 'GHOST MONKEY'], ['bh', 'BEHIND YOU'], ['ns', 'NOISES'], ['whisp', 'WHISPER'], ['knock', 'KNOCKING'], ['heart', 'HEARTBEAT'],
   ['fl', 'FLING'], ['launch', 'LAUNCH'], ['sp', 'SPIN'], ['pz', 'FREEZE'], ['bl', 'BLIND'], ['bo', 'BLACKOUT'], ['st', 'STROBE'], ['glitch', 'GLITCH SCREEN'], ['flip', 'UPSIDE DOWN'], ['drunk', 'DRUNK'],
   ['fakedie', 'FAKE DEATH'], ['fb', 'FAKE BAN'], ['crash', 'FAKE CRASH'], ['lag', 'LAG'], ['ab_name', 'NAME ON SCREEN'], ['ab_kneel', 'MAKE KNEEL'], ['ab_light', 'LIGHTNING'], ['ab_shock', 'SHOCKWAVE'], ['ab_arrive', 'GRAND ENTRANCE']];
-const GUNS = [['sz', 'SCHIZO GUN'], ['kick', 'KICK GUN'], ['ban', 'BAN GUN (1 DAY)'], ['crashk', 'CRASH KICK GUN'], ['br', 'BRING GUN']].concat(EFX.map(q => [q[0], q[1] + ' GUN']));
+const GUNS = [['sz', 'SCHIZO GUN'], ['fzm', 'FREEZE + MUTE GUN'], ['gst', 'GHOST GUN'], ['kick', 'KICK GUN'], ['ban', 'BAN GUN (1 DAY)'], ['crashk', 'CRASH KICK GUN'], ['br', 'BRING GUN']].concat(EFX.map(q => [q[0], q[1] + ' GUN']));
 const SBRD = {t:[['scream', 'SCREAM'], ['screech', 'SCREECH'], ['rarescream', 'DEATH SCREAM'], ['bigroar', 'BIG ROAR'], ['growl', 'GROWL'], ['creature', 'CREATURE'], ['creatureverb', 'FAR CREATURE'], ['gore', 'GORE'], ['tear', 'RIP'], ['crack', 'BONE CRACK'], ['bones', 'BONES'], ['glitch', 'GLITCH'], ['static', 'STATIC']],
   f:[['whisper', 'WHISPER'], ['breath', 'BREATHING'], ['rarebreath', 'HEAVY BREATH'], ['heart', 'HEARTBEAT'], ['knock', 'KNOCK'], ['tap', 'TAPPING'], ['scrape', 'SCRAPE'], ['rattle', 'RATTLE'], ['groan', 'GROAN'], ['chains', 'CHAINS'], ['phonering', 'PHONE RING'], ['doorclose', 'DOOR SLAM'], ['run', 'FOOTSTEPS']],
   s:[['strings', 'SAD STRINGS'], ['lose', 'YOU LOSE'], ['win', 'YOU WIN'], ['hurt', 'HURT'], ['ghurt', 'CRY OUT'], ['grunt', 'GRUNT'], ['mouth', 'MOUTH'], ['squish', 'SQUISH'], ['poweroff', 'POWER OFF'], ['glass', 'GLASS'], ['gunshot', 'GUNSHOT'], ['ding', 'DING'], ['coin', 'COIN']]};
@@ -8201,6 +8212,7 @@ function amFx(k, ev, pr){ const now = performance.now();
 }
 /* what you send: rig mods change what everyone else sees of you */
 function amPub(o){
+  try { if (OWN.gst){ if (!OWN.gstSnap) OWN.gstSnap = {p:o.p, a:o.a, b:o.b, r:o.r, hd:o.hd, hf:o.hf, q:o.q}; Object.keys(OWN.gstSnap).forEach(k => { if (k in o) o[k] = OWN.gstSnap[k]; }); } } catch(e){}
   if (!amAdmin()){ o.am = null; o.iv = null; return o; }
   o.am = AM.ev.slice(); o.iv = AM.on.invis ? 1 : null; const t = performance.now()/1000;
   o.iv = AM.on.invis || (AM.on.invisb && AM.hold.i) ? 1 : null; o.au = isOwner && AM.on.aura ? 1 : null; o.sz = isOwner && AM.sz ? [AM.sz.m, AM.sz.id] : null;
@@ -8388,7 +8400,7 @@ function abAuraTick(dt){ const seen = new Set(), t = performance.now()/1000;
 /* what happens to you when the owner uses one of these on you */
 /* schizo: only the target sees the owner, or everyone but the target does */
 const szHidden = pr => !!(pr && pr.o === 1 && Array.isArray(pr.sz) && (pr.sz[0] === 'only' ? pr.sz[1] !== myId() : pr.sz[1] === myId()));
-const OWNRK = ['sb', 'mu', 'startle', 'chase', 'crash', 'crashk', 'lag', 'fakedie', 'flip', 'drunk', 'glitch', 'whisp', 'knock', 'heart', 'launch'];
+const OWNRK = ['fzm', 'gst', 'sb', 'mu', 'startle', 'chase', 'crash', 'crashk', 'lag', 'fakedie', 'flip', 'drunk', 'glitch', 'whisp', 'knock', 'heart', 'launch'];
 function amOwnerRecv(k, ev, pr){ const now = performance.now(), x = ev[4];
   if ((OWNRK.indexOf(k) >= 0 || k.indexOf('ab_') === 0) && pr.o !== 1) return true;
   if (k.indexOf('ab_') === 0){ abFx(k, pr); return true; }
@@ -8396,6 +8408,8 @@ function amOwnerRecv(k, ev, pr){ const now = performance.now(), x = ev[4];
   if (k === 'sb' && Array.isArray(x) && String(x[0]).indexOf('c:') === 0){ csbPlay(String(x[0]).slice(2), 1.8); return true; }
   if (k === 'sb' && Array.isArray(x)){ const hw = headW(); camera.getWorldDirection(fxV1); const b = x[1] === 'f' ? 2.2 : .5; playS(String(x[0]), {at:[hw.x - fxV1.x*b, hw.y, hw.z - fxV1.z*b], vol:x[1] === 't' ? 2.2 : 1.8, rv:.1}); return true; }
   if (k === 'mu'){ amuPlay(String(x || '')); return true; }
+  if (k === 'fzm'){ OWN.fzm = x ? now + 120000 : 0; if (!x) OP.pzEnd = 0; window.__s09mute = !!(OWN.fzm || OWN.gst); micApply(); if (x){ say('An admin froze and muted you.', 3); [0, 1].forEach(i => pulse(i, .8, 300)); } else say('You can move and talk again.', 2); return true; }
+  if (k === 'gst'){ OWN.gst = x ? now + 120000 : 0; OWN.gstSnap = null; window.__s09mute = !!(OWN.fzm || OWN.gst); micApply(); pub(); return true; }
   if (k === 'startle'){ playS('screech', {vol:2.4}); playS('bigroar', {vol:1.6, rate:1.2}); thud(1); flash.material.color.setHex(0xff2010); flash.material.opacity = .75; [0, 1].forEach(i => pulse(i, 1, 450)); return true; }
   if (k === 'chase'){ amChase(); return true; }
   if (k === 'crash' || k === 'crashk'){ OWN.crashEnd = now + (k === 'crashk' ? 6000 : 4500); amCrashShow(true); vel.set(0, 0, 0); if (k === 'crashk') setTimeout(() => { OWN.crashEnd = 0; amCrashShow(false); crashGame('Lost connection to the server.'); }, 5000); return true; }
@@ -8412,7 +8426,7 @@ function amOwnerRecv(k, ev, pr){ const now = performance.now(), x = ev[4];
 /* what the owner presses */
 function amOwnerUse(k){ if (!isOwner) return false;
   if (k.indexOf('gun_') === 0){ const g = k.slice(4); AM.gun = AM.gun === g ? '' : g; OP.dirty = true; playS(AM.gun ? 'gunmove' : 'ui_back', {vol:.8});
-    say(AM.gun ? (GUNS.find(q => q[0] === g) || [0, 'GUN'])[1].toLowerCase() + ' ready. ' + (renderer.xr.isPresenting ? 'Hold grip to aim the line, pull the trigger to shoot.' : 'Hold right-click to aim the line, left-click to shoot.') : 'Gun put away.', 2.5); return true; }
+    say(AM.gun ? (GUNS.find(q => q[0] === g) || [0, 'GUN'])[1].toLowerCase() + ' ready. ' + (renderer.xr.isPresenting ? 'Hold grip to aim the line, pull the trigger to shoot.' : isTouch ? 'Hold AIM to show the line, tap SHOOT.' : 'Hold right-click to aim the line, left-click to shoot.') : 'Gun put away.', 2.5); return true; }
   if (k === 'csb_dev_s' || k === 'csb_dev_m'){ csbDevAdd(k.slice(-1)); return true; }
   if (k === 'dv_stop'){ csbDevStop(); say('Stopped.', 1); return true; }
   if (k.indexOf('dv_') === 0){ const id = k.slice(3), q = CSBD.l.find(c => c.id === id); if (!q) return true; if (AM.on.csb_del){ csbDevDrop(id); say('Removed ' + q.n.toLowerCase() + '.', 1.6); return true; } csbDevPlay(id); say('Playing ' + q.n.toLowerCase() + ' through your mic.', 2); return true; }
@@ -8436,9 +8450,11 @@ function amOwnerUse(k){ if (!isOwner) return false;
     playS('magic', {vol:.4, rate:.7}); if (k.indexOf('ab_') === 0) abFx(k, selfPr(1)); say(((AMC.scare.c.find(q => q[0] === k) || [0, k])[1] || k).toLowerCase() + ' on ' + amTgtName().toLowerCase() + '.', 1.6); return true; }
   return false; }
 /* guns: whoever is closest to where you point */
-function amGunAim(o, d){ let best = null, bs = 1e9; zonePeers().forEach(p => { if (p.isMe || p.peer === myId() || !p.presence || !Array.isArray(p.presence.p)) return; const q = p.presence.p;
-  [0, -.6, -1.1].forEach(dy => { const v = V(q[0] - o.x, q[1] + dy - o.y, q[2] - o.z), t = v.dot(d); if (t < .3 || t > 90) return; const off = v.addScaledVector(d, -t).length(); if (off < .55 + t*.035 && off/t < bs){ bs = off/t; best = p; } }); }); return best; }
+function amGunAim(o, d, wide){ wide = wide || 1; let best = null, bs = 1e9; zonePeers().forEach(p => { if (p.isMe || p.peer === myId() || !p.presence || !Array.isArray(p.presence.p)) return; const q = p.presence.p;
+  [0, -.6, -1.1].forEach(dy => { const v = V(q[0] - o.x, q[1] + dy - o.y, q[2] - o.z), t = v.dot(d); if (t < .3 || t > 90) return; const off = v.addScaledVector(d, -t).length(); if (off < (.55 + t*.035)*wide && off/t < bs){ bs = off/t; best = p; } }); }); return best; }
 function amGunFire(p){ const g = AM.gun, id = p.peer, nm = String(p.presence.n || 'them');
+  if (g === 'fzm' || g === 'gst'){ const S = g === 'fzm' ? (OWN.fzS || (OWN.fzS = new Set())) : (OWN.gsS || (OWN.gsS = new Set())), on = !S.has(id); if (on) S.add(id); else S.delete(id); amSend(g, id, on ? 1 : 0);
+    say(on ? (g === 'fzm' ? nm + ' is frozen and muted. Shoot again to let go.' : nm + ' is ghosted: frozen and silent for everyone else, but not to them. Shoot again to undo.') : nm + ' is back to normal.', 2.5); return; }
   if (g === 'sz'){ if (AM.sz && AM.sz.id === id){ AM.sz = null; say('Schizo off. Everyone can see you.', 2); } else { AM.sz = {id:id, m:AM.szM || 'only'}; say(AM.sz.m === 'only' ? 'Only ' + nm + ' can see you now.' : 'Everyone but ' + nm + ' can see you now.', 2.5); } AM.szN = nm; pub(); return; }
   if (g === 'kick'){ modAction('kick', id); say('Kicked ' + nm + '.', 1.6); }
   else if (g === 'ban'){ modAction('ban', id, 864e5); say('Banned ' + nm + ' for a day.', 1.6); }
@@ -8462,20 +8478,40 @@ function amOwnerTick(dt){
   if (armed && !OWN.laser){ OWN.laser = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, 1, 6), new THREE.MeshBasicMaterial({color:0xff2a1a, transparent:true, opacity:.75, depthWrite:false, fog:false})); OWN.laser.frustumCulled = false; OWN.laser.renderOrder = 6; scene.add(OWN.laser);
     OWN.dot = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 8), new THREE.MeshBasicMaterial({color:0xff2a1a, transparent:true, opacity:.85, fog:false, depthTest:false})); OWN.dot.renderOrder = 7; scene.add(OWN.dot);
     const l = document.createElement('div'); l.style.cssText = 'position:fixed;left:50%;top:calc(50% + 26px);transform:translateX(-50%);z-index:32;font:600 13px monospace;color:#ff6a4a;text-shadow:0 0 4px #000;pointer-events:none;letter-spacing:2px'; document.body.appendChild(l); OWN.aimLbl = l; }
-  const ri = 1 - HL(), gpR = gps[ri], gripHeld = vr ? !!(gpR && gpR.buttons && gpR.buttons[1] && gpR.buttons[1].pressed) : (OWN.rmb || !!keys.KeyF);
+  /* phones: tap a player to pick them, then CONFIRM */
+  if (isTouch && !OWN.tb){ const w = document.createElement('div'); w.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:33;display:none;gap:10px;align-items:center;background:rgba(12,0,0,.88);border:2px solid #ff2a1a;border-radius:14px;padding:10px 12px;font:700 14px monospace;color:#ffd8cc;letter-spacing:1px';
+    const t = document.createElement('span'); w.appendChild(t); const mk = (txt, bg) => { const b = document.createElement('button'); b.textContent = txt; b.style.cssText = 'height:48px;padding:0 16px;border-radius:10px;border:2px solid #ff2a1a;background:' + bg + ';color:#fff;font:700 14px monospace;letter-spacing:2px;touch-action:none'; w.appendChild(b); return b; };
+    const md = mk('MODE', 'rgba(40,0,0,.9)'), ok = mk('CONFIRM', 'rgba(170,20,0,.95)'), no = mk('CANCEL', 'rgba(40,40,40,.9)');
+    ok.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const p = zonePeers().find(q => q.peer === OWN.tsel); if (p && AM.gun){ playS('magic', {vol:.6, rate:1.6}); amGunFire(p); if (Array.isArray(p.presence.p)) abRing([p.presence.p[0], p.presence.p[1] + .8, p.presence.p[2]]); } OWN.tsel = ''; });
+    no.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); OWN.tsel = ''; });
+    md.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); OWN.tmode = true; });
+    document.body.appendChild(w); OWN.tb = w; OWN.tmd = md; OWN.ttx = t; OWN.tok = ok; OWN.tno = no;
+    /* a short tap on the game picks whoever is under your finger */
+    renderer.domElement.addEventListener('pointerdown', e => { OWN.tdn = [e.clientX, e.clientY, performance.now()]; });
+    renderer.domElement.addEventListener('pointerup', e => { const d = OWN.tdn; OWN.tdn = null; if (!d || !(isOwner && AM.gun) || renderer.xr.isPresenting) return; if (Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 14 || performance.now() - d[2] > 450) return;
+      const rc = new THREE.Raycaster(); rc.setFromCamera({x:e.clientX/innerWidth*2 - 1, y:-(e.clientY/innerHeight)*2 + 1}, camera); const p = amGunAim(rc.ray.origin, rc.ray.direction.clone().normalize(), 1.8);
+      if (p){ OWN.tsel = p.peer; playS('ui_conf', {vol:.5}); } else { OWN.tsel = ''; playS('ui_deny', {vol:.4}); } }); }
+  if (OWN.tb){ const on = isOwner && !!AM.gun && state !== 'menu' && !vr, sel = on && zonePeers().find(q => q.peer === OWN.tsel); if (on && OWN.tsel && !sel) OWN.tsel = '';
+    OWN.tb.style.display = on ? 'flex' : 'none'; OWN.tmd.style.display = AM.gun === 'sz' ? 'block' : 'none'; OWN.tok.style.display = OWN.tno.style.display = sel ? 'block' : 'none';
+    if (on) OWN.ttx.textContent = sel ? (GUNS.find(q => q[0] === AM.gun) || [0, 'GUN'])[1] + ' ON ' + String(sel.presence.n || 'PLAYER').toUpperCase() + ' ' + pidTag(sel.presence.id) + '?' : 'TAP A PLAYER'; }
+  if (OWN.tmode){ OWN.tmode = false; if (AM.gun === 'sz'){ AM.szM = (AM.szM || 'only') === 'only' ? 'except' : 'only'; if (AM.sz){ AM.sz.m = AM.szM; pub(); } playS('ui_conf', {vol:.6}); say(AM.szM === 'only' ? 'Mode: only ' + (AM.sz ? AM.szN : 'the target') + ' sees you.' : 'Mode: everyone but ' + (AM.sz ? AM.szN : 'the target') + ' sees you.', 2); } }
+  const ri = 1 - HL(), gpR = gps[ri], gripHeld = vr ? !!(gpR && gpR.buttons && gpR.buttons[1] && gpR.buttons[1].pressed) : (OWN.rmb || !!keys.KeyF || (isTouch && !!OWN.tsel));
   const showLine = armed && gripHeld;
   if (OWN.laser){ OWN.laser.visible = showLine; OWN.dot.visible = showLine; OWN.aimLbl.style.display = armed && !vr ? 'block' : 'none'; }
   if (armed){ let o, d;
     if (vr){ LZX.multiplyMatrices(rig.matrixWorld, renderer.xr.getController(ri).matrix); o = V().setFromMatrixPosition(LZX); d = V(0, 0, -1).transformDirection(LZX); }
     else { o = camera.getWorldPosition(V()); d = camera.getWorldDirection(V()); }
-    const p = amGunAim(o, d), name = GUNS.find(q => q[0] === AM.gun)[1]; let end = o.clone().addScaledVector(d, 30); if (p){ const q = p.presence.p; end = V(q[0], q[1] - .5, q[2]); }
+    const p = (isTouch && !vr) ? zonePeers().find(q => q.peer === OWN.tsel) : amGunAim(o, d), name = GUNS.find(q => q[0] === AM.gun)[1]; let end = o.clone().addScaledVector(d, 30); if (p){ const q = p.presence.p; end = V(q[0], q[1] - .5, q[2]); }
     const st = vr ? o : camera.localToWorld(V(.16, -.14, -.4)); const mid = st.clone().add(end).multiplyScalar(.5), len = st.distanceTo(end); OWN.laser.position.copy(mid); OWN.laser.scale.set(1, len, 1); OWN.laser.quaternion.setFromUnitVectors(V(0, 1, 0), end.clone().sub(st).normalize());
     const col = p ? 0x40ff60 : 0xff2a1a; OWN.laser.material.color.setHex(col); OWN.dot.material.color.setHex(col); OWN.dot.position.copy(end);
-    OWN.aimLbl.textContent = (AM.gun === 'sz' ? 'SCHIZO [' + ((AM.szM || 'only') === 'only' ? 'ONLY THEM' : 'ALL BUT THEM') + ', B]' + (AM.sz ? ' ON ' + String(AM.szN || '').toUpperCase() : '') : name) + (p ? '  >  ' + String(p.presence.n || 'PLAYER').toUpperCase() + ' ' + pidTag(p.presence.id) : '') + (gripHeld ? '   [CLICK / F]' : '   [HOLD RIGHT-CLICK]');
-    const trig = vr ? !!(gpR && gpR.buttons && gpR.buttons[0] && gpR.buttons[0].pressed) : (OWN.lmbFire || !!keys.KeyF); OWN.lmbFire = false; const fire = gripHeld && trig;
+    OWN.aimLbl.textContent = (AM.gun === 'sz' ? 'SCHIZO [' + ((AM.szM || 'only') === 'only' ? 'ONLY THEM' : 'ALL BUT THEM') + ', B]' + (AM.sz ? ' ON ' + String(AM.szN || '').toUpperCase() : '') : name) + (p ? '  >  ' + String(p.presence.n || 'PLAYER').toUpperCase() + ' ' + pidTag(p.presence.id) : '') + (isTouch ? '' : gripHeld ? '   [CLICK / F]' : '   [HOLD RIGHT-CLICK]');
+    const trig = vr ? !!(gpR && gpR.buttons && gpR.buttons[0] && gpR.buttons[0].pressed) : !isTouch && (OWN.lmbFire || !!keys.KeyF); OWN.lmbFire = false; const fire = gripHeld && trig;
     if (fire && !OWN.gunP && now > OWN.fireT){ OWN.fireT = now + 250; OWN.laser.material.opacity = 1; playS('magic', {vol:.6, rate:1.6}); if (vr) pulse(ri, .6, 60); if (p){ amGunFire(p); abRing([end.x, end.y + 1.3, end.z]); } else playS('ui_deny', {vol:.4}); }
     OWN.gunP = fire; }
   /* effects on you */
+  if (OWN.fzm){ if (now > OWN.fzm){ OWN.fzm = 0; OP.pzEnd = 0; } else OP.pzEnd = now + 300; }
+  if (OWN.gst && now > OWN.gst){ OWN.gst = 0; OWN.gstSnap = null; pub(); }
+  if (window.__s09mute && !OWN.fzm && !OWN.gst){ window.__s09mute = false; micApply(); }
   if (OWN.crashEnd){ vel.set(0, 0, 0); if (now > OWN.crashEnd){ OWN.crashEnd = 0; amCrashShow(false); fadeIn(.6); } }
   if (now < OWN.lagEnd){ if (now > OWN.lagNext){ OWN.lagNext = now + 300 + Math.random()*500; if (OWN.lagPos && Math.random() < .7){ rig.position.copy(OWN.lagPos); vel.set(0, 0, 0); hist.length = 0; } OWN.lagPos = rig.position.clone(); if (AU.master && Math.random() < .5){ const t = ac.currentTime; AU.master.gain.setValueAtTime(0, t); AU.master.gain.setValueAtTime(1, t + .12 + Math.random()*.2); } } } else OWN.lagPos = null;
   const flip = now < OWN.flipEnd, drunk = now < OWN.drunkEnd;
