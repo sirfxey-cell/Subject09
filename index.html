@@ -618,16 +618,48 @@ function makeBake(lights, roomAt, linked, amb, ceilH){
 }
 function finishB(B, gp, bake){
   if (!B.P.length) return null;
-  const g = new THREE.BufferGeometry(), n = B.P.length/3;
-  g.setAttribute('position', new THREE.Float32BufferAttribute(B.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.U, 2));
-  if (B.C) g.setAttribute('color', new THREE.Float32BufferAttribute(B.C, 3));
-  if (bake){ const bk = new Float32Array(n*3), o = [0, 0, 0]; for (let k=0;k<n;k++){ bake(B.P[k*3], B.P[k*3+1], B.P[k*3+2], B.N[k*3], B.N[k*3+1], B.N[k*3+2], o); bk[k*3] = o[0]; bk[k*3+1] = o[1]; bk[k*3+2] = o[2]; } g.setAttribute('bake', new THREE.BufferAttribute(bk, 3)); }
-  g.computeBoundingSphere(); const m = new THREE.Mesh(g, B.mat); gp.add(m); B.P = B.N = B.U = B.C = null; return m;
+  const n = B.P.length/3, tris = n/3;
+  /* big merged maps are cut into 20 m tiles so whatever is behind you or around the corner is not drawn */
+  const T = 32, tiles = new Map();
+  if (tris > 30000 && n % 3 === 0){ for (let t = 0; t < tris; t++){ const o = t*9, cx = (B.P[o] + B.P[o + 3] + B.P[o + 6])/3, cz = (B.P[o + 2] + B.P[o + 5] + B.P[o + 8])/3, k = Math.floor(cx/T) + ',' + Math.floor(cz/T); let L = tiles.get(k); if (!L) tiles.set(k, L = []); L.push(t); } }
+  else tiles.set('all', null);
+  let first = null;
+  tiles.forEach(L => { const cnt = L ? L.length*3 : n, P = new Float32Array(cnt*3), N = new Float32Array(cnt*3), U = new Float32Array(cnt*2), C = B.C ? new Float32Array(cnt*3) : null;
+    for (let v = 0; v < cnt; v++){ const src = L ? L[(v/3)|0]*3 + v % 3 : v; P[v*3] = B.P[src*3]; P[v*3 + 1] = B.P[src*3 + 1]; P[v*3 + 2] = B.P[src*3 + 2]; N[v*3] = B.N[src*3]; N[v*3 + 1] = B.N[src*3 + 1]; N[v*3 + 2] = B.N[src*3 + 2]; U[v*2] = B.U[src*2]; U[v*2 + 1] = B.U[src*2 + 1]; if (C){ C[v*3] = B.C[src*3]; C[v*3 + 1] = B.C[src*3 + 1]; C[v*3 + 2] = B.C[src*3 + 2]; } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); if (C) g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    if (bake){ const bk = new Float32Array(cnt*3), o = [0, 0, 0]; for (let k=0;k<cnt;k++){ bake(P[k*3], P[k*3+1], P[k*3+2], N[k*3], N[k*3+1], N[k*3+2], o); bk[k*3] = o[0]; bk[k*3+1] = o[1]; bk[k*3+2] = o[2]; } g.setAttribute('bake', new THREE.BufferAttribute(bk, 3)); }
+    g.computeBoundingSphere(); const m = new THREE.Mesh(g, B.mat); gp.add(m); if (!first) first = m; });
+  B.P = B.N = B.U = B.C = null; return first;
 }
+/* each floor of the facility has its own surfaces: carpeted offices, a painted-block cell wing, and a raw wet basement */
+const STYTEX = {};
+function styleTex(sty, part){ const k = sty + part; if (STYTEX[k]) return STYTEX[k]; let t;
+  if (sty === 'office'){
+    if (part === 'wall') t = mkTex(256, 768, (g, w, h) => { const Y = m => h - m/6*h; g.fillStyle = '#bdb5a5'; g.fillRect(0, 0, w, h); speck(g, w, h, 7000, .08); g.fillStyle = '#6f6656'; g.fillRect(0, Y(.95), w, Y(0) - Y(.95)); g.fillStyle = '#8a7a62'; g.fillRect(0, Y(1.0), w, Y(.92) - Y(1.0)); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, Y(.92), w, 2); g.fillStyle = '#2e2a25'; g.fillRect(0, Y(.12), w, Y(0) - Y(.12));
+      for (let x = 0; x < w; x += 128){ g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(x, 0, 2, Y(1)); } for (let k = 0; k < 6; k++) stain(g, RR()*w, Y(.3 + RR()*4), 20 + RR()*40, .12, '90,70,40'); for (let k = 0; k < 3; k++){ g.fillStyle = 'rgba(60,40,20,.18)'; g.fillRect(RR()*w, Y(.95) - RR()*30, 1 + RR()*2, 30 + RR()*90); } });
+    else if (part === 'floor') t = mkTex(512, 512, (g, w, h) => { for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++){ const v = 72 + (RR()*10|0); g.fillStyle = 'rgb(' + (v - 14) + ',' + (v - 6) + ',' + (v + 6) + ')'; g.fillRect(a*128, b*128, 128, 128); g.save(); g.beginPath(); g.rect(a*128, b*128, 128, 128); g.clip(); for (let i = 0; i < 900; i++){ g.fillStyle = 'rgba(' + (RR() < .5 ? '20,24,34' : '120,126,140') + ',' + (.2 + RR()*.3) + ')'; const hz = (a + b) % 2; g.fillRect(a*128 + RR()*128, b*128 + RR()*128, hz ? 3 : 1, hz ? 1 : 3); } g.restore(); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(a*128, b*128, 128, 1); g.fillRect(a*128, b*128, 1, 128); }
+      for (let k = 0; k < 5; k++) stain(g, RR()*w, RR()*h, 20 + RR()*50, .18, '40,30,20'); });
+    else t = mkTex(512, 512, (g, w, h) => { g.fillStyle = '#d2cdc0'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++){ g.fillStyle = 'rgba(90,84,70,' + (.15 + RR()*.35) + ')'; const x = RR()*w, y = RR()*h; g.fillRect(x, y, 1 + RR()*5, 1); } g.fillStyle = '#e8e6e0'; for (let k = 0; k <= 4; k++){ g.fillRect(k*128 - 3, 0, 6, h); g.fillRect(0, k*128 - 3, w, 6); } g.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k <= 4; k++){ g.fillRect(k*128 + 3, 0, 1, h); g.fillRect(0, k*128 + 3, w, 1); } for (let k = 0; k < 3; k++) stain(g, RR()*w, RR()*h, 30 + RR()*50, .25, '120,90,40'); });
+  } else if (sty === 'cells'){
+    if (part === 'wall') t = mkTex(256, 768, (g, w, h) => { const Y = m => h - m/6*h; g.fillStyle = '#c7bf9f'; g.fillRect(0, 0, w, h); g.fillStyle = '#3f5a47'; g.fillRect(0, Y(1.5), w, Y(0) - Y(1.5)); g.fillStyle = '#1d2a21'; g.fillRect(0, Y(1.55), w, Y(1.5) - Y(1.55));
+      g.strokeStyle = 'rgba(20,20,15,.35)'; g.lineWidth = 3; for (let m = 0, r = 0; m < 6; m += .2, r++){ g.beginPath(); g.moveTo(0, Y(m)); g.lineTo(w, Y(m)); g.stroke(); for (let x = r % 2 ? 0 : 64; x < w; x += 128){ g.beginPath(); g.moveTo(x, Y(m)); g.lineTo(x, Y(m + .2)); g.stroke(); } }
+      speck(g, w, h, 14000, .2); for (let k = 0; k < 12; k++){ const x = RR()*w, y = Y(1.6 + RR()*3.6), l = 60 + RR()*240, s0 = g.createLinearGradient(0, y, 0, y + l); s0.addColorStop(0, 'rgba(60,40,20,.3)'); s0.addColorStop(1, 'rgba(60,40,20,0)'); g.fillStyle = s0; g.fillRect(x, y, 2 + RR()*5, l); }
+      for (let k = 0; k < 6; k++) stain(g, RR()*w, Y(.2 + RR()*1.2), 25 + RR()*50, .3, '20,16,10'); for (let k = 0; k < 3; k++) crack(g, RR()*w, Y(1 + RR()*4), 12, 14); });
+    else if (part === 'floor') t = mkTex(512, 512, (g, w, h) => { g.fillStyle = '#6d6b65'; g.fillRect(0, 0, w, h); speck(g, w, h, 30000, .22); for (let k = 0; k < 10; k++) stain(g, RR()*w, RR()*h, 30 + RR()*90, .25, '30,26,20'); g.fillStyle = 'rgba(20,18,14,.5)'; g.fillRect(0, 254, w, 4); g.fillRect(254, 0, 4, h); for (let k = 0; k < 4; k++) crack(g, RR()*w, RR()*h, 14, 16); g.fillStyle = 'rgba(200,170,40,.55)'; g.fillRect(0, 40, w, 10); });
+    else t = mkTex(512, 512, (g, w, h) => { g.fillStyle = '#5f5d58'; g.fillRect(0, 0, w, h); speck(g, w, h, 20000, .2); for (let k = 0; k < 4; k++){ g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, k*128 + 50, w, 18); } for (let k = 0; k < 8; k++) stain(g, RR()*w, RR()*h, 30 + RR()*70, .3, '40,30,20'); });
+  } else {
+    if (part === 'wall') t = mkTex(256, 768, (g, w, h) => { const Y = m => h - m/6*h; g.fillStyle = '#595853'; g.fillRect(0, 0, w, h);
+      for (let m = 0, r = 0; m < 6; m += .2, r++) for (let x = r % 2 ? -64 : 0; x < w; x += 128){ const v = 78 + (RR()*22|0); g.fillStyle = 'rgb(' + v + ',' + (v - 2) + ',' + (v - 6) + ')'; g.fillRect(x + 3, Y(m + .2) + 3, 122, Y(m) - Y(m + .2) - 6); }
+      speck(g, w, h, 22000, .28); for (let k = 0; k < 14; k++){ const x = RR()*w, y = Y(2 + RR()*4), l = 120 + RR()*400, s0 = g.createLinearGradient(0, y, 0, y + l); s0.addColorStop(0, 'rgba(110,60,20,.35)'); s0.addColorStop(1, 'rgba(110,60,20,0)'); g.fillStyle = s0; g.fillRect(x, y, 2 + RR()*6, l); }
+      const wg = g.createLinearGradient(0, Y(1.2), 0, h); wg.addColorStop(0, 'rgba(10,12,10,0)'); wg.addColorStop(1, 'rgba(10,12,10,.55)'); g.fillStyle = wg; g.fillRect(0, Y(1.2), w, h - Y(1.2)); for (let k = 0; k < 8; k++) stain(g, RR()*w, Y(.4 + RR()*1.5), 30 + RR()*60, .3, '200,200,190'); });
+    else if (part === 'floor') t = mkTex(512, 512, (g, w, h) => { g.fillStyle = '#3f403e'; g.fillRect(0, 0, w, h); speck(g, w, h, 36000, .3); for (let k = 0; k < 14; k++) stain(g, RR()*w, RR()*h, 40 + RR()*110, .45, '8,10,10'); for (let k = 0; k < 6; k++) crack(g, RR()*w, RR()*h, 16, 18); for (let k = 0; k < 4; k++) stain(g, RR()*w, RR()*h, 20 + RR()*30, .4, '100,50,20'); });
+    else t = mkTex(512, 512, (g, w, h) => { g.fillStyle = '#2c2a27'; g.fillRect(0, 0, w, h); for (let k = 0; k < 8; k++){ g.fillStyle = '#4a4036'; g.fillRect(k*64 + 8, 0, 30, h); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(k*64 + 36, 0, 6, h); } speck(g, w, h, 14000, .25); g.fillStyle = 'rgba(90,95,100,.7)'; g.fillRect(0, 300, w, 22); g.fillRect(0, 380, w, 12); });
+  }
+  if (t){ t.wrapS = t.wrapT = THREE.RepeatWrapping; t.userData = {keep:true}; } return STYTEX[k] = t; }
 function kit(p){
   const K = {
-    wall: newB(bakedMat(wallTex(p.acc), p.wall), 2, 6), floor: newB(bakedMat(TX.floor, p.floor, {shininess:14, specular:0x1a1a1a}), 2),
-    ceil: newB(bakedMat(TX.ceil, p.ceil), 2), metal: newB(bakedMat(TX.metal, p.metal, {shininess:30, specular:0x2a2a2a}), 1),
+    wall: newB(bakedMat(p.style ? styleTex(p.style, 'wall') : wallTex(p.acc), p.wall), 2, 6), floor: newB(bakedMat(p.style ? styleTex(p.style, 'floor') : TX.floor, p.floor, {shininess:p.style === 'basement' ? 60 : p.style === 'office' ? 2 : 14, specular:p.style === 'basement' ? 0x3a3a3a : 0x1a1a1a}), 2),
+    ceil: newB(bakedMat(p.style ? styleTex(p.style, 'ceil') : TX.ceil, p.ceil), 2), metal: newB(bakedMat(TX.metal, p.metal, {shininess:30, specular:0x2a2a2a}), 1),
     plast: newB(bakedMat(TX.plast, 0xd8d8d2), 1), dark: newB(bakedMat(TX.plast, 0x2a2c2e), 1), haz: newB(bakedMat(TX.haz, 0xffffff), 1),
     card: newB(bakedMat(TX.card, 0xffffff), 1), rack: newB(bakedMat(TX.rack, 0xffffff), .5), green: newB(bakedMat(TX.plast, 0x3b4a36), 1),
     decal: newB(bakedMat(ATL, 0xffffff, {transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2})),
@@ -2060,9 +2092,9 @@ const C = 8, NX = 16, NZ = 18, X0 = -64, Z0 = -100, NC = NX*NZ; let CH = 6;
 const cellAt = (x, z) => { const i = Math.floor((x - X0)/C), j = Math.floor((z - Z0)/C); return i < 0 || j < 0 || i >= NX || j >= NZ ? -1 : j*NX + i; };
 const cellC = c => [X0 + (c%NX)*C + C/2, Z0 + ((c/NX)|0)*C + C/2];
 const LVT = [
-  {wall:0xa2a5a6, acc:'#5d6165', floor:0x7e807f, ceil:0x9c9d9c, metal:0x8b8f92, fluid:0xa3aaaf, light:[.96, 1, 1.06], emerg:[.5, .53, .58], lit:.72, emergP:.25, amb:[.012, .013, .015], blood:.15, puddle:.08, types:[['office', 3], ['storage', 3], ['lab', 2], ['medical', 2], ['server', 1]]},
-  {wall:0x8a8b8b, acc:'#45494c', floor:0x666766, ceil:0x7a7b7a, metal:0x76797c, fluid:0x8d9499, light:[.86, .89, .94], emerg:[.42, .44, .48], lit:.5, emergP:.55, amb:[.009, .009, .01], blood:.55, puddle:.12, types:[['cells', 3], ['medical', 2], ['storage', 2], ['lab', 1], ['generator', 2]]},
-  {wall:0x6a6d6f, acc:'#36393c', floor:0x4f5153, ceil:0x5b5d5f, metal:0x606467, fluid:0x7b858c, light:[.72, .77, .84], emerg:[.34, .37, .42], lit:.38, emergP:.5, amb:[.006, .007, .009], blood:.3, puddle:.6, types:[['lab', 3], ['server', 3], ['generator', 2], ['storage', 1]]},
+  {style:'office', wall:0xffffff, acc:'#5d6165', floor:0xffffff, ceil:0xf4f4f4, metal:0x8b8f92, fluid:0xa3aaaf, light:[.96, 1, 1.06], emerg:[.5, .53, .58], lit:.72, emergP:.25, amb:[.012, .013, .015], blood:.15, puddle:.08, types:[['office', 7], ['storage', 2], ['server', 1]]},
+  {style:'cells', wall:0xe6e6e6, acc:'#45494c', floor:0xdcdcdc, ceil:0xcfcfcf, metal:0x76797c, fluid:0x8d9499, light:[.86, .89, .94], emerg:[.42, .44, .48], lit:.5, emergP:.55, amb:[.009, .009, .01], blood:.55, puddle:.12, types:[['cells', 8], ['medical', 1], ['storage', 1]]},
+  {style:'basement', wall:0xd0d0d0, acc:'#36393c', floor:0xc8c8c8, ceil:0xbdbdbd, metal:0x606467, fluid:0x7b858c, light:[.72, .77, .84], emerg:[.34, .37, .42], lit:.38, emergP:.5, amb:[.006, .007, .009], blood:.3, puddle:.6, types:[['generator', 4], ['storage', 5], ['server', 1]]},
   {br:true, wall:0xf2eee2, acc:'#8a7a40', floor:0xb8aa80, ceil:0xe2dcc4, metal:0xd8d2bc, fluid:0x9a9060, light:[1.0, .93, .72], emerg:[.4, .36, .2], lit:.62, emergP:0, amb:[.04, .034, .016], blood:0, puddle:.4, types:[['empty', 1]]}];
 function pickType(L){ let n = 0; L.forEach(t => { n += t[1]; }); let r = rnd()*n; for (const t of L){ r -= t[1]; if (r < 0) return t[0]; } return L[0][0]; }
 let lvSeedX = 0, lvPre = -1, SEAM = null, lvEntG = null, lvDeco = -1, lvEntBox = null;
@@ -2106,17 +2138,23 @@ function walkEnd(){ if (WALK.peek){ WALK.peek = false; lobbyG.position.z = 0; if
 function buildLevel(i){ THREE.BoxGeometry.on = false; try { return buildLevel0(i); } finally { THREE.BoxGeometry.on = true; } }
 function buildLevel0(i){
   if (lvGroup){ scene.remove(lvGroup); lvGroup.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.material && !o.material.userData.keep){ if (o.material.map && !(o.material.map.userData && o.material.map.userData.keep)) o.material.map.dispose(); o.material.dispose(); } }); }
-  CH = i === 3 ? 3.8 : 6; const BR = i === 3, litC = new Uint8Array(NC); brLights.length = 0;
+  CH = i === 3 ? 3.8 : i === 0 ? 4.2 : i === 1 ? 5.2 : 3.6; const BR = i === 3, litC = new Uint8Array(NC); brLights.length = 0;
   const gp = new THREE.Group(), pal = LVT[i], K = kit(pal), CB = [], lights = []; lvGroup = gp; scene.add(gp); lvPortals = []; lvFlick = []; terrain = null; seed = 100 + i*37 + (lvSeedX % 100000)*7919;
   /* rooms */
   const room = new Int16Array(NC).fill(-1); let nr = 0;
   const claim = (i0, j0, w, h) => { for (let a=0;a<w;a++) for (let b=0;b<h;b++) if (room[(j0 + b)*NX + i0 + a] >= 0) return -1; for (let a=0;a<w;a++) for (let b=0;b<h;b++) room[(j0 + b)*NX + i0 + a] = nr; return nr++; };
   const SAFE = claim(6, 15, 4, 3), ATR = claim(6, 7, 4, 4), EXA = BR ? 7 : (rnd()*15)|0, EXIT = claim(EXA, 0, 2, 2); const EXX = X0 + (EXA + 1)*C;
   /* real buildings: long hallways (one connected corridor) with offices and rooms opening off them */
-  const CORR = BR ? -2 : nr; if (!BR){ nr++; const cor = (a, j) => { const c = j*NX + a; if (room[c] < 0) room[c] = CORR; };
-    for (let a=1;a<=14;a++){ cor(a, 4); cor(a, 13); } for (let j=2;j<=15;j++){ cor(2, j); cor(13, j); } for (let j=2;j<=6;j++) cor(7, j); for (let j=11;j<=14;j++) cor(7, j);
-    for (let k=0;k<160;k++){ const w = 2 + (rnd()*2|0), h = 2 + (rnd()*2|0); claim(rnd()*(NX - w + 1)|0, rnd()*(NZ - h + 1)|0, w, h); }
-    for (let k=0;k<120;k++){ const w = 1 + (rnd()*2|0), h = 1 + (rnd()*2|0); if (w*h > 1) claim(rnd()*(NX - w + 1)|0, rnd()*(NZ - h + 1)|0, w, h); } }
+  const STY = pal.style, BASE = STY === 'basement', CORR = BR || BASE ? -2 : nr; if (!BR && !BASE){ nr++; const cor = (a, j) => { const c = j*NX + a; if (room[c] < 0) room[c] = CORR; };
+    if (STY === 'cells'){ /* the cell wing: three long cell blocks, each a straight corridor lined with small cells on both sides */
+      for (let a=1;a<=14;a++){ cor(a, 3); cor(a, 9); cor(a, 14); } for (let j=2;j<=15;j++){ cor(1, j); cor(14, j); }
+      for (let k=0;k<260;k++){ const w = 1, h = 1 + (rnd()*2|0); claim(rnd()*(NX - w + 1)|0, rnd()*(NZ - h + 1)|0, w, h); } }
+    else { /* offices: a ring hallway with open-plan floors and offices off it */
+      for (let a=1;a<=14;a++){ cor(a, 4); cor(a, 13); } for (let j=2;j<=15;j++){ cor(2, j); cor(13, j); } for (let j=2;j<=6;j++) cor(7, j); for (let j=11;j<=14;j++) cor(7, j);
+      for (let k=0;k<160;k++){ const w = 3 + (rnd()*2|0), h = 2 + (rnd()*2|0); claim(rnd()*(NX - w + 1)|0, rnd()*(NZ - h + 1)|0, w, h); }
+      for (let k=0;k<120;k++){ const w = 2 + (rnd()*2|0), h = 1 + (rnd()*2|0); claim(rnd()*(NX - w + 1)|0, rnd()*(NZ - h + 1)|0, w, h); } } }
+  /* the basement has no hallways at all: a warren of low, cramped storage and boiler rooms */
+  if (BASE) for (let k=0;k<160;k++){ const w = 1 + (rnd()*3|0), h = 1 + (rnd()*2|0); if (w*h > 1) claim(rnd()*(NX - w + 1)|0, rnd()*(NZ - h + 1)|0, w, h); }
   for (let k=0;k<(BR ? 110 : 0);k++){ const w = 1 + (rnd()*(BR ? 4 : 3)|0), h = 1 + (rnd()*(BR ? 3 : 2)|0); if (w*h > 1) claim(rnd()*(NX - w + 1)|0, rnd()*(NZ - h + 1)|0, w, h); }
   for (let c=0;c<NC;c++) if (room[c] < 0) room[c] = nr++;
   const rcells = Array.from({length:nr}, () => []); for (let c=0;c<NC;c++) rcells[room[c]].push(c);
@@ -2699,7 +2737,41 @@ function zfFix1(root, opt){ const H = zfScan(root, opt); const moved = new Set()
     const dir = new THREE.Vector3(); dir.setComponent(h.ax, h.sg || 1); const k = (opt && opt.eps) || .012; const wp = m.getWorldPosition(new THREE.Vector3()).addScaledVector(dir, k); if (m.parent){ m.parent.updateMatrixWorld(true); m.parent.worldToLocal(wp); } m.position.copy(wp); m.updateMatrix(); m.updateMatrixWorld(true); }); return H.length; }
 
 let zfDone = new Set(); function zfOnce(k, root, opt){ if (zfDone.has(k)) return; zfDone.add(k); setTimeout(() => { try { const n = zfFix(root, opt); if (n) console.log('[S09] fixed ' + n + ' overlapping surfaces in ' + k); } catch(e){} }, 1800); }
-function enterLobby(m){ zfOnce('lobby', lobbyG, {maxTri:60000});
+/* ---------- static batching: meshes that never move get merged per material and per 12 m cell, so the lobby draws in far fewer calls.
+   The originals stay in the scene on a hidden layer; if anything ever moves, hides or shows one, its batch is undone on the spot. ---------- */
+const SB8 = {sets:[]};
+function sbSnap(root){ root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), snap = new Map();
+  root.traverse(o => { if (!o.isMesh) return; snap.set(o, {m:new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), v:sbVis(o, root)}); }); return snap; }
+function sbVis(o, root){ for (let q = o; q && q !== root; q = q.parent) if (!q.visible) return false; return true; }
+function sbSame(a, b){ const x = a.elements, y = b.elements; for (let i = 0; i < 16; i++) if (Math.abs(x[i] - y[i]) > 1e-5) return false; return true; }
+function sbBatch(root, snap, cell){ cell = cell || 12; root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), now = sbSnap(root), buckets = new Map(), tmpM = new THREE.Matrix4(), c = V();
+  now.forEach((S, o) => { const S0 = snap.get(o); if (!S0 || !S.v || !S0.v || !sbSame(S.m, S0.m)) return; if (o.isSkinnedMesh || o.isInstancedMesh || o.userData.nobatch || o.layers.mask !== 1) return; const m = o.material, g = o.geometry; if (!m || Array.isArray(m) || m.transparent || !g || !g.attributes.position || !g.attributes.normal || g.morphAttributes.position) return;
+    if (o.onBeforeRender && o.onBeforeRender.toString().length > 20) return; if (TERMS.indexOf(o) >= 0) return; let skip = false; for (let q = o; q && q !== root; q = q.parent){ if (q.userData && q.userData.nobatch){ skip = true; break; } } if (skip) return;
+    const pos = g.attributes.position; if (pos.count > 20000) return; if (!g.boundingSphere) g.computeBoundingSphere(); c.copy(g.boundingSphere.center).applyMatrix4(S.m);
+    const sig = Object.keys(g.attributes).filter(k => ['position', 'normal', 'uv', 'uv2', 'color'].includes(k)).sort().map(k => k + g.attributes[k].itemSize).join(',');
+    const key = m.uuid + '|' + sig + '|' + o.renderOrder + '|' + Math.floor(c.x/cell) + ',' + Math.floor(c.z/cell) + '|' + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0);
+    if (!buckets.has(key)) buckets.set(key, []); buckets.get(key).push({o, m:S.m}); });
+  let saved = 0; const set = {root, groups:[], inv};
+  buckets.forEach((L, key) => { if (L.length < 3) return; const g0 = L[0].o.geometry, names = Object.keys(g0.attributes).filter(k => ['position', 'normal', 'uv', 'uv2', 'color'].includes(k));
+    let nv = 0, ni = 0; L.forEach(e => { const g = e.o.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; });
+    const out = {}; names.forEach(k => out[k] = new Float32Array(nv*g0.attributes[k].itemSize)); const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0; const nmM = new THREE.Matrix3(), v3 = V();
+    L.forEach(e => { const g = e.o.geometry, n = g.attributes.position.count; nmM.getNormalMatrix(e.m);
+      names.forEach(k => { const A = g.attributes[k], sz = A.itemSize, D = out[k]; for (let i = 0; i < n; i++){ if (k === 'position'){ v3.fromBufferAttribute(A, i).applyMatrix4(e.m); D[(vo + i)*3] = v3.x; D[(vo + i)*3 + 1] = v3.y; D[(vo + i)*3 + 2] = v3.z; } else if (k === 'normal'){ v3.fromBufferAttribute(A, i).applyMatrix3(nmM).normalize(); D[(vo + i)*3] = v3.x; D[(vo + i)*3 + 1] = v3.y; D[(vo + i)*3 + 2] = v3.z; } else { for (let s = 0; s < sz; s++) D[(vo + i)*sz + s] = s === 0 ? A.getX(i) : s === 1 ? A.getY(i) : s === 2 ? A.getZ(i) : A.getW(i); } } });
+      if (g.index){ for (let i = 0; i < g.index.count; i++) idx[io++] = g.index.getX(i) + vo; } else { for (let i = 0; i < n; i++) idx[io++] = i + vo; }
+      if (e.m.determinant() < 0){ /* mirrored meshes: flip winding */ const st = io - (g.index ? g.index.count : n); for (let t = st; t < io; t += 3){ const a = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = a; } }
+      vo += n; });
+    const G = new THREE.BufferGeometry(); names.forEach(k => G.setAttribute(k, new THREE.BufferAttribute(out[k], g0.attributes[k].itemSize))); G.setIndex(new THREE.BufferAttribute(idx, 1)); G.computeBoundingSphere(); G.computeBoundingBox();
+    const M = new THREE.Mesh(G, L[0].o.material); M.renderOrder = L[0].o.renderOrder; M.castShadow = L[0].o.castShadow; M.receiveShadow = L[0].o.receiveShadow; M.matrixAutoUpdate = false; M.userData.nobatch = true; root.add(M); M.updateMatrixWorld(true);
+    L.forEach(e => { e.o.layers.set(1); e.o.userData.sbVis = e.o.visible; }); set.groups.push({M, L}); saved += L.length - 1; });
+  SB8.sets.push(set); return saved; }
+/* the watchdog: anything batched that moves or is shown/hidden gets its whole batch undone */
+function sbUnbatch(set, grp){ grp.L.forEach(e => { e.o.layers.set(0); }); if (grp.M.parent) grp.M.parent.remove(grp.M); grp.M.geometry.dispose(); grp.dead = true; }
+function sbWatch(){ SB8.sets.forEach(set => { const root = set.root; root.updateMatrixWorld(); const inv = set.inv.copy(root.matrixWorld).invert(), tmp = new THREE.Matrix4();
+  set.groups.forEach(grp => { if (grp.dead) return; for (const e of grp.L){ if (!e.o.parent || e.o.visible !== e.o.userData.sbVis || !sbVis(e.o, root) || !sbSame(tmp.multiplyMatrices(inv, e.o.matrixWorld), e.m)){ sbUnbatch(set, grp); break; } } }); set.groups = set.groups.filter(g => !g.dead); }); }
+setInterval(() => { try { sbWatch(); } catch(e){} }, 400);
+function sbAuto(root, key, wait){ if (sbAuto[key]) return; sbAuto[key] = 1; setTimeout(() => { const subs = []; root.traverse(o => { if (o.userData.batchRoot) subs.push(o); }); const ss = subs.map(o => sbSnap(o)); const snap = sbSnap(root); setTimeout(() => { try { let n2 = 0; subs.forEach((o, i) => { n2 += sbBatch(o, ss[i], 1e6); o.traverse(x => { if (x.isMesh) x.userData.nobatch = true; }); }); const n = sbBatch(root, snap) + n2; console.log('[S09] batched ' + n + ' draw calls away in ' + key); } catch(e){ console.error('[S09] batch', e); } }, 6000); }, wait || 4000); }
+
+function enterLobby(m){ zfOnce('lobby', lobbyG, {maxTri:60000}); sbAuto(lobbyG, 'lobby', 5000);
   if (typeof STM !== 'undefined' && STM.on){ STM.on = false; try { sAmbStop(); if (STM.txt){ STM.txt.kill(); STM.txt = null; } if (STM.sc){ STM.sc.kill(); STM.sc = null; } STM.g.visible = false; if (SC2.g) SC2.g.visible = false; STM.dead = false; STM.ch = 0; BAKEK.value = 1; BAKETINT.value.setRGB(1, 1, 1); } catch(e){} }
   if (typeof VB !== 'undefined' && VB.on) vbStop();
   if (warmed < 2) setTimeout(() => { try { warmShaders(); } catch(e){} }, 300);
@@ -4806,7 +4878,7 @@ function staticTick(dt, hw){
 function lookPass(w){
   try {
     if (w === 'lobby'){ if (!lobbyK || !lobbyG.visible) return; if (probeFor !== 'lobby'){ probeFor = 'lobby'; probeCapture(V(0, 1.7, -1), V(-12.2, 0, -16.2), V(12.2, 7, 14.2)); }
-      if (!lobbyK.done){ lobbyK.done = 1; probeMat(lobbyK.floor.mat, .22, 1.6, true); probeMat(lobbyK.metal.mat, .35, .6, true); probeMat(lobbyK.haz.mat, .12, 1.4, true); probeMat(lobbyK.glass.mat, .9, 0, true); probeMat(lobbyK.dark.mat, .1, 1.2, true); addShafts(lobbyG, lobbyLights, LH, 30, 1.8); } }
+      if (!lobbyK.done){ lobbyK.done = 1; probeMat(lobbyK.floor.mat, .22, 1.6, true); probeMat(lobbyK.metal.mat, .35, .6, true); probeMat(lobbyK.haz.mat, .12, 1.4, true); probeMat(lobbyK.glass.mat, .9, 0, true); probeMat(lobbyK.dark.mat, .1, 1.2, true);  } }
     else if (lvK && lvGroup){ probeFor = 'lv' + lvIdx; probeCapture(V(0, 1.7, 30)); const br = lvIdx === 3; probeMat(lvK.floor.mat, br ? .03 : .07, 3, false); probeMat(lvK.metal.mat, .22, 1.4, false); probeMat(lvK.haz.mat, .1, 2, false); probeMat(lvK.glass.mat, .7, .3, false); if (!br) addShafts(lvGroup, lvLights, CH, 70, 2); }
   } catch(e){ console.warn('look pass', e); }
 }
@@ -7635,7 +7707,7 @@ function chSeg(r0, r1){ const m = new THREE.Mesh(chMuscle(r0, r1), CHB); lobbyG.
 function chPlace(m, a, b){ _ca.subVectors(b, a); const L = _ca.length(); m.position.copy(a).addScaledVector(_ca, .5); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(_UP, _ca.divideScalar(L || 1)); }
 function chIK(R, E, L1, L2, bend, out){ _cb.subVectors(E, R); let d = _cb.length(); const dir = _cb.divideScalar(d || 1); d = Math.min(d, L1 + L2 - .01); const a = (L1*L1 - L2*L2 + d*d)/(2*d), h = Math.sqrt(Math.max(0, L1*L1 - a*a));
   _cc.copy(bend).addScaledVector(dir, -bend.dot(dir)).normalize(); return out.copy(R).addScaledVector(dir, a).addScaledVector(_cc, h); }
-function chHand(fingers, len){ const g = new THREE.Group(); const p = new THREE.Mesh(new THREE.SphereGeometry(.1, 12, 8), CHB); p.scale.set(.95, .85, .3); g.add(p);
+function chHand(fingers, len){ const g = new THREE.Group(); g.userData.batchRoot = true; const p = new THREE.Mesh(new THREE.SphereGeometry(.1, 12, 8), CHB); p.scale.set(.95, .85, .3); g.add(p);
   for (let i = 0; i < fingers; i++){ const a = (i - (fingers - 1)/2)*.3, f = new THREE.Group(); f.position.set((i - (fingers - 1)/2)*.04, .07, 0); f.rotation.z = -a; g.add(f); const s1 = len*.55, s2 = len*.45;
     const k1 = new THREE.Mesh(new THREE.SphereGeometry(.016, 8, 6), CHB); f.add(k1); const b1 = new THREE.Mesh(chMuscle(.013, .01), CHB); b1.scale.y = s1; b1.position.y = s1/2; f.add(b1);
     const j = new THREE.Group(); j.position.y = s1; j.rotation.x = .35; f.add(j); j.add(new THREE.Mesh(new THREE.SphereGeometry(.012, 8, 6), CHB)); const b2 = new THREE.Mesh(chMuscle(.01, .007), CHB); b2.scale.y = s2; b2.position.y = s2/2; j.add(b2);
@@ -7649,7 +7721,7 @@ function chTorso(o){ o = o || {}; const pr = [[.02, -1], [.5, -.96], [.56, -.75]
   return m; }
 function chamberBuild(){
   const T = {limbs:[], t:0, slam:0, slamT:8, hit:0};
-  T.torso = chTorso(); lobbyG.add(T.torso); T.pelvis = new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 10), CHB); lobbyG.add(T.pelvis);
+  T.torso = chTorso(); T.torso.userData.batchRoot = true; lobbyG.add(T.torso); T.pelvis = new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 10), CHB); lobbyG.add(T.pelvis);
   T.neck = chSeg(.09, .07); T.head = new THREE.Group(); lobbyG.add(T.head);
   const back = new THREE.Mesh(new THREE.SphereGeometry(.3, 14, 10), CHB); back.scale.set(.9, 1.5, .75); back.position.z = -.1; 
   const f = new THREE.Mesh(new THREE.PlaneGeometry(.7, .7*RARE_AR), CHF); f.position.z = .1; T.head.add(f);
@@ -8674,7 +8746,7 @@ function cycleTick(dt, t, hw){
   if (!vote && lvPre !== cyMap(c) && !pendingLv && (CYC.preT = (CYC.preT || 0) + dt) > .25){ CYC.preT = 0; lvPrebuild(cyMap(c)); }
   /* the level really stands at the end of the corridor while the door is open: you see it and walk into it */
   const fw = mkFwd(), tz = -24 - hw.z, tx = -hw.x, tl = Math.hypot(tx, tz) || 1, facing = hw.z < -14 || (fw.x*tx + fw.z*tz)/tl > -.2;
-  const pv = !vote && CYC.shut > .02 && lvPre === cyMap(c) && !!lvGroup && !modeRoom && hw.z > -40 && hw.z < 14 && Math.abs(hw.x) < 13 && facing;
+  const pv = !vote && CYC.shut > .02 && lvPre === cyMap(c) && !!lvGroup && !modeRoom && hw.z > -40 && hw.z < -5 && Math.abs(hw.x) < 10 && facing; /* only near the corridor: from across the lobby the whole level (350k triangles) was drawn for a sliver of fog */
   if (lvGroup && lvPre >= 0){ lvGroup.visible = pv; lvGroup.position.z = pv ? -72.2 : 0; if (lvEntG) lvEntG.visible = !pv; } lobbyAside(!pv);
   if (pv && CYC.shut > .6 && hw.z < -21.5 && hw.z > -29 && Math.abs(hw.x) < OPW/2 && !pendingLv){ walkInto(cyMap(c)); }
 }
@@ -9304,7 +9376,7 @@ function tbScreenTick(hw, S, dark){ if (!TBL.rt || !tbInWatch(hw)) return; TBL.s
   if (ck !== TBL.capK){ TBL.capK = ck; const g = TBL.capG; g.clearRect(0, 0, 1024, 96); g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(0, 0, 1024, 96); g.fillStyle = '#ff3030'; g.beginPath(); g.arc(34, 48, 10, 0, 7); g.fill(); g.font = '600 26px ' + FM; g.fillStyle = '#e8e0d0'; g.textBaseline = 'middle'; g.fillText('LIVE   ' + ck, 56, 48); TBL.capT.needsUpdate = true; } }
 function tbEnter(){ tbBuild(); if (modeRoom) leaveModeRoom(true); zone = 'TR'; TBL.in = true; TBL.g.visible = true; tbToWatch(); TBL.myN = 0; TBL.done = {}; TBL.st = null; TBL.myTs = -1; TBL.myTa = null; TBL.lastEv = 0; TBL.hemiC = hemi.color.getHex(); TBL.hemiI = hemi.intensity;
   if (TBL.fog0 == null) TBL.fog0 = {c:scene.fog.color.getHex(), d:scene.fog.density, bg:scene.background}; pub({z:zone, ts:-1, ta:null, tb:null, td:0}); playS('doorclose', {vol:1}); say('RUSSIAN ROULETTE. You are in the waiting room. Watch the table on the screen, or go through the door to sit down. You need at least 2 players.', 8); }
-function tbLeave(quiet){ if (TBL.micCut){ TBL.micCut = 0; deathUncut(); } if (!TBL.in) return; TBL.in = false; TBL.g.visible = false; tbClearFx(); TBL.st = null; TBL.myTs = -1; if (TBL.hemiC != null){ hemi.color.setHex(TBL.hemiC); hemi.intensity = TBL.hemiI; } if (TBL.fog0){ scene.fog.color.setHex(TBL.fog0.c); scene.fog.density = TBL.fog0.d; scene.background = TBL.fog0.bg; } if (!quiet){ zone = 'L'; rig.position.set(RRX, 0, 10.2); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = 0; camera.rotation.set(0, 0, 0); } vel.set(0, 0, 0); portalLock = performance.now() + 2500; } pub({z:zone, ts:null, ta:null, tb:null, td:0}); }
+function tbLeave(quiet){ if (TBL.micCut){ TBL.micCut = 0; deathUncut(); } if (!TBL.in) return; TBL.in = false; TBL.g.visible = false; if (state === 'lobby') lobbyG.visible = true; tbClearFx(); TBL.st = null; TBL.myTs = -1; if (TBL.hemiC != null){ hemi.color.setHex(TBL.hemiC); hemi.intensity = TBL.hemiI; } if (TBL.fog0){ scene.fog.color.setHex(TBL.fog0.c); scene.fog.density = TBL.fog0.d; scene.background = TBL.fog0.bg; } if (!quiet){ zone = 'L'; rig.position.set(RRX, 0, 10.2); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = 0; camera.rotation.set(0, 0, 0); } vel.set(0, 0, 0); portalLock = performance.now() + 2500; } pub({z:zone, ts:null, ta:null, tb:null, td:0}); }
 function tbPlaying(id){ const S = TBL.st; if (!S || !S.seats || S.ph === 'wait' || S.ph === 'over') return false; const i = S.seats.findIndex(s => s && s.p === id); return i >= 0 && S.al[i] !== false; }
 const tbDeadMe = () => { const S = TBL.st; if (!S || !S.seats) return false; const i = S.seats.findIndex(s => s && s.p === myId()); return i >= 0 && S.al && S.al[i] === false; };
 function tbAct(k, t, extra){ TBL.myN++; TBL.myTa = Object.assign({g:TBL.st ? TBL.st.id : 0, n:TBL.myN, k:k, t:t}, extra || {}); pub({ta:TBL.myTa}); }
@@ -9360,7 +9432,7 @@ function tbHostAct(S, id, a){ const me = S.seats.findIndex(s => s && s.p === id)
   if (S.m === 'imp' && S.ph === 'dark' && S.imp === me){ if (a.k === 'kill' && typeof a.t === 'number' && a.t !== me && S.al[a.t]){ tbFire(S, me, a.t, 'kill'); tbPh(S, 'reveal', S.seats[a.t].n + ' is dead.'); } else if (a.k === 'skip') tbPh(S, 'reveal', 'Nobody died.'); return; }
   if (S.m === 'imp' && S.ph === 'vote' && a.k === 'vote' && typeof a.t === 'number' && S.al[a.t] && a.t !== me){ S.vt[me] = a.t; TBL.dirty = true; } }
 /* ---------- every player: show what the host says, and let you do your part ---------- */
-function tbTick(dt, t, hw){ if (!TBL.in) return; if (state !== 'lobby' || zone !== 'TR'){ tbLeave(true); return; }
+function tbTick(dt, t, hw){ if (TBL.in && lobbyG.visible) lobbyG.visible = false; if (!TBL.in) return; if (state !== 'lobby' || zone !== 'TR'){ tbLeave(true); return; }
   scene.background = new THREE.Color(0x000000); scene.fog.color.setHex(0x000000); scene.fog.density = .16; hemi.intensity = .02; lampOn = false;
   if (tbInWatch(hw)){ scene.fog.density = .015; hemi.intensity = .45; }
   const ps = zonePeers(), ids = [myId()].concat(ps.map(p => p.peer)).sort(); TBL.host = ids[0] === myId();
@@ -9644,7 +9716,7 @@ function sdDeathFx(R, N, fresh){ const a = R.av; a.torso.updateWorldMatrix(true,
   else if (N.k === 'fall'){ if (fresh){ playS('bones', {at:[tp.x, .4, tp.z], vol:2.4}); playS('squish', {at:[tp.x, .3, tp.z], vol:2}); sdBlood(V(tp.x, .3, tp.z), null, 30, true); } sdPool(R, N.x, N.z, 1.5); }
   else { if (fresh && N.k === 'saw'){ playS('tear', {at:[tp.x, 1, tp.z], vol:2.4}); sdBlood(tp, null, 60, true); } sdPool(R, N.x, N.z, 1.2); }
   if (a.body && goreOn() !== false){ try { grCorpse(a, (N.dm || '').indexOf('D') >= 0 ? 'D' : ''); } catch(e){} if (!a.body){ a.g.visible = false; R.corpse = true; const C = GR.corpses.find(c => c.id === a.vid); if (C) GRSPURT.forEach(S => { if (S.obj !== a.torso) return; a.torso.updateWorldMatrix(true, false); C.G.updateWorldMatrix(true, false); const wp = S.off.clone().applyMatrix4(a.torso.matrixWorld), wd = S.dir.clone().transformDirection(a.torso.matrixWorld); S.obj = C.G; S.off = C.G.worldToLocal(wp); const iq = C.G.getWorldQuaternion(new THREE.Quaternion()).invert(); S.dir = wd.applyQuaternion(iq); }); if (C && R.flat){ C.rag = null; C.G.scale.y = .18; } } } }
-function sdTick(dt, t, hw){ if (!SAND.in) return; if (state !== 'lobby' || zone !== 'SB'){ sdLeave(true); return; }
+function sdTick(dt, t, hw){ if (!SAND.in) return; if (lobbyG.visible) lobbyG.visible = false; if (state !== 'lobby' || zone !== 'SB'){ sdLeave(true); return; }
   scene.background = SAND.bg || (SAND.bg = new THREE.Color(0x9aa4ae)); scene.fog.color.setHex(0x9aa4ae); scene.fog.density = .0025; hemi.intensity = .55; hemi.color.setHex(0xffffff); lampOn = false;
   const ps = zonePeers(), ids = [myId()].concat(ps.map(p => p.peer)).sort(); const wasHost = SAND.host; SAND.host = ids[0] === myId();
   if (SAND.host && !wasHost){ SAND.done = {}; ps.forEach(p => { (Array.isArray(p.presence.sq) ? p.presence.sq : []).forEach(a => { if (a && a.n > (SAND.done[p.peer] || 0)) SAND.done[p.peer] = a.n; }); }); }
@@ -9731,11 +9803,11 @@ function sdMelee(B, d, W){ const pt = SAND.w === 'axe' ? (B.hd ? (Math.random() 
 function sdVrMelee(dt){ if (!renderer.xr.isPresenting || !SAND.w || SWPN[SAND.w].gun || !SAND.wm) return; const tip = SAND.wm.userData.muz.getWorldPosition(V()); const v = SAND.tipP ? tip.clone().sub(SAND.tipP).divideScalar(Math.max(dt, .008)) : V(); SAND.tipP = tip; const sp = v.length(); if (sp < 2.2 || performance.now() - SAND.fireAt < SWPN[SAND.w].rate*1000) return;
   const d = v.clone().normalize(), B = sdHitTest(tip.clone().addScaledVector(d, -.25), d, .5); if (B){ SAND.fireAt = performance.now(); sdMelee(B, d, SWPN[SAND.w]); } }
 /* ---------- coming and going ---------- */
-function sdEnter(){ sdBuild(); if (modeRoom) leaveModeRoom(true); if (TBL.in) tbLeave(true); zone = 'SB'; SAND.in = true; SAND.g.visible = true; SAND.myN = 0; SAND.myQ = []; SAND.done = {}; SAND.st = null; SAND.ev = 0; SAND.evId = null; SAND.hold = null;
+function sdEnter(){ sdBuild(); sbAuto(SAND.g, 'sand', 2500); if (modeRoom) leaveModeRoom(true); if (TBL.in) tbLeave(true); zone = 'SB'; SAND.in = true; SAND.g.visible = true; SAND.myN = 0; SAND.myQ = []; SAND.done = {}; SAND.st = null; SAND.ev = 0; SAND.evId = null; SAND.hold = null;
   if (!SAND.fog0) SAND.fog0 = {c:scene.fog.color.getHex(), d:scene.fog.density, bg:scene.background, hc:hemi.color.getHex(), hi:hemi.intensity};
   rig.position.set(SDC.x, 0, SDC.z + SDH - 4); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = 0; pitch = 0; camera.rotation.set(0, 0, 0); } vel.set(0, 0, 0); hist.length = 0; portalLock = performance.now() + 2500;
   pub({z:zone, sq:[], sb:null, sh:null, sw:''}); playS('doorclose', {vol:1}); say('SANDBOX. Spawn NPCs at the console, grab a weapon off the table, and use the machines. E grabs an NPC (grip in VR), click to attack, Q drops your weapon.', 9); }
-function sdLeave(quiet){ if (!SAND.in) return; SAND.in = false; SAND.g.visible = false; sdEquip(''); SAND.npc.forEach(R => sdDrop(R)); SAND.st = null; SAND.hold = null; SAND.pools.forEach(P => SAND.g.remove(P.m)); SAND.pools = []; SAND.fx.forEach(F => SAND.g.remove(F.m)); SAND.fx = [];
+function sdLeave(quiet){ if (!SAND.in) return; SAND.in = false; SAND.g.visible = false; if (state === 'lobby') lobbyG.visible = true; sdEquip(''); SAND.npc.forEach(R => sdDrop(R)); SAND.st = null; SAND.hold = null; SAND.pools.forEach(P => SAND.g.remove(P.m)); SAND.pools = []; SAND.fx.forEach(F => SAND.g.remove(F.m)); SAND.fx = [];
   if (SAND.fog0){ scene.fog.color.setHex(SAND.fog0.c); scene.fog.density = SAND.fog0.d; scene.background = SAND.fog0.bg; hemi.color.setHex(SAND.fog0.hc); hemi.intensity = SAND.fog0.hi; }
   if (!quiet){ zone = 'L'; rig.position.set(SDX_DOOR, 0, -13.6); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = Math.PI; camera.rotation.set(0, yaw, 0); } vel.set(0, 0, 0); portalLock = performance.now() + 2500; } pub({z:zone, sq:null, sb:null, sh:null, sw:''}); }
 /* the sandbox door in the lobby, on the back wall */
