@@ -8104,7 +8104,7 @@ const SBRD = {t:[['scream', 'SCREAM'], ['screech', 'SCREECH'], ['rarescream', 'D
   f:[['whisper', 'WHISPER'], ['breath', 'BREATHING'], ['rarebreath', 'HEAVY BREATH'], ['heart', 'HEARTBEAT'], ['knock', 'KNOCK'], ['tap', 'TAPPING'], ['scrape', 'SCRAPE'], ['rattle', 'RATTLE'], ['groan', 'GROAN'], ['chains', 'CHAINS'], ['phonering', 'PHONE RING'], ['doorclose', 'DOOR SLAM'], ['run', 'FOOTSTEPS']],
   s:[['strings', 'SAD STRINGS'], ['lose', 'YOU LOSE'], ['win', 'YOU WIN'], ['hurt', 'HURT'], ['ghurt', 'CRY OUT'], ['grunt', 'GRUNT'], ['mouth', 'MOUTH'], ['squish', 'SQUISH'], ['poweroff', 'POWER OFF'], ['glass', 'GLASS'], ['gunshot', 'GUNSHOT'], ['ding', 'DING'], ['coin', 'COIN']]};
 const AMUS = [['lobby', 'LOBBY SONG'], ['menu', 'MENU SONG'], ['wait', 'WAITING SONG'], ['intro', 'DEATH PENALTY'], ['betw', 'BETWEEN GAMES'], ['mbox', 'MUSIC BOX'], ['drone', 'DREAD DRONE'], ['hbeat', 'HEARTBEAT LOOP'], ['sad', 'SAD PIANO'], ['chasem', 'CHASE MUSIC']];
-const OWNK = new Set(['mysb', 'mysong', 'aura', 'god', 'abuse', 'self', 'guns', 'scare', 'ruin', 'sb1', 'sb2', 'sb3', 'music', 'binds', 'ghostb', 'invisb'].concat(GUNS.map(q => 'gun_' + q[0])));
+const OWNK = new Set(['dv_stop', 'csb_dev_s', 'csb_dev_m', 'csb_del', 'csb_add_s', 'csb_add_m', 'mysb', 'mysong', 'aura', 'god', 'abuse', 'self', 'guns', 'scare', 'ruin', 'sb1', 'sb2', 'sb3', 'music', 'binds', 'ghostb', 'invisb'].concat(GUNS.map(q => 'gun_' + q[0])));
 const AMC = {
   room:{n:'ROOM', c:[['tg', 'TARGET'], ['kick', 'KICK'], ['ban1', 'BAN 1 DAY', 0, 1], ['banf', 'BAN FOREVER', 0, 1], ['mute', 'MUTE'], ['goto', 'GO TO'], ['bring', 'BRING'], ['bringall', 'BRING ALL'], ['freezeall', 'FREEZE ALL'], ['pz', 'FREEZE']]},
   mov:{n:'MOVEMENT', c:[['plat', 'PLATFORMS', 1], ['fly', 'FLY', 1], ['speed', 'SPEED BOOST', 1], ['long', 'LONG ARMS', 1], ['lowg', 'LOW GRAVITY', 1], ['zerog', 'ZERO GRAVITY', 1]]},
@@ -8271,16 +8271,45 @@ const csbOK = f => typeof f === 'string' && /^[\w\- .]{1,80}\.(mp3|ogg|wav|m4a)$
 function csbLoad(){ fetch('soundboard/list.json', {cache:'no-store'}).then(r => r.json()).then(d => {
   CSB.sounds = (Array.isArray(d.sounds) ? d.sounds : []).filter(q => q && csbOK(q.file)).slice(0, 200); CSB.songs = (Array.isArray(d.songs) ? d.songs : []).filter(q => q && csbOK(q.file)).slice(0, 200);
   const nm = q => String(q.name || q.file.replace(/\.[^.]+$/, '')).toUpperCase().slice(0, 24);
-  AMC.mysb.c = [['tg', 'TARGET']].concat(CSB.sounds.map(q => ['sb_c_' + q.file, nm(q)])); AMC.mysong.c = [['tg', 'TARGET']].concat(CSB.songs.map(q => ['mu_c:' + q.file, nm(q)]), [['mu_', 'STOP MUSIC']]); OP.dirty = true; }).catch(() => {}); }
+  CSB.nm = nm; csbPages(); }).catch(() => csbPages()); }
+/* songs and sounds you add from inside the game, by link; saved on this device */
+const CSBL = {sounds:[], songs:[]}; try { const d = JSON.parse(localStorage.getItem('s09MyAudio') || '{}'); CSBL.sounds = d.sounds || []; CSBL.songs = d.songs || []; } catch(e){}
+const csbUrlOK = u => typeof u === 'string' && /^https:\/\/[^\s"'<>]{4,400}$/i.test(u);
+function csbSave(){ try { localStorage.setItem('s09MyAudio', JSON.stringify(CSBL)); } catch(e){} csbPages(); }
+function csbPages(){ const nm = CSB.nm || (q => String(q.name || q.file).toUpperCase().slice(0, 24));
+  const dev = kind => CSBD.l.filter(q => q.k === kind).map(q => ['dv_' + q.id, q.n]), devAdd = kind => ['csb_dev_' + kind, csbIsPC() ? '+ ADD FROM FILES' : '+ ADD FROM PHOTOS & VIDEOS'];
+  AMC.mysb.c = [['tg', 'TARGET'], devAdd('s'), ['csb_add_s', '+ ADD SOUND BY LINK'], ['csb_del', 'REMOVE MODE', 1], ['dv_stop', 'STOP MIC CLIP']].concat(CSB.sounds.map(q => ['sb_c_' + q.file, nm(q)]), CSBL.sounds.map((q, i) => ['sb_u_' + i, q.n]), dev('s'));
+  AMC.mysong.c = [['tg', 'TARGET'], devAdd('m'), ['csb_add_m', '+ ADD SONG BY LINK'], ['csb_del', 'REMOVE MODE', 1], ['mu_', 'STOP MUSIC'], ['dv_stop', 'STOP MIC CLIP']].concat(CSB.songs.map(q => ['mu_c:' + q.file, nm(q)]), CSBL.songs.map((q, i) => ['mu_u:' + i, q.n]), dev('m')); OP.dirty = true; }
+/* clips from your own device play through your voice chat, so everyone near you hears them. PC picks real files; phones and headsets pick from Photos & Videos */
+const CSBD = {l:[], db:null, cur:null}; try { CSBD.l = JSON.parse(localStorage.getItem('s09DevAudio') || '[]') || []; } catch(e){}
+const csbIsPC = () => !isTouch && !/OculusBrowser|Quest|Pico|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+function csbDB(){ if (CSBD.db) return Promise.resolve(CSBD.db); return new Promise((res, rej) => { const q = indexedDB.open('s09audio', 1); q.onupgradeneeded = () => q.result.createObjectStore('clips'); q.onsuccess = () => res(CSBD.db = q.result); q.onerror = () => rej(q.error); }); }
+function csbDevAdd(kind){ const inp = document.createElement('input'); inp.type = 'file'; inp.accept = csbIsPC() ? 'audio/*,video/*,.mp3,.wav,.ogg,.m4a,.mp4,.webm' : 'image/*,video/*'; inp.style.display = 'none'; document.body.appendChild(inp);
+  inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (!f) return; if (/^image\//.test(f.type)) return deny('That is a photo. Pick a video with sound.'); if (f.size > 60e6) return deny('That file is too big (60 MB max).');
+    const id = 'd' + Date.now().toString(36), n = f.name.replace(/\.[^.]+$/, '').toUpperCase().slice(0, 24) || 'MY CLIP';
+    csbDB().then(db => new Promise((res, rej) => { const t = db.transaction('clips', 'readwrite'); t.objectStore('clips').put(f, id); t.oncomplete = res; t.onerror = () => rej(t.error); })).then(() => { CSBD.l.push({id, n, k:kind}); try { localStorage.setItem('s09DevAudio', JSON.stringify(CSBD.l)); } catch(e){} csbPages(); playS('ui_conf', {vol:.6}); say('Added ' + n.toLowerCase() + '. It plays through your mic.', 2.5); }).catch(() => deny('Could not save that file.')); };
+  inp.click(); }
+function csbDevDrop(id){ CSBD.l = CSBD.l.filter(q => q.id !== id); try { localStorage.setItem('s09DevAudio', JSON.stringify(CSBD.l)); } catch(e){} csbDB().then(db => db.transaction('clips', 'readwrite').objectStore('clips').delete(id)).catch(() => {}); csbPages(); }
+function csbDevStop(){ const C = CSBD.cur; if (!C) return; CSBD.cur = null; try { C.el.pause(); } catch(e){} try { C.src.disconnect(); C.mic && C.mic.disconnect(); } catch(e){} URL.revokeObjectURL(C.url); if (R && R.voice) R.voice.send(mic || null); }
+function csbDevPlay(id){ if (!ac) return; csbDevStop(); csbDB().then(db => new Promise((res, rej) => { const q = db.transaction('clips').objectStore('clips').get(id); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); })).then(f => { if (!f) return deny('That clip is gone.');
+  const url = URL.createObjectURL(f), el = document.createElement(/^video\//.test(f.type) ? 'video' : 'audio'); el.src = url; el.playsInline = true; el.muted = false;
+  const src = ac.createMediaElementSource(el), dest = ac.createMediaStreamDestination(), me = ac.createGain(); me.gain.value = .8*(typeof SV !== 'undefined' ? SV.e : 1); src.connect(dest); src.connect(me); me.connect(auMaster());
+  let ms = null; if (mic){ ms = ac.createMediaStreamSource(mic); ms.connect(dest); }
+  CSBD.cur = {el, src, mic:ms, url}; if (R && R.voice) R.voice.send(dest.stream); el.onended = () => { if (CSBD.cur && CSBD.cur.el === el) csbDevStop(); }; el.play().catch(() => { deny('Could not play that file.'); csbDevStop(); }); }).catch(() => deny('Could not open that clip.')); }
+function csbAdd(kind){ const song = kind === 'm'; let u = ''; try { u = prompt('Paste a direct link to the ' + (song ? 'song' : 'sound') + ' file (https://... ending in .mp3, .ogg, .wav or .m4a):', '') || ''; } catch(e){}
+  u = u.trim(); if (!u) return; if (!csbUrlOK(u)) return deny('That link does not work. It has to start with https://');
+  let n = ''; try { n = prompt('Name it:', u.split('/').pop().split('?')[0].replace(/\.[^.]+$/, '').slice(0, 24)) || ''; } catch(e){} n = (n || 'MY ' + (song ? 'SONG' : 'SOUND')).toUpperCase().slice(0, 24);
+  (song ? CSBL.songs : CSBL.sounds).push({n, u}); csbSave(); playS('ui_conf', {vol:.6}); say('Added ' + n.toLowerCase() + '.', 2); }
+function csbUrlPlay(u, vol, loop){ if (!csbUrlOK(u)) return null; try { const a = new Audio(u); a.loop = !!loop; a.volume = Math.max(0, Math.min(1, vol*(typeof SV !== 'undefined' ? (loop ? SV.m : SV.e) : 1))); a.play().catch(() => {}); return a; } catch(e){ return null; } }
 function csbBuf(f){ if (CSB.buf[f]) return Promise.resolve(CSB.buf[f]); return fetch('soundboard/' + encodeURIComponent(f)).then(r => r.arrayBuffer()).then(ab => new Promise((res, rej) => ac.decodeAudioData(ab, res, rej))).then(b => (CSB.buf[f] = b)); }
 function csbPlay(f, vol, at){ if (!ac || !csbOK(f)) return; csbBuf(f).then(b => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = Math.min(2.4, vol)*(typeof SV !== 'undefined' ? SV.e : 1); s.connect(g);
   if (at){ const pn = ac.createPanner(); pn.panningModel = 'HRTF'; pn.refDistance = 2; pn.setPosition(at[0], at[1], at[2]); g.connect(pn); pn.connect(auMaster()); } else g.connect(auMaster()); s.start(); }).catch(() => {}); }
-setTimeout(csbLoad, 1500);
+csbPages(); setTimeout(csbLoad, 1500);
 /* ======================= OWNER TOYS: guns, scares, ruin-everyone, soundboard, forced music, button binds ======================= */
 const OWN = {fx:[], aura:new Map(), ban:null, banVR:null, crashEnd:0, crashEl:null, crashVR:null, lagEnd:0, lagNext:0, lagPos:null, flipEnd:0, drunkEnd:0, glitchEnd:0, dieEnd:0, chasers:[], heartEnd:0, heartNext:0, knock:0, gunM:null, laser:null, gunP:false, fireT:0, aimLbl:null, aimId:''};
 const AMUSF = {lobby:'music/lobby.mp3', menu:'music/menu.mp3', wait:'music/dp_wait.mp3', intro:'music/dp_intro.mp3', betw:'music/dp_between.mp3'};
 const AMU = {cur:'', src:null, g:null, buf:{}, timer:null, nodes:[]};
-function amuStop(){ AMU.cur = ''; if (AMU.src){ try { AMU.src.stop(); } catch(e){} AMU.src = null; } if (AMU.timer){ clearInterval(AMU.timer); AMU.timer = null; } AMU.nodes.forEach(n => { try { n.stop ? n.stop() : n.disconnect(); } catch(e){} }); AMU.nodes = []; }
+function amuStop(){ AMU.cur = ''; if (AMU.el){ try { AMU.el.pause(); AMU.el.src = ''; } catch(e){} AMU.el = null; } if (AMU.src){ try { AMU.src.stop(); } catch(e){} AMU.src = null; } if (AMU.timer){ clearInterval(AMU.timer); AMU.timer = null; } AMU.nodes.forEach(n => { try { n.stop ? n.stop() : n.disconnect(); } catch(e){} }); AMU.nodes = []; }
 function amuOut(){ if (!AMU.g){ AMU.g = ac.createGain(); AMU.g.connect(ac.destination); } AMU.g.gain.value = Math.min(1.3, 1.1*(typeof SV !== 'undefined' ? SV.m : 1) + .2); return AMU.g; }
 function amuNote(f, t, d, type, v){ const o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0005, t + d); o.connect(g); g.connect(amuOut()); o.start(t); o.stop(t + d + .05); }
 /* music that is made on the spot, so there is always something horrible to play */
@@ -8292,6 +8321,7 @@ const AMSYN = {
   drone:{drone:1}};
 function amuPlay(w){
   if (!ac) return; if (ac.state === 'suspended') ac.resume().catch(() => {}); amuStop(); if (!w) return; AMU.cur = w; const out = amuOut();
+  if (w.indexOf('u:') === 0){ AMU.el = csbUrlPlay(w.slice(2), 1, true); return; }
   if (w.indexOf('c:') === 0){ const f = w.slice(2); if (!csbOK(f)) return; csbBuf(f).then(bf => { if (AMU.cur !== w) return; const s = ac.createBufferSource(); s.buffer = bf; s.loop = true; s.connect(out); s.start(); AMU.src = s; }).catch(() => {}); return; }
   if (AMUSF[w]){ const go = bf => { if (AMU.cur !== w) return; const s = ac.createBufferSource(); s.buffer = bf; s.loop = true; s.connect(out); s.start(); AMU.src = s; };
     if (AMU.buf[w]) go(AMU.buf[w]); else fetch(AMUSF[w]).then(r => r.arrayBuffer()).then(ab => new Promise((res, rej) => ac.decodeAudioData(ab, res, rej))).then(bf => { AMU.buf[w] = bf; go(bf); }).catch(() => {}); return; }
@@ -8362,6 +8392,7 @@ const OWNRK = ['sb', 'mu', 'startle', 'chase', 'crash', 'crashk', 'lag', 'fakedi
 function amOwnerRecv(k, ev, pr){ const now = performance.now(), x = ev[4];
   if ((OWNRK.indexOf(k) >= 0 || k.indexOf('ab_') === 0) && pr.o !== 1) return true;
   if (k.indexOf('ab_') === 0){ abFx(k, pr); return true; }
+  if (k === 'sb' && Array.isArray(x) && String(x[0]).indexOf('u:') === 0){ csbUrlPlay(String(x[0]).slice(2), 1); return true; }
   if (k === 'sb' && Array.isArray(x) && String(x[0]).indexOf('c:') === 0){ csbPlay(String(x[0]).slice(2), 1.8); return true; }
   if (k === 'sb' && Array.isArray(x)){ const hw = headW(); camera.getWorldDirection(fxV1); const b = x[1] === 'f' ? 2.2 : .5; playS(String(x[0]), {at:[hw.x - fxV1.x*b, hw.y, hw.z - fxV1.z*b], vol:x[1] === 't' ? 2.2 : 1.8, rv:.1}); return true; }
   if (k === 'mu'){ amuPlay(String(x || '')); return true; }
@@ -8381,7 +8412,14 @@ function amOwnerRecv(k, ev, pr){ const now = performance.now(), x = ev[4];
 /* what the owner presses */
 function amOwnerUse(k){ if (!isOwner) return false;
   if (k.indexOf('gun_') === 0){ const g = k.slice(4); AM.gun = AM.gun === g ? '' : g; OP.dirty = true; playS(AM.gun ? 'gunmove' : 'ui_back', {vol:.8});
-    say(AM.gun ? (GUNS.find(q => q[0] === g) || [0, 'GUN'])[1].toLowerCase() + ' out. ' + (renderer.xr.isPresenting ? 'Point your right hand at someone and pull the trigger.' : 'Aim at someone and press F (or J).') : 'Gun put away.', 2.5); return true; }
+    say(AM.gun ? (GUNS.find(q => q[0] === g) || [0, 'GUN'])[1].toLowerCase() + ' ready. ' + (renderer.xr.isPresenting ? 'Hold grip to aim the line, pull the trigger to shoot.' : 'Hold right-click to aim the line, left-click to shoot.') : 'Gun put away.', 2.5); return true; }
+  if (k === 'csb_dev_s' || k === 'csb_dev_m'){ csbDevAdd(k.slice(-1)); return true; }
+  if (k === 'dv_stop'){ csbDevStop(); say('Stopped.', 1); return true; }
+  if (k.indexOf('dv_') === 0){ const id = k.slice(3), q = CSBD.l.find(c => c.id === id); if (!q) return true; if (AM.on.csb_del){ csbDevDrop(id); say('Removed ' + q.n.toLowerCase() + '.', 1.6); return true; } csbDevPlay(id); say('Playing ' + q.n.toLowerCase() + ' through your mic.', 2); return true; }
+  if (k === 'csb_add_s' || k === 'csb_add_m'){ OP.menu = false; setTimeout(() => csbAdd(k.slice(-1)), 50); return true; }
+  if (AM.on.csb_del && (k.indexOf('sb_u_') === 0 || k.indexOf('mu_u:') === 0)){ const song = k[0] === 'm', L = song ? CSBL.songs : CSBL.sounds, i = +k.slice(5), q = L[i]; if (q){ L.splice(i, 1); csbSave(); say('Removed ' + q.n.toLowerCase() + '.', 1.6); } return true; }
+  if (k.indexOf('sb_u_') === 0){ const q = CSBL.sounds[+k.slice(5)]; if (!q) return true; amSend('sb', OP.tgt, ['u:' + q.u, 'c']); csbUrlPlay(q.u, .5); return true; }
+  if (k.indexOf('mu_u:') === 0){ const q = CSBL.songs[+k.slice(5)]; if (!q) return true; amSend('mu', OP.tgt, 'u:' + q.u); if (OP.tgt === '*') amuPlay('u:' + q.u); say('Playing ' + q.n.toLowerCase() + ' for ' + amTgtName().toLowerCase() + '.', 1.8); return true; }
   if (k.indexOf('sb_c_') === 0){ const f = k.slice(5); amSend('sb', OP.tgt, ['c:' + f, 'c']); csbPlay(f, .5); return true; }
   if (k.indexOf('sb_') === 0){ const kind = k[3], snd = k.slice(5); amSend('sb', OP.tgt, [snd, kind]); playS(snd, {vol:.45}); return true; }
   if (k.indexOf('mu_') === 0){ const w = k.slice(3); amSend('mu', OP.tgt, w); if (OP.tgt === '*') amuPlay(w); say(w ? 'Playing ' + String((AMUS.find(q => q[0] === w) || [0, w.replace(/^c:/, '')])[1]).toLowerCase() + ' for ' + amTgtName().toLowerCase() + '.' : 'Music stopped.', 1.8); return true; }
@@ -8407,6 +8445,10 @@ function amGunFire(p){ const g = AM.gun, id = p.peer, nm = String(p.presence.n |
   else if (g === 'crashk'){ amSend('crashk', id); setTimeout(() => modAction('kick', id), 5200); say('Crashed ' + nm + '.', 1.6); }
   else if (g === 'br'){ const hw = headW(); camera.getWorldDirection(fxV1); amSend('br', id, [+(hw.x + fxV1.x*1.2).toFixed(2), +rig.position.y.toFixed(2), +(hw.z + fxV1.z*1.2).toFixed(2)]); }
   else amSend(g, id); }
+addEventListener('mousedown', e => { if (!(isOwner && AM.gun) || renderer.xr.isPresenting || state === 'menu') return; if (e.button === 2){ OWN.rmb = true; e.preventDefault(); } else if (e.button === 0 && OWN.rmb){ OWN.lmbFire = true; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+addEventListener('mouseup', e => { if (e.button === 2) OWN.rmb = false; if (e.button === 0 && OWN.rmb){ e.stopImmediatePropagation(); } }, true);
+addEventListener('contextmenu', e => { if (isOwner && AM.gun) e.preventDefault(); }, true);
+addEventListener('blur', () => { OWN.rmb = false; });
 function amOwnerTick(dt){
   const now = performance.now(), vr = renderer.xr.isPresenting;
   /* your binds */
@@ -8415,21 +8457,23 @@ function amOwnerTick(dt){
       say(AM.szM === 'only' ? 'Mode: only ' + (AM.sz ? AM.szN : 'the target') + ' sees you.' : 'Mode: everyone but ' + (AM.sz ? AM.szN : 'the target') + ' sees you.', 2); } OWN.szP = szB; if (AM.gun === 'sz') gB = false;
     if (AM.hold.g !== gB || AM.hold.i !== iB){ AM.hold.g = gB; AM.hold.i = iB; if (AM.on.ghostb || AM.on.invisb) pub(); } }
   else { AM.gun = ''; AM.hold.g = AM.hold.i = false; }
-  /* the gun in your hand */
+  /* the gun is just a line from your hand: hold grip (right-click on PC) to show it, pull the trigger (left-click, or F) to shoot */
   const armed = isOwner && !!AM.gun && state !== 'menu';
-  if (armed && !OWN.gunM){ const g = new THREE.Group(), mt = new THREE.MeshStandardMaterial({color:0x17191b, roughness:.35, metalness:.8}); const b = new THREE.Mesh(new THREE.BoxGeometry(.045, .07, .2), mt); b.position.z = -.06; g.add(b); const br = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .16, 10), mt); br.rotation.x = Math.PI/2; br.position.set(0, .02, -.2); g.add(br); const gr = new THREE.Mesh(new THREE.BoxGeometry(.04, .1, .045), mt); gr.position.set(0, -.07, 0); gr.rotation.x = .3; g.add(gr);
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(.014, 10, 8), new THREE.MeshBasicMaterial({color:0xff2a1a, fog:false})); tip.position.set(0, .02, -.29); g.add(tip); g.userData.tip = tip; OWN.gunM = g;
-    OWN.laser = new THREE.Mesh(new THREE.CylinderGeometry(.003, .003, 1, 6), new THREE.MeshBasicMaterial({color:0xff2a1a, transparent:true, opacity:.55, depthWrite:false, fog:false})); OWN.laser.frustumCulled = false; scene.add(OWN.laser);
+  if (armed && !OWN.laser){ OWN.laser = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, 1, 6), new THREE.MeshBasicMaterial({color:0xff2a1a, transparent:true, opacity:.75, depthWrite:false, fog:false})); OWN.laser.frustumCulled = false; OWN.laser.renderOrder = 6; scene.add(OWN.laser);
+    OWN.dot = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 8), new THREE.MeshBasicMaterial({color:0xff2a1a, transparent:true, opacity:.85, fog:false, depthTest:false})); OWN.dot.renderOrder = 7; scene.add(OWN.dot);
     const l = document.createElement('div'); l.style.cssText = 'position:fixed;left:50%;top:calc(50% + 26px);transform:translateX(-50%);z-index:32;font:600 13px monospace;color:#ff6a4a;text-shadow:0 0 4px #000;pointer-events:none;letter-spacing:2px'; document.body.appendChild(l); OWN.aimLbl = l; }
-  if (OWN.gunM){ OWN.gunM.visible = armed; OWN.laser.visible = armed; OWN.aimLbl.style.display = armed && !vr ? 'block' : 'none'; }
-  if (armed){ let o, d; const ri = 1 - HL();
-    if (vr){ LZX.multiplyMatrices(rig.matrixWorld, renderer.xr.getController(ri).matrix); o = V().setFromMatrixPosition(LZX); d = V(0, 0, -1).transformDirection(LZX); if (OWN.gunM.parent !== scene) scene.add(OWN.gunM); OWN.gunM.position.copy(o); OWN.gunM.quaternion.setFromRotationMatrix(LZX); }
-    else { o = camera.getWorldPosition(V()); d = camera.getWorldDirection(V()); if (OWN.gunM.parent !== camera) camera.add(OWN.gunM); OWN.gunM.position.set(.2, -.17, -.42); OWN.gunM.rotation.set(0, .06, 0); OWN.gunM.scale.setScalar(.75); }
+  const ri = 1 - HL(), gpR = gps[ri], gripHeld = vr ? !!(gpR && gpR.buttons && gpR.buttons[1] && gpR.buttons[1].pressed) : (OWN.rmb || !!keys.KeyF);
+  const showLine = armed && gripHeld;
+  if (OWN.laser){ OWN.laser.visible = showLine; OWN.dot.visible = showLine; OWN.aimLbl.style.display = armed && !vr ? 'block' : 'none'; }
+  if (armed){ let o, d;
+    if (vr){ LZX.multiplyMatrices(rig.matrixWorld, renderer.xr.getController(ri).matrix); o = V().setFromMatrixPosition(LZX); d = V(0, 0, -1).transformDirection(LZX); }
+    else { o = camera.getWorldPosition(V()); d = camera.getWorldDirection(V()); }
     const p = amGunAim(o, d), name = GUNS.find(q => q[0] === AM.gun)[1]; let end = o.clone().addScaledVector(d, 30); if (p){ const q = p.presence.p; end = V(q[0], q[1] - .5, q[2]); }
-    const st = vr ? o : OWN.gunM.userData.tip.getWorldPosition(V()); const mid = st.clone().add(end).multiplyScalar(.5), len = st.distanceTo(end); OWN.laser.position.copy(mid); OWN.laser.scale.set(1, len, 1); OWN.laser.quaternion.setFromUnitVectors(V(0, 1, 0), end.clone().sub(st).normalize()); OWN.laser.material.color.setHex(p ? 0x40ff60 : 0xff2a1a);
-    OWN.aimLbl.textContent = (AM.gun === 'sz' ? 'SCHIZO [' + ((AM.szM || 'only') === 'only' ? 'ONLY THEM' : 'ALL BUT THEM') + ', B]' + (AM.sz ? ' ON ' + String(AM.szN || '').toUpperCase() : '') : name) + (p ? '  >  ' + String(p.presence.n || 'PLAYER').toUpperCase() + ' ' + pidTag(p.presence.id) : '  >  NOBODY') + '   [F]';
-    const fire = vr ? !!(gps[ri] && gps[ri].buttons && gps[ri].buttons[0] && gps[ri].buttons[0].pressed) : !!(keys.KeyF || keys.KeyJ);
-    if (fire && !OWN.gunP && now > OWN.fireT){ OWN.fireT = now + 250; playS('gunshot', {vol:.7, rate:1.5}); if (vr) pulse(ri, .6, 60); if (p) amGunFire(p); else playS('dryfire', {vol:.6}); }
+    const st = vr ? o : camera.localToWorld(V(.16, -.14, -.4)); const mid = st.clone().add(end).multiplyScalar(.5), len = st.distanceTo(end); OWN.laser.position.copy(mid); OWN.laser.scale.set(1, len, 1); OWN.laser.quaternion.setFromUnitVectors(V(0, 1, 0), end.clone().sub(st).normalize());
+    const col = p ? 0x40ff60 : 0xff2a1a; OWN.laser.material.color.setHex(col); OWN.dot.material.color.setHex(col); OWN.dot.position.copy(end);
+    OWN.aimLbl.textContent = (AM.gun === 'sz' ? 'SCHIZO [' + ((AM.szM || 'only') === 'only' ? 'ONLY THEM' : 'ALL BUT THEM') + ', B]' + (AM.sz ? ' ON ' + String(AM.szN || '').toUpperCase() : '') : name) + (p ? '  >  ' + String(p.presence.n || 'PLAYER').toUpperCase() + ' ' + pidTag(p.presence.id) : '') + (gripHeld ? '   [CLICK / F]' : '   [HOLD RIGHT-CLICK]');
+    const trig = vr ? !!(gpR && gpR.buttons && gpR.buttons[0] && gpR.buttons[0].pressed) : (OWN.lmbFire || !!keys.KeyF); OWN.lmbFire = false; const fire = gripHeld && trig;
+    if (fire && !OWN.gunP && now > OWN.fireT){ OWN.fireT = now + 250; OWN.laser.material.opacity = 1; playS('magic', {vol:.6, rate:1.6}); if (vr) pulse(ri, .6, 60); if (p){ amGunFire(p); abRing([end.x, end.y + 1.3, end.z]); } else playS('ui_deny', {vol:.4}); }
     OWN.gunP = fire; }
   /* effects on you */
   if (OWN.crashEnd){ vel.set(0, 0, 0); if (now > OWN.crashEnd){ OWN.crashEnd = 0; amCrashShow(false); fadeIn(.6); } }
