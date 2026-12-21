@@ -7119,7 +7119,7 @@ function storyBuild(){ if (STM.built) return; STM.built = true; const gp = new T
   const pal = Object.assign({}, LVT[1], {wall:0x7f8282, floor:0x55585a, ceil:0x6a6c6c}), K = kit(pal), CB = [], L = [], T = .2;
   K.wall = newB(bakedMat(sTileTex(1), 0xffffff), 2.4, SCH); K.floor = newB(bakedMat(sFloorTex('#8a8a80', '#5a5c58'), 0xffffff), 2.4);
   const wall = (x1, z1, x2, z2, B, h) => { B = B || K.wall; h = h || SCH; const cx = (x1 + x2)/2, cz = (z1 + z2)/2, w = Math.abs(x2 - x1) || T, d = Math.abs(z2 - z1) || T; sbox(B, cx, h/2, cz, w + (x1 === x2 ? 0 : T), h, d + (z1 === z2 ? 0 : T)); CB.push({min:V(cx - w/2 - T/2, 0, cz - d/2 - T/2), max:V(cx + w/2 + T/2, h, cz + d/2 + T/2)}); sTrim(K, x1, z1, x2, z2, h, T); };
-  const area = (x0, z0, x1, z1, F, C) => { const cx = (x0 + x1)/2, cz = (z0 + z1)/2, w = Math.abs(x1 - x0), d = Math.abs(z1 - z0); fplane(F || K.floor, cx, 0, cz, w, d, true); fplane(C || K.ceil, cx, SCH, cz, w, d, false); };
+  const area = (x0, z0, x1, z1, F, C) => { const cx = (x0 + x1)/2, cz = (z0 + z1)/2, w = Math.abs(x1 - x0), d = Math.abs(z1 - z0); fplane(F || K.floor, cx, 0, cz, w, d, true); fplane(C || K.ceil, cx, SCH, cz, w, d, false); CB.push({min:V(cx - w/2, SCH, cz - d/2), max:V(cx + w/2, SCH + 2, cz + d/2)}); };
   const lamp = (x, z, r, k) => { L.push({x, y:SCH - .1, z, rad:r || 7, r:(k || 1)*.9, g:(k || 1)*.92, b:(k || 1)*1, room:0}); box(K.glow, x, SCH - .02, z, 1.1, .04, .22); };
   /* observation room */
   { const x0 = SBX - 3, x1 = SBX + 3, z0 = SBZ + 3, z1 = SBZ - 3; area(x0, z0, x1, z1); wall(x0, z0, x1, z0); wall(x0, z0, x0, z1); wall(x1, z0, x1, z1); wall(x0, z1, SBX - .7, z1); wall(SBX + .7, z1, x1, z1); sbox(K.wall, SBX, SCH - .3, z1, 1.4, .6, T); lamp(SBX, SBZ + .5, 6, .7);
@@ -7360,7 +7360,7 @@ function c2Build(){ if (SC2.built) return; SC2.built = true; const gp = new THRE
   const pal = Object.assign({}, LVT[2], {wall:0x6e7070, floor:0x4a4c4d, ceil:0x5a5c5c}), K = kit(pal), CB = [], L = [], T = .2;
   K.wall = newB(bakedMat(sConcTex(false, true), 0xffffff), 3, C2H); K.floor = newB(bakedMat(sFloorTex('#5e5e58', '#4a4a46'), 0xffffff), 2.8); const TW = newB(bakedMat(sTheaterTex(), 0xffffff), 4, C2TH); (K.xtra = K.xtra || []).push(TW);
   const wall = (x1, z1, x2, z2, B, h, y0) => { B = B || K.wall; h = h || C2H; y0 = y0 || 0; if (h > 6 && B === K.wall) B = TW; const cx = (x1 + x2)/2, cz = (z1 + z2)/2, w = Math.abs(x2 - x1) || T, d = Math.abs(z2 - z1) || T; sbox(B, cx, y0 + h/2, cz, w + (x1 === x2 ? 0 : T), h, d + (z1 === z2 ? 0 : T)); CB.push({min:V(cx - w/2 - T/2, Math.min(0, y0), cz - d/2 - T/2), max:V(cx + w/2 + T/2, y0 + h, cz + d/2 + T/2)}); if (!y0) sTrim(K, x1, z1, x2, z2, h, T, h <= 4); };
-  const area = (x0, z0, x1, z1, hh, F, C, fy) => { const cx = (x0 + x1)/2, cz = (z0 + z1)/2, w = Math.abs(x1 - x0), d = Math.abs(z1 - z0); fplane(F || K.floor, cx, fy || 0, cz, w, d, true); fplane(C || K.ceil, cx, hh || C2H, cz, w, d, false); };
+  const area = (x0, z0, x1, z1, hh, F, C, fy) => { const cx = (x0 + x1)/2, cz = (z0 + z1)/2, w = Math.abs(x1 - x0), d = Math.abs(z1 - z0); fplane(F || K.floor, cx, fy || 0, cz, w, d, true); fplane(C || K.ceil, cx, hh || C2H, cz, w, d, false); CB.push({min:V(cx - w/2, hh || C2H, cz - d/2), max:V(cx + w/2, (hh || C2H) + 2, cz + d/2)}); };
   const lamp = (x, z, y, r, k) => { L.push({x, y, z, rad:r, r:k*.95, g:k*.93, b:k*.9, room:0}); box(K.glow, x, y + .08, z, 1.1, .04, .22); };
   /* the elevator you arrive in */
   area(CX - 1.5, CZ + 3, CX + 1.5, CZ, C2H, K.metal, K.metal); wall(CX - 1.5, CZ + 3, CX + 1.5, CZ + 3, K.metal); wall(CX - 1.5, CZ + 3, CX - 1.5, CZ, K.metal); wall(CX + 1.5, CZ + 3, CX + 1.5, CZ, K.metal); lamp(CX, CZ + 1.5, C2H - .1, 3, .8);
@@ -10314,7 +10314,7 @@ function gbB(mat, x, z){ const k = mat + '|' + Math.floor(x/32) + '|' + Math.flo
 function gbQ(B, v, n, uv, c){ const O = GA.O, idx = [0, 1, 2, 0, 2, 3]; idx.forEach(i => { B.p.push(v[i][0] + O.x, v[i][1], v[i][2] + O.z); B.n.push(n[0], n[1], n[2]); B.u.push(uv[i][0], uv[i][1]); B.c.push(c[0], c[1], c[2]); }); }
 const GAS = {gfloor:4, ffloor:4, wall:4, cwall:3, ceil:4, conc:3, metal:2, dpaint:2, haz:1, paint:1, grate:1.5, tile:2, frost:3, chain:1.2, wood:1.5, rubber:1, cab:1.2, rack:1.2};
 /* a box, textured by its world size; coll adds it to the walls you bump into */
-function gb(mat, x0, y0, z0, x1, y1, z1, col, coll){ if (x0 > x1){ const t = x0; x0 = x1; x1 = t; } if (y0 > y1){ const t = y0; y0 = y1; y1 = t; } if (z0 > z1){ const t = z0; z0 = z1; z1 = t; }
+function gb(mat, x0, y0, z0, x1, y1, z1, col, coll){ if (mat === 'ceil' && coll === undefined) coll = true; if (x0 > x1){ const t = x0; x0 = x1; x1 = t; } if (y0 > y1){ const t = y0; y0 = y1; y1 = t; } if (z0 > z1){ const t = z0; z0 = z1; z1 = t; }
   if (x1 - x0 > 33){ const m = Math.min(x1, Math.floor(x0/32)*32 + 32 > x0 + 1 ? Math.floor(x0/32)*32 + 32 : x0 + 32); gb(mat, x0, y0, z0, m, y1, z1, col, coll); gb(mat, m, y0, z0, x1, y1, z1, col, coll); return; }
   if (z1 - z0 > 33){ const m = Math.min(z1, Math.floor(z0/32)*32 + 32 > z0 + 1 ? Math.floor(z0/32)*32 + 32 : z0 + 32); gb(mat, x0, y0, z0, x1, y1, m, col, coll); gb(mat, x0, y0, m, x1, y1, z1, col, coll); return; }
   const B = gbB(mat, (x0 + x1)/2, (z0 + z1)/2), s = GAS[mat] || 3, c = gaHex(col === undefined ? 0xffffff : col);
@@ -10324,7 +10324,7 @@ function gb(mat, x0, y0, z0, x1, y1, z1, col, coll){ if (x0 > x1){ const t = x0;
   gbQ(B, [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0, -1, 0], [[x0/s, z0/s], [x1/s, z0/s], [x1/s, z1/s], [x0/s, z1/s]], c);
   gbQ(B, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1], [[x0/s, y0/s], [x1/s, y0/s], [x1/s, y1/s], [x0/s, y1/s]], c);
   gbQ(B, [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], [0, 0, -1], [[-x1/s, y0/s], [-x0/s, y0/s], [-x0/s, y1/s], [-x1/s, y1/s]], c);
-  if (coll){ const O = GA.O; lobbyBoxes.push({min:V(O.x + x0, y0, O.z + z0), max:V(O.x + x1, y1, O.z + z1), ga:1}); } }
+  if (coll){ const O = GA.O; lobbyBoxes.push({min:V(O.x + x0, y0, O.z + z0), max:V(O.x + x1, mat === 'ceil' ? y1 + 1.5 : y1, O.z + z1), ga:1}); } }
 /* a pipe, tank or post along an axis */
 function gc(mat, ax, cx, cy, cz, r, len, col, seg, coll){ seg = seg || 8; const B = gbB(mat, cx, cz), s = GAS[mat] || 2, c = gaHex(col === undefined ? 0xffffff : col), h = len/2;
   const P = (a, t) => { const ca = Math.cos(a)*r, sa = Math.sin(a)*r; return ax === 'y' ? [cx + ca, cy + t, cz + sa] : ax === 'x' ? [cx + t, cy + ca, cz + sa] : [cx + ca, cy + sa, cz + t]; };
