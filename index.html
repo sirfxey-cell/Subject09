@@ -1978,6 +1978,7 @@ function buildFace(head, lidM){
 }
 const _fw = V(), _ft = V(), _fq = new THREE.Quaternion();
 function avFaceTick(a, vid){
+  if (a.frozen) return;
   const F = a.face; if (!F) return; const now = performance.now(), dt = Math.min(.1, (now - F.last)/1000); F.last = now; if (dt <= 0) return;
   /* who to look at: the closest head within 6 m in front of this face that is not behind a wall (checked a few times a second) */
   F.lookT -= dt; if (F.lookT <= 0){ F.lookT = .3 + Math.random()*.15; a.head.getWorldPosition(_fw); _fq.copy(a.head.getWorldQuaternion(_fq)); const fwd2 = V(0, 0, -1).applyQuaternion(_fq); let best = null, bd = 6;
@@ -8157,10 +8158,12 @@ const AMC = {
   mysb:{n:'MY SOUNDS', own:1, c:[['tg', 'TARGET']]},
   mysong:{n:'MY SONGS', own:1, c:[['tg', 'TARGET']]},
   schizo:{n:'SCHIZO', own:1, c:[['gun_sz', 'SCHIZO GUN (YOU)'], ['gun_szo', 'SCHIZO OTHERS GUN'], ['szo_clear', 'CLEAR SCHIZO OTHERS'], ['sz_clear', 'CLEAR MY SCHIZO']]},
-  binds:{n:'BUTTON MODS', own:1, c:[['ghostb', 'GHOST ON BUTTON', 1], ['invisb', 'INVIS ON BUTTON', 1], ['ghost', 'GHOST MONKE', 1], ['invis', 'INVIS MONKE', 1], ['fly', 'FLY', 1], ['noclip', 'NOCLIP', 1], ['plat', 'PLATFORMS', 1], ['tpgun', 'TELEPORT GUN', 1], ['esp', 'ESP', 1], ['sspeed', 'SUPER SPEED', 1]]}};
+  binds:{n:'BUTTON MODS', own:1, c:[['ghost', 'GHOST MONKE (B)', 1], ['invisb', 'INVIS ON BUTTON', 1], ['invis', 'INVIS MONKE', 1], ['fly', 'FLY', 1], ['noclip', 'NOCLIP', 1], ['plat', 'PLATFORMS', 1], ['tpgun', 'TELEPORT GUN', 1], ['esp', 'ESP', 1], ['sspeed', 'SUPER SPEED', 1]]}};
 /* mods only get the basics; the owner gets everything, and people he gave monster access keep the old menu */
-const MODOK = ['tg', 'kick', 'mute', 'goto'];
+const MODOK = ['tg', 'kick', 'mute', 'goto', 'plat', 'fly', 'speed'];
 const amFull = () => isOwner || powerUser();
+/* ghost monke is armed from the menu and switched on and off with B */
+const amGhostOn = () => !!(AM.on.ghost && AM.gAct);
 const amMayUse = k => isOwner || (powerUser() && !OWNK.has(k)) || MODOK.indexOf(k) >= 0;
 const amSpd = () => AM.on.sspeed ? 2.2 : AM.on.speed ? 1.4 : 1;
 const amGrav = () => AM.on.zerog || AM.on.fly ? 0 : AM.on.lowg ? .35 : 1;
@@ -8169,7 +8172,7 @@ function amTgtName(){ return opTgtName(); }
 function amTargets(){ const id = OP.tgt; return zonePeers().filter(p => !p.isMe && p.peer !== myId() && p.presence && (id === '*' || p.peer === id)); }
 function amCells(){
   const pg = AM.page, back = {k:'pg:', n:'< BACK', st:'', on:false};
-  if (!pg){ const L = Object.keys(AMC).filter(k => isOwner || (!AMC[k].own && k !== 'rare' && (amFull() || k === 'room'))).map(k => ({k:'pg:' + k, n:AMC[k].n, st:'OPEN', on:false})); if (opIsMe()) L.unshift({k:'pg:pow', n:'MONSTER POWERS', st:'OPEN', on:true}); if (isOwner && banned) L.unshift({k:'am:unban', n:'UNBAN ME', st:'GO', on:true}); if (isOwner) L.push({k:'pg:pick', n:'NEXT MONSTER', st:ownerPickId ? 'PICKED' : 'RANDOM', on:false}); return amPaged([], L, [{k:'am:close', n:'CLOSE MENU', st:'', on:false}]); }
+  if (!pg){ const L = Object.keys(AMC).filter(k => isOwner || (!AMC[k].own && k !== 'rare' && (amFull() || AMC[k].c.some(q => q[0] !== 'tg' && amMayUse(q[0]))))).map(k => ({k:'pg:' + k, n:AMC[k].n, st:'OPEN', on:false})); if (opIsMe()) L.unshift({k:'pg:pow', n:'MONSTER POWERS', st:'OPEN', on:true}); if (isOwner && banned) L.unshift({k:'am:unban', n:'UNBAN ME', st:'GO', on:true}); if (isOwner) L.push({k:'pg:pick', n:'NEXT MONSTER', st:ownerPickId ? 'PICKED' : 'RANDOM', on:false}); return amPaged([], L, [{k:'am:close', n:'CLOSE MENU', st:'', on:false}]); }
   if (pg === 'pow') return amPaged([back], POW.filter(P => !(isHS() && 'giw'.indexOf(P.k) >= 0)).map(P => { const st = opState(P), on = st === 'ON' || st === 'ACTIVE'; return {k:P.k, n:P.n, st:st, on:on, dim:false}; }));
   if (pg === 'pick') return amPaged([back, {k:'pk:', n:'RANDOM', st:ownerPickId ? 'PICK' : 'NEXT', on:!ownerPickId}], pickRows().map(r => ({k:'pk:' + r.id, n:r.n.replace('  (YOU)', ' (YOU)'), st:ownerPickId === r.id ? 'NEXT MONSTER' : 'PICK', on:ownerPickId === r.id})));
   const C = AMC[pg]; if (!C) { AM.page = ''; return amCells(); }
@@ -8235,10 +8238,10 @@ function amFx(k, ev, pr){ const now = performance.now();
 /* what you send: rig mods change what everyone else sees of you */
 function amPub(o){
   try { if (OWN.gst){ if (!OWN.gstSnap) OWN.gstSnap = {p:o.p, a:o.a, b:o.b, r:o.r, hd:o.hd, hf:o.hf, q:o.q}; Object.keys(OWN.gstSnap).forEach(k => { if (k in o) o[k] = OWN.gstSnap[k]; }); } } catch(e){}
-  if (!amAdmin()){ o.am = null; o.iv = null; return o; }
+  if (!amAdmin()){ o.am = null; o.iv = null; o.gz = null; AM.ghost = null; return o; }
   o.am = AM.ev.slice(); o.iv = AM.on.invis ? 1 : null; const t = performance.now()/1000;
   o.iv = AM.on.invis || (AM.on.invisb && AM.hold.i) ? 1 : null; o.au = isOwner && AM.on.aura ? 1 : null; o.sz = isOwner && AM.sz ? [AM.sz.m, AM.sz.id] : null; o.szo = isOwner && AM.szo && AM.szo.length ? AM.szo.map(q => [q.m, q.a, q.v]) : null;
-  if (AM.on.ghost || (AM.on.ghostb && AM.hold.g)){ if (!AM.ghost) AM.ghost = {p:o.p, a:o.a, b:o.b, r:o.r, hd:o.hd}; Object.assign(o, AM.ghost); } else if (AM.on.ghostb) AM.ghost = null;
+  if (amGhostOn()){ if (!AM.ghost) AM.ghost = {p:o.p, a:o.a, b:o.b, r:o.r, hd:o.hd, hq:o.hq, hf:o.hf, mo:o.mo}; Object.assign(o, AM.ghost); o.t = 0; o.gz = 1; } else { AM.ghost = null; o.gz = null; }
   if (AM.on.spaz && Array.isArray(o.a)){ const j = () => (Math.random() - .5)*.5; o.a = o.a.map(v => +(v + j()).toFixed(2)); o.b = o.b.map(v => +(v + j()).toFixed(2)); }
   if (AM.on.heli && Array.isArray(o.p)){ const a = t*14; o.r = +(a%(Math.PI*2)).toFixed(2); const ax = Math.cos(a), az = -Math.sin(a); o.a = [+(o.p[0] - ax*.9).toFixed(2), +(o.p[1] - .1).toFixed(2), +(o.p[2] - az*.9).toFixed(2)]; o.b = [+(o.p[0] + ax*.9).toFixed(2), +(o.p[1] - .1).toFixed(2), +(o.p[2] + az*.9).toFixed(2)]; }
   if (AM.on.head){ const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, t*10, 0, 'YXZ')); o.hd = [q.x, q.y, q.z, q.w].map(v => +v.toFixed(3)); }
@@ -8253,7 +8256,7 @@ function amRecvTick(dt){
     const mx = pr.am.reduce((m, ev) => ev[1] === 'rare' ? Math.max(m, +ev[0] || 0) : m, 0); if (AM.rl[p.peer] === undefined){ AM.rl[p.peer] = mx; return; } if (mx < AM.rl[p.peer]) AM.rl[p.peer] = mx - 999;
     pr.am.forEach(ev => { if (ev[1] !== 'rare' || !(+ev[0] > AM.rl[p.peer])) return; AM.rl[p.peer] = +ev[0]; if (ev[2] === '*' || ev[2] === myId()) rareTroll(); }); });
   zonePeers().forEach(p => { if (p.isMe || p.peer === myId()) return; const pr = p.presence; if (!prAdmin(pr)) return;
-    if (pr.iv || szHidden(pr)){ const a = avs.get(p.peer); if (a) a.g.visible = false; }
+    if (pr.iv || szHidden(pr)){ const a = avs.get(p.peer); if (a) a.g.visible = false; } { const a = avs.get(p.peer); if (a) a.frozen = !!(pr.gz || (pr.o === 1 && false)); }
     if (pr.o === 1 && Array.isArray(pr.szo)) pr.szo.forEach(q => { if (!Array.isArray(q) || q[1] === myId()) return; const hide = q[0] === 'only' ? q[2] !== myId() : q[2] === myId(); if (!hide) return; const a = avs.get(q[1]); if (a) a.g.visible = false; });
     if (!Array.isArray(pr.am)) return; const immune = isOwner && pr.o !== 1;
     AM.ls = AM.ls || {}; const mx = pr.am.reduce((m, ev) => Math.max(m, +ev[0] || 0), 0); if (AM.ls[p.peer] === undefined){ AM.ls[p.peer] = mx; return; } if (mx < AM.ls[p.peer]) AM.ls[p.peer] = mx - 999;
@@ -8316,21 +8319,33 @@ function csbPages(){ const nm = CSB.nm || (q => String(q.name || q.file).toUpper
   AMC.mysb.c = [['tg', 'TARGET'], devAdd('s'), ['csb_add_s', '+ ADD SOUND BY LINK'], ['csb_del', 'REMOVE MODE', 1], ['dv_stop', 'STOP MIC CLIP']].concat(CSB.sounds.map(q => ['sb_c_' + q.file, nm(q)]), CSBL.sounds.map((q, i) => ['sb_u_' + i, q.n]), dev('s'));
   AMC.mysong.c = [['tg', 'TARGET'], devAdd('m'), ['csb_add_m', '+ ADD SONG BY LINK'], ['csb_del', 'REMOVE MODE', 1], ['mu_', 'STOP MUSIC'], ['dv_stop', 'STOP MIC CLIP']].concat(CSB.songs.map(q => ['mu_c:' + q.file, nm(q)]), CSBL.songs.map((q, i) => ['mu_u:' + i, q.n]), dev('m')); OP.dirty = true; }
 /* clips from your own device play through your voice chat, so everyone near you hears them. PC picks real files; phones and headsets pick from Photos & Videos */
-const CSBD = {l:[], db:null, cur:null}; try { CSBD.l = JSON.parse(localStorage.getItem('s09DevAudio') || '[]') || []; } catch(e){}
+const CSBD = {l:[], db:null, cur:null, buf:{}}; try { CSBD.l = JSON.parse(localStorage.getItem('s09DevAudio') || '[]') || []; } catch(e){}
 const csbIsPC = () => !isTouch && !/OculusBrowser|Quest|Pico|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 function csbDB(){ if (CSBD.db) return Promise.resolve(CSBD.db); return new Promise((res, rej) => { const q = indexedDB.open('s09audio', 1); q.onupgradeneeded = () => q.result.createObjectStore('clips'); q.onsuccess = () => res(CSBD.db = q.result); q.onerror = () => rej(q.error); }); }
-function csbDevAdd(kind){ const inp = document.createElement('input'); inp.type = 'file'; inp.accept = csbIsPC() ? 'audio/*,video/*,.mp3,.wav,.ogg,.m4a,.mp4,.webm' : 'image/*,video/*'; inp.style.display = 'none'; document.body.appendChild(inp);
-  inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (!f) return; if (/^image\//.test(f.type)) return deny('That is a photo. Pick a video with sound.'); if (f.size > 60e6) return deny('That file is too big (60 MB max).');
-    const id = 'd' + Date.now().toString(36), n = f.name.replace(/\.[^.]+$/, '').toUpperCase().slice(0, 24) || 'MY CLIP';
-    csbDB().then(db => new Promise((res, rej) => { const t = db.transaction('clips', 'readwrite'); t.objectStore('clips').put(f, id); t.oncomplete = res; t.onerror = () => rej(t.error); })).then(() => { CSBD.l.push({id, n, k:kind}); try { localStorage.setItem('s09DevAudio', JSON.stringify(CSBD.l)); } catch(e){} csbPages(); playS('ui_conf', {vol:.6}); say('Added ' + n.toLowerCase() + '. It plays through your mic.', 2.5); }).catch(() => deny('Could not save that file.')); };
-  inp.click(); }
+/* picking a clip: phones and headsets only open the gallery from a real tap, and a headset cannot show it inside VR, so this opens a screen with one big button */
+function csbDevAdd(kind){ const inVR = renderer.xr.isPresenting; if (inVR){ try { renderer.xr.getSession().end(); } catch(e){} }
+  let ov = document.getElementById('csbPick'); if (ov) ov.remove(); ov = document.createElement('div'); ov.id = 'csbPick'; ov.style.cssText = 'position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:600 15px monospace;color:#e8dcd4;text-align:center;padding:20px';
+  const pc = csbIsPC(), go = document.createElement('button'), no = document.createElement('button'), msg = document.createElement('div');
+  msg.textContent = pc ? 'Pick a sound, song or video file.' : 'Pick a video (or a voice memo) from your gallery. Its sound plays through your mic.'; msg.style.maxWidth = '420px';
+  go.textContent = pc ? 'CHOOSE A FILE' : 'OPEN PHOTOS & VIDEOS'; go.style.cssText = 'padding:22px 30px;font:700 18px monospace;letter-spacing:2px;background:#8a1208;color:#fff;border:2px solid #ff3a2a;border-radius:14px';
+  no.textContent = 'CANCEL'; no.style.cssText = 'padding:12px 24px;font:600 14px monospace;background:#222;color:#ccc;border:1px solid #555;border-radius:10px';
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = pc ? 'audio/*,video/*,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.mov' : 'video/*,audio/*,image/*'; inp.style.display = 'none';
+  const done = () => { ov.remove(); if (inVR) say('Saved. Press Enter VR to go back in.', 4); };
+  go.onclick = () => inp.click(); no.onclick = done; ov.append(msg, go, no, inp); document.body.appendChild(ov);
+  inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f){ done(); return; } if (/^image\//.test(f.type)){ msg.textContent = 'That is a photo, it has no sound. Pick a video.'; return; } if (f.size > 120e6){ msg.textContent = 'That file is too big (120 MB max).'; return; }
+    msg.textContent = 'Getting the sound out of it...'; go.disabled = true;
+    f.arrayBuffer().then(ab => new Promise((res, rej) => { if (!ac) initAudio(); ac.decodeAudioData(ab.slice(0), res, rej); }).then(buf => ({ab, buf}))).then(({buf}) => {
+      const id = 'd' + Date.now().toString(36), n = f.name.replace(/\.[^.]+$/, '').toUpperCase().slice(0, 24) || 'MY CLIP'; CSBD.buf[id] = buf;
+      return csbDB().then(db => new Promise((res, rej) => { const t = db.transaction('clips', 'readwrite'); t.objectStore('clips').put(f, id); t.oncomplete = res; t.onerror = () => rej(t.error); })).then(() => { CSBD.l.push({id, n, k:kind}); try { localStorage.setItem('s09DevAudio', JSON.stringify(CSBD.l)); } catch(e){} csbPages(); playS('ui_conf', {vol:.6}); say('Added ' + n.toLowerCase() + '. It plays through your mic.', 2.5); done(); }); })
+    .catch(() => { msg.textContent = 'Could not read the sound in that file. Try another video, or an mp3.'; go.disabled = false; }); }; }
 function csbDevDrop(id){ CSBD.l = CSBD.l.filter(q => q.id !== id); try { localStorage.setItem('s09DevAudio', JSON.stringify(CSBD.l)); } catch(e){} csbDB().then(db => db.transaction('clips', 'readwrite').objectStore('clips').delete(id)).catch(() => {}); csbPages(); }
-function csbDevStop(){ const C = CSBD.cur; if (!C) return; CSBD.cur = null; try { C.el.pause(); } catch(e){} try { C.src.disconnect(); C.mic && C.mic.disconnect(); } catch(e){} URL.revokeObjectURL(C.url); if (R && R.voice) R.voice.send(mic || null); }
-function csbDevPlay(id){ if (!ac) return; csbDevStop(); csbDB().then(db => new Promise((res, rej) => { const q = db.transaction('clips').objectStore('clips').get(id); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); })).then(f => { if (!f) return deny('That clip is gone.');
-  const url = URL.createObjectURL(f), el = document.createElement(/^video\//.test(f.type) ? 'video' : 'audio'); el.src = url; el.playsInline = true; el.muted = false;
-  const src = ac.createMediaElementSource(el), dest = ac.createMediaStreamDestination(), me = ac.createGain(); me.gain.value = .8*(typeof SV !== 'undefined' ? SV.e : 1); src.connect(dest); src.connect(me); me.connect(auMaster());
+function csbDevStop(){ const C = CSBD.cur; if (!C) return; CSBD.cur = null; try { C.src.stop(); } catch(e){} try { C.src.disconnect(); C.mic && C.mic.disconnect(); } catch(e){} if (R && R.voice) R.voice.send(mic || null); }
+/* the clip's sound is decoded once and played from memory, which phones and headsets allow without another tap */
+function csbDevBuf(id){ if (CSBD.buf[id]) return Promise.resolve(CSBD.buf[id]); return csbDB().then(db => new Promise((res, rej) => { const q = db.transaction('clips').objectStore('clips').get(id); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); })).then(f => { if (!f) throw new Error('gone'); return f.arrayBuffer(); }).then(ab => new Promise((res, rej) => ac.decodeAudioData(ab, res, rej))).then(b => (CSBD.buf[id] = b)); }
+function csbDevPlay(id){ if (!ac) return; if (ac.state === 'suspended') ac.resume().catch(() => {}); csbDevStop(); csbDevBuf(id).then(b => {
+  const src = ac.createBufferSource(), dest = ac.createMediaStreamDestination(), me = ac.createGain(); src.buffer = b; me.gain.value = .8*(typeof SV !== 'undefined' ? SV.e : 1); src.connect(dest); src.connect(me); me.connect(auMaster());
   let ms = null; if (mic){ ms = ac.createMediaStreamSource(mic); ms.connect(dest); }
-  CSBD.cur = {el, src, mic:ms, url}; if (R && R.voice) R.voice.send(dest.stream); el.onended = () => { if (CSBD.cur && CSBD.cur.el === el) csbDevStop(); }; el.play().catch(() => { deny('Could not play that file.'); csbDevStop(); }); }).catch(() => deny('Could not open that clip.')); }
+  CSBD.cur = {src, mic:ms}; if (R && R.voice) R.voice.send(dest.stream); src.onended = () => { if (CSBD.cur && CSBD.cur.src === src) csbDevStop(); }; src.start(); }).catch(() => deny('Could not play that clip.')); }
 function csbAdd(kind){ const song = kind === 'm'; let u = ''; try { u = prompt('Paste a direct link to the ' + (song ? 'song' : 'sound') + ' file (https://... ending in .mp3, .ogg, .wav or .m4a):', '') || ''; } catch(e){}
   u = u.trim(); if (!u) return; if (!csbUrlOK(u)) return deny('That link does not work. It has to start with https://');
   let n = ''; try { n = prompt('Name it:', u.split('/').pop().split('?')[0].replace(/\.[^.]+$/, '').slice(0, 24)) || ''; } catch(e){} n = (n || 'MY ' + (song ? 'SONG' : 'SOUND')).toUpperCase().slice(0, 24);
@@ -8340,8 +8355,16 @@ function csbBuf(f){ if (CSB.buf[f]) return Promise.resolve(CSB.buf[f]); return f
 function csbPlay(f, vol, at){ if (!ac || !csbOK(f)) return; csbBuf(f).then(b => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = Math.min(2.4, vol)*(typeof SV !== 'undefined' ? SV.e : 1); s.connect(g);
   if (at){ const pn = ac.createPanner(); pn.panningModel = 'HRTF'; pn.refDistance = 2; pn.setPosition(at[0], at[1], at[2]); g.connect(pn); pn.connect(auMaster()); } else g.connect(auMaster()); s.start(); }).catch(() => {}); }
 csbPages(); setTimeout(csbLoad, 1500);
+/* your own body, left standing where you went ghost, and a see-through you while you are invisible */
+/* your pose right now, in the same shape other players receive it */
+function ownPose(){ const h = headW(), e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'), f = v => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)], vr = renderer.xr.isPresenting;
+  return {n:myName, c:myColor, cs:myCosArr(), bd:bdStr(), hq:myHq, hf:myHf, hd:myHd(), r:+(e.y + rig.rotation.y).toFixed(2), p:f(h), a:f(hands[HL()].has ? hands[HL()].vis : h), b:f(hands[1 - HL()].has ? hands[1 - HL()].vis : h), t:0}; }
+function ownSnap(o){ if (OWN.snapAv){ scene.remove(OWN.snapAv.g); OWN.snapAv = null; } if (!o) return; try { const a = makeAvatar(); a.frozen = true; const pr = Object.assign({}, o, {iv:null, gz:1, t:0}); for (let i = 0; i < 30; i++) setAv(a, pr, false); a.g.visible = true; if (a.g.parent !== scene) scene.add(a.g); OWN.snapAv = a; OWN.snapPr = pr; } catch(e){ console.error('[S09] ghost body', e); } }
+function ownInvis(o){ const on = !!(o && o.iv); if (!on){ if (OWN.invAv){ scene.remove(OWN.invAv.g); OWN.invAv = null; } return; }
+  try { if (!OWN.invAv){ const a = makeAvatar(); a.g.traverse(m => { if (m.material){ const L = Array.isArray(m.material) ? m.material : [m.material]; const C = L.map(x => { const c = x.clone(); c.transparent = true; c.opacity = .28; c.depthWrite = false; if (c.color) c.color.lerp(new THREE.Color(0x8ab4ff), .4); return c; }); m.material = Array.isArray(m.material) ? C : C[0]; m.renderOrder = 4; } }); if (a.g.parent !== scene) scene.add(a.g); OWN.invAv = a; }
+    const pr = Object.assign({}, o, {iv:null}); setAv(OWN.invAv, pr, false); OWN.invAv.g.visible = true; } catch(e){ console.error('[S09] invisible body', e); } }
 /* ======================= OWNER TOYS: guns, scares, ruin-everyone, soundboard, forced music, button binds ======================= */
-const OWN = {fx:[], aura:new Map(), ban:null, banVR:null, crashEnd:0, crashEl:null, crashVR:null, lagEnd:0, lagNext:0, lagPos:null, flipEnd:0, drunkEnd:0, glitchEnd:0, dieEnd:0, chasers:[], heartEnd:0, heartNext:0, knock:0, gunM:null, laser:null, gunP:false, fireT:0, aimLbl:null, aimId:''};
+const OWN = {snapAv:null, invAv:null, gP:false, fx:[], aura:new Map(), ban:null, banVR:null, crashEnd:0, crashEl:null, crashVR:null, lagEnd:0, lagNext:0, lagPos:null, flipEnd:0, drunkEnd:0, glitchEnd:0, dieEnd:0, chasers:[], heartEnd:0, heartNext:0, knock:0, gunM:null, laser:null, gunP:false, fireT:0, aimLbl:null, aimId:''};
 const AMUSF = {lobby:'music/lobby.mp3', menu:'music/menu.mp3', wait:'music/dp_wait.mp3', intro:'music/dp_intro.mp3', betw:'music/dp_between.mp3'};
 const AMU = {cur:'', src:null, g:null, buf:{}, timer:null, nodes:[]};
 function amuStop(){ AMU.cur = ''; if (AMU.el){ try { AMU.el.pause(); AMU.el.src = ''; } catch(e){} AMU.el = null; } if (AMU.src){ try { AMU.src.stop(); } catch(e){} AMU.src = null; } if (AMU.timer){ clearInterval(AMU.timer); AMU.timer = null; } AMU.nodes.forEach(n => { try { n.stop ? n.stop() : n.disconnect(); } catch(e){} }); AMU.nodes = []; }
@@ -8504,6 +8527,7 @@ function amOwnerTick(dt){
   if (isOwner){ let gB = false, iB = false; if (vr){ for (let i = 0; i < 2; i++){ const gp = gps[i], b5 = !!(gp && gp.buttons && gp.buttons[5] && gp.buttons[5].pressed); if (hnd[i] === 'right') gB = b5; else iB = b5; } } else { gB = !!keys.KeyN; iB = !!keys.KeyM; }
     const szB = (AM.gun === 'sz' || AM.gun === 'szo') ? (vr ? gB : !!keys.KeyB) : false; if (szB && !OWN.szP && AM.gun === 'szo'){ szoMode(); } else if (szB && !OWN.szP){ AM.szM = (AM.szM || 'only') === 'only' ? 'except' : 'only'; if (AM.sz){ AM.sz.m = AM.szM; pub(); } playS('ui_conf', {vol:.6}); if (vr) pulse(1 - HL(), .4, 40);
       say(AM.szM === 'only' ? 'Mode: only ' + (AM.sz ? AM.szN : 'the target') + ' sees you.' : 'Mode: everyone but ' + (AM.sz ? AM.szN : 'the target') + ' sees you.', 2); } OWN.szP = szB; if (AM.gun === 'sz' || AM.gun === 'szo') gB = false;
+    { const bT = vr ? gB : !!keys.KeyN; if (AM.on.ghost && AM.gun !== 'sz' && AM.gun !== 'szo' && bT && !OWN.gP){ AM.gAct = !AM.gAct; ownSnap(AM.gAct ? ownPose() : null); if (AM.gAct){ const g0 = ownPose(); AM.ghost = {p:g0.p, a:g0.a, b:g0.b, r:g0.r, hd:g0.hd, hq:g0.hq, hf:g0.hf}; } playS(AM.gAct ? 'whoosh' : 'ui_back', {vol:.7, rate:AM.gAct ? .8 : 1}); if (vr) [0, 1].forEach(i => pulse(i, .5, 80)); say(AM.gAct ? 'Ghost on. Everyone sees you frozen.' : 'Ghost off.', 1.6); pub(); } OWN.gP = bT; if (!AM.on.ghost && AM.gAct){ AM.gAct = false; ownSnap(null); } }
     if (AM.hold.g !== gB || AM.hold.i !== iB){ AM.hold.g = gB; AM.hold.i = iB; if (AM.on.ghostb || AM.on.invisb) pub(); } }
   else { AM.gun = ''; AM.hold.g = AM.hold.i = false; }
   /* the gun is just a line from your hand: hold grip (right-click on PC) to show it, pull the trigger (left-click, or F) to shoot */
@@ -8556,7 +8580,8 @@ function amOwnerTick(dt){
   if (now < OWN.heartEnd && now > OWN.heartNext){ const left = (OWN.heartEnd - now)/9000; OWN.heartNext = now + 450 + left*500; playS('heart', {vol:1.4 + (1 - left)*1.2}); }
   if (OWN.knock && now > OWN.knockT){ OWN.knock--; OWN.knockT = now + 900 + Math.random()*700; const hw = headW(), a = Math.random()*Math.PI*2; playS('knock', {at:[hw.x + Math.cos(a)*3, hw.y, hw.z + Math.sin(a)*3], vol:2.2}); }
   if (OWN.chasers.length) amChaseTick(dt);
-  { const out = vr && (AM.on.ghost || (AM.on.ghostb && AM.hold.g) || AM.on.invis || (AM.on.invisb && AM.hold.i)) && amAdmin();
+  ownInvis(amAdmin() && (AM.on.invis || (AM.on.invisb && AM.hold.i)) ? Object.assign(ownPose(), {iv:1}) : null);
+  { const out = vr && (amGhostOn() || AM.on.invis || (AM.on.invisb && AM.hold.i)) && amAdmin();
     if (out && !OWN.hc){ OWN.hc = [0, 1].map(() => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({color:0xff2a1a, transparent:true, opacity:.9, depthTest:false, fog:false}); const r = new THREE.Mesh(new THREE.TorusGeometry(.075, .009, 8, 32), m); r.renderOrder = 8; g.add(r); const c = new THREE.Mesh(new THREE.SphereGeometry(.035, 14, 10), new THREE.MeshBasicMaterial({color:0xff2a1a, transparent:true, opacity:.45, depthTest:false, fog:false})); c.renderOrder = 8; g.add(c); g.visible = false; scene.add(g); return g; }); }
     if (OWN.hc) OWN.hc.forEach((g, i) => { const h = hands[i]; g.visible = !!(out && h && h.has); if (g.visible){ g.position.copy(h.vis); g.lookAt(headW()); g.children[0].scale.setScalar(1 + Math.sin(now*.006 + i)*.08); } }); }
   for (let i = OWN.fx.length - 1; i >= 0; i--){ const F = OWN.fx[i]; F.t += dt; const u = Math.min(1, F.t/F.d); F.up(F, u); if (u >= 1){ F.o.forEach(o => { scene.remove(o); if (o.material){ if (o.material.map) o.material.map.dispose(); o.material.dispose(); } if (o.geometry) o.geometry.dispose(); }); OWN.fx.splice(i, 1); } }
