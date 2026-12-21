@@ -88,7 +88,7 @@ export class Room {
 const OWNER_HASH = '0e8de4485b0160a2dd913e687f397e4e1cf26fcffea89513f80e42fc2f66d895';
 const REASONS = ['Cheating or glitching', 'Harassment or bullying', 'Hate speech', 'Inappropriate behavior', 'Inappropriate name', 'Other'];
 const ITEMS = { c500: { price: '1.99', coins: 500 }, c1500: { price: '4.99', coins: 1500 }, c4000: { price: '9.99', coins: 4000 }, vip: { price: '4.99', vip: 31 } };
-const CHUNK = 1500000, MAX_VIDEO = 60000000, KEEP = 80;
+const CHUNK = 1500000, MAX_VIDEO = 60000000, KEEP = 80, MAX_SB = 25000000;
 const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
@@ -166,6 +166,23 @@ async function reports(room, req) {
       return new Response(out.slice(a, b + 1), { status: 206, headers: { ...h, 'Content-Range': 'bytes ' + a + '-' + b + '/' + size, 'Content-Length': String(b - a + 1) } }); }
     return new Response(out, { headers: { ...h, 'Content-Length': String(size) } });
   }
+  /* the owner's soundboard: clips uploaded from one device are there on every device the owner plays on */
+  if (path === '/r/sb/up' && req.method === 'POST') {
+    if (!(await isOwner(st, url.searchParams.get('key')))) return J({ err: 'Only the owner can do that.' }, 403);
+    const len = +(req.headers.get('Content-Length') || 0); if (len > MAX_SB) return J({ err: 'That clip is too big (25 MB max).' }, 413);
+    const buf = new Uint8Array(await req.arrayBuffer()); if (!buf.length || buf.length > MAX_SB) return J({ err: 'That clip is too big (25 MB max).' }, 413);
+    const list = (await st.get('sbl')) || []; if (list.length >= 80) return J({ err: 'The soundboard is full (80 clips). Remove some first.' }, 409);
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); let n = 0; for (let o = 0; o < buf.length; o += CHUNK){ await st.put('sbc:' + id + ':' + n, buf.slice(o, o + CHUNK)); n++; }
+    list.push({ id, n, size: buf.length, name: clip(url.searchParams.get('n'), 24), k: url.searchParams.get('k') === 'm' ? 'm' : 's', type: clip(req.headers.get('Content-Type') || 'audio/mpeg', 40), at: Date.now() }); await st.put('sbl', list); return J({ ok: 1, id });
+  }
+  if (path === '/r/sb/list' && req.method === 'POST') { let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); } if (!(await isOwner(st, d.key))) return J({ err: 'Only the owner can do that.' }, 403); return J({ list: ((await st.get('sbl')) || []).map(c => ({ id: c.id, name: c.name, k: c.k, size: c.size })) }); }
+  if (path === '/r/sb/del' && req.method === 'POST') { let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); } if (!(await isOwner(st, d.key))) return J({ err: 'Only the owner can do that.' }, 403);
+    const list = (await st.get('sbl')) || [], c = list.find(x => x.id === d.id); if (c){ const ks = []; for (let i = 0; i < c.n; i++) ks.push('sbc:' + c.id + ':' + i); for (let i = 0; i < ks.length; i += 100) await st.delete(ks.slice(i, i + 100)); await st.put('sbl', list.filter(x => x.id !== d.id)); } return J({ ok: 1 }); }
+  if (path === '/r/sb/f') { if (!(await isOwner(st, url.searchParams.get('key')))) return new Response('no', { status: 403 });
+    const c = ((await st.get('sbl')) || []).find(x => x.id === url.searchParams.get('id')); if (!c) return new Response('not found', { status: 404 });
+    const ks = []; for (let i = 0; i < c.n; i++) ks.push('sbc:' + c.id + ':' + i); const out = new Uint8Array(c.size); let o = 0;
+    for (let i = 0; i < ks.length; i += 100){ const m = await st.get(ks.slice(i, i + 100)); for (const k of ks.slice(i, i + 100)){ const v = m.get(k); if (v){ out.set(new Uint8Array(v), o); o += v.byteLength; } } }
+    return new Response(out, { headers: { 'Content-Type': c.type, 'Content-Length': String(c.size), 'Cache-Control': 'private, max-age=3600' } }); }
   if (path === '/r/admin' && req.method === 'POST') {
     let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); }
     if (!(await isOwner(st, d.key))) return J({ err: 'Only the owner can do that.' }, 403);
