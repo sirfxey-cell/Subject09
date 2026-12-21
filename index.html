@@ -2628,7 +2628,7 @@ async function joinRoom(name, label, sub){
 const NET = {base:'pub-1', label:'Public Server', cur:'', jt:0, busy:false, fail:0};
 const SUBN = {tr:'Russian Roulette', dp:'Death Penalty', hns:'Hide and Seek', btm:'Be the Monster', sb:'Sandbox'}, SUBCAP = {tr:20, dp:30, hns:40, btm:40, sb:20};
 function netFam(name){ const m = /~(tr|dp|hns|btm|sb)\d*$/.exec(name || ''); return m ? m[1] : ''; }
-function netWant(){ if (typeof TBL !== 'undefined' && TBL.in) return 'tr'; if (typeof SAND !== 'undefined' && SAND.in) return 'sb'; if (state === 'arena') return 'dp'; const m = modeRoom || (state === 'level' && round && round.m); return m === 'h' ? 'hns' : m === 'b' ? 'btm' : ''; }
+function netWant(){ if (typeof TBL !== 'undefined' && TBL.in) return 'tr'; if (typeof SAND !== 'undefined' && SAND.in) return 'sb'; if (typeof GA !== 'undefined' && GA.in) return 'ga'; if (state === 'arena') return 'dp'; const m = modeRoom || (state === 'level' && round && round.m); return m === 'h' ? 'hns' : m === 'b' ? 'btm' : ''; }
 function netGo(n){ NET.busy = true; joinRoom(n, NET.label, true).catch(() => {}).finally(() => { NET.busy = false; }); }
 function netLeave(msg){ NET.base = 'pub-1'; NET.label = 'Public Server'; say(msg, 6); NET.busy = true; joinRoom('pub-1', 'Public Server').catch(() => {}).finally(() => { NET.busy = false; }); }
 setInterval(() => { try { if (!roomCap || NET.busy || !R || banned || banPend) return; const w = netWant(), f = netFam(NET.cur);
@@ -10255,6 +10255,381 @@ function sdDoorTick(dt, hw){ if (modeRoom || banPend) return; const d = Math.hyp
   if (want !== sdDoor.want){ if (sdDoor.want !== undefined) playS(want ? 'dooropen' : 'doorclose', {at:[SDX_DOOR, 2, -15.8], vol:1.4}); sdDoor.want = want; }
   if (sdDoor.open > .8 && hw.z < -15.1 && Math.abs(hw.x - SDX_DOOR) < 1.5 && performance.now() > portalLock){ portalLock = performance.now() + 2500; if (round) return deny('Finish your round first.'); sdEnter(); } }
 
+/* ======================= B4: an underground parking garage joined to a huge cold, dark service facility. About five times the size of Endless Shift ======================= */
+const GA = {in:false, built:false, g:null, O:V(4000, 0, 0), chunks:[], fix:[], pool:[], signs:[], cars:[], sparks:[], puffs:[], probeAt:V(1e9, 0, 0), probeT:0, ambT:2, breathT:2, poolT:0, cullT:0, elev:null, fog0:null, wind:null, zones:[]};
+const GDX = 8.5, GAX = 210, GAZ = 200, GCH = 3.4, FCH = 4.6;
+const gaDoor = {g:new THREE.Group(), l:null, r:null, open:0};
+const GB = {b:new Map()};
+function gaHex(c){ return [((c >> 16) & 255)/255, ((c >> 8) & 255)/255, (c & 255)/255]; }
+function gbB(mat, x, z){ const k = mat + '|' + Math.floor(x/32) + '|' + Math.floor(z/32); let B = GB.b.get(k); if (!B){ B = {mat, p:[], n:[], u:[], c:[], x:Math.floor(x/32)*32 + 16, z:Math.floor(z/32)*32 + 16}; GB.b.set(k, B); } return B; }
+function gbQ(B, v, n, uv, c){ const O = GA.O, idx = [0, 1, 2, 0, 2, 3]; idx.forEach(i => { B.p.push(v[i][0] + O.x, v[i][1], v[i][2] + O.z); B.n.push(n[0], n[1], n[2]); B.u.push(uv[i][0], uv[i][1]); B.c.push(c[0], c[1], c[2]); }); }
+const GAS = {gfloor:4, ffloor:4, wall:4, cwall:3, ceil:4, conc:3, metal:2, dpaint:2, haz:1, paint:1, grate:1.5, tile:2, frost:3, chain:1.2, wood:1.5, rubber:1, cab:1.2, rack:1.2};
+/* a box, textured by its world size; coll adds it to the walls you bump into */
+function gb(mat, x0, y0, z0, x1, y1, z1, col, coll){ if (x0 > x1){ const t = x0; x0 = x1; x1 = t; } if (y0 > y1){ const t = y0; y0 = y1; y1 = t; } if (z0 > z1){ const t = z0; z0 = z1; z1 = t; }
+  if (x1 - x0 > 33){ const m = Math.min(x1, Math.floor(x0/32)*32 + 32 > x0 + 1 ? Math.floor(x0/32)*32 + 32 : x0 + 32); gb(mat, x0, y0, z0, m, y1, z1, col, coll); gb(mat, m, y0, z0, x1, y1, z1, col, coll); return; }
+  if (z1 - z0 > 33){ const m = Math.min(z1, Math.floor(z0/32)*32 + 32 > z0 + 1 ? Math.floor(z0/32)*32 + 32 : z0 + 32); gb(mat, x0, y0, z0, x1, y1, m, col, coll); gb(mat, x0, y0, m, x1, y1, z1, col, coll); return; }
+  const B = gbB(mat, (x0 + x1)/2, (z0 + z1)/2), s = GAS[mat] || 3, c = gaHex(col === undefined ? 0xffffff : col);
+  gbQ(B, [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [1, 0, 0], [[-z1/s, y0/s], [-z0/s, y0/s], [-z0/s, y1/s], [-z1/s, y1/s]], c);
+  gbQ(B, [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [-1, 0, 0], [[z0/s, y0/s], [z1/s, y0/s], [z1/s, y1/s], [z0/s, y1/s]], c);
+  gbQ(B, [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], [0, 1, 0], [[x0/s, -z1/s], [x1/s, -z1/s], [x1/s, -z0/s], [x0/s, -z0/s]], c);
+  gbQ(B, [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0, -1, 0], [[x0/s, z0/s], [x1/s, z0/s], [x1/s, z1/s], [x0/s, z1/s]], c);
+  gbQ(B, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1], [[x0/s, y0/s], [x1/s, y0/s], [x1/s, y1/s], [x0/s, y1/s]], c);
+  gbQ(B, [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], [0, 0, -1], [[-x1/s, y0/s], [-x0/s, y0/s], [-x0/s, y1/s], [-x1/s, y1/s]], c);
+  if (coll){ const O = GA.O; lobbyBoxes.push({min:V(O.x + x0, y0, O.z + z0), max:V(O.x + x1, y1, O.z + z1), ga:1}); } }
+/* a pipe, tank or post along an axis */
+function gc(mat, ax, cx, cy, cz, r, len, col, seg, coll){ seg = seg || 8; const B = gbB(mat, cx, cz), s = GAS[mat] || 2, c = gaHex(col === undefined ? 0xffffff : col), h = len/2;
+  const P = (a, t) => { const ca = Math.cos(a)*r, sa = Math.sin(a)*r; return ax === 'y' ? [cx + ca, cy + t, cz + sa] : ax === 'x' ? [cx + t, cy + ca, cz + sa] : [cx + ca, cy + sa, cz + t]; };
+  const N = a => { const ca = Math.cos(a), sa = Math.sin(a); return ax === 'y' ? [ca, 0, sa] : ax === 'x' ? [0, ca, sa] : [ca, sa, 0]; };
+  for (let i = 0; i < seg; i++){ const a0 = i/seg*Math.PI*2, a1 = (i + 1)/seg*Math.PI*2, am = (a0 + a1)/2, u0 = a0*r/s, u1 = a1*r/s;
+    const v = ax === 'y' ? [P(a1, -h), P(a0, -h), P(a0, h), P(a1, h)] : [P(a0, -h), P(a1, -h), P(a1, h), P(a0, h)]; gbQ(B, v, N(am), [[u0, -h/s], [u1, -h/s], [u1, h/s], [u0, h/s]], c);
+    const top = ax === 'y' ? [[cx, cy + h, cz], P(a0, h), P(a1, h), P(a1, h)] : null; if (top && r > .3) gbQ(B, [[cx, cy + h, cz], P(a1, h), P(a0, h), P(a0, h)], [0, 1, 0], [[0, 0], [u1, 0], [u0, 0], [u0, 0]], c); }
+  if (coll){ const O = GA.O, e = ax === 'x' ? [h, r, r] : ax === 'y' ? [r, h, r] : [r, r, h]; lobbyBoxes.push({min:V(O.x + cx - e[0], cy - e[1], O.z + cz - e[2]), max:V(O.x + cx + e[0], cy + e[1], O.z + cz + e[2]), ga:1}); } }
+/* a flat square on the floor with its own 0..1 picture (light pools, puddles, stains) */
+function gq(mat, x, z, w, d, y, col, rot){ const B = gbB(mat, x, z), c = gaHex(col), cs = Math.cos(rot || 0), sn = Math.sin(rot || 0), pt = (a, b) => [x + a*cs - b*sn, y, z + a*sn + b*cs];
+  gbQ(B, [pt(-w/2, d/2), pt(w/2, d/2), pt(w/2, -d/2), pt(-w/2, -d/2)], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], c); }
+/* a ceiling light: the fitting, a glowing tube if it works, and a pool of light on the floor under it */
+function gfix(x, y, z, kind, ax, on, fl){ const col = kind === 'sod' ? 0xffa850 : kind === 'red' ? 0xff2a14 : kind === 'grn' ? 0x40ff80 : 0xd6e6ff, L = kind === 'cage' || kind === 'red' || kind === 'grn' ? .3 : 1.25, W = .16;
+  if (kind === 'cage' || kind === 'red' || kind === 'grn'){ gb('metal', x - .14, y - .05, z - .14, x + .14, y, z + .14, 0x50565c); gb(on ? 'glow' : 'dead', x - .1, y - .2, z - .1, x + .1, y - .05, z + .1, on ? col : 0x2a2c2e); }
+  else { const a = ax === 'x'; gb('metal', x - (a ? L : W), y - .06, z - (a ? W : L), x + (a ? L : W), y, z + (a ? W : L), 0x6a7076); gb(on ? 'glow' : 'dead', x - (a ? L - .05 : .06), y - .11, z - (a ? .06 : L - .05), x + (a ? L - .05 : .06), y - .06, z + (a ? .06 : L - .05), on ? col : 0x26282a); }
+  if (on){ GA.fix.push({p:V(GA.O.x + x, y - .3, GA.O.z + z), c:col, fl:!!fl, k:kind}); gq('refl', x, z, kind === 'red' ? 3 : 6.5, kind === 'red' ? 3 : 6.5, .012, kind === 'red' ? 0x5a0a04 : kind === 'sod' ? 0x6a4418 : 0x3a4656); } }
+/* signs: every sign is a strip cut out of one shared picture */
+function gsign(t, x, y, z, ry, w, h){ GA.signs.push({t, x, y, z, ry, w, h}); }
+/* the stuff that makes a wall look lived-in: kick strip, conduit, junction boxes, alarms, extinguishers, notices */
+function gdress(ax, c, a, b, h, th, mat){ if (b - a < 1.2 || h < 2.4 || (mat !== 'cwall' && mat !== 'wall')) return; const L = b - a, m = (a + b)/2, R = Math.random, o = th/2;
+  ax === 'x' ? gb('rubber', a, 0, c - o - .02, b, .12, c + o + .02, 0x2a2c2e) : gb('rubber', c - o - .02, 0, a, c + o + .02, .12, b, 0x2a2c2e);
+  [-1, 1].forEach(sd => { const f = c + sd*(o + .035), y = 2.15 + R()*.3; if (R() < .7){ ax === 'x' ? gc('metal', 'x', m, y, f, .022, L, 0x8a9096, 5) : gc('metal', 'z', f, y, m, .022, L, 0x8a9096, 5); }
+    for (let t = a + 1 + R()*3; t < b - .6; t += 3 + R()*5){ const k = R(), fx = c + sd*(o + .06), P = (w, y0, y1, col, d) => ax === 'x' ? gb('dpaint', t - w, y0, c + sd*o, t + w, y1, c + sd*(o + (d || .1)), col) : gb('dpaint', c + sd*o, y0, t - w, c + sd*(o + (d || .1)), y1, t + w, col);
+      if (k < .3){ P(.14, 1.9, 2.2, 0x7a8086, .1); ax === 'x' ? gc('metal', 'y', t, 2.2 + (y - 2.2)/2 + .02, fx - sd*.01, .018, Math.max(.05, y - 2.2), 0x8a9096, 5) : gc('metal', 'y', fx - sd*.01, 2.2 + (y - 2.2)/2 + .02, t, .018, Math.max(.05, y - 2.2), 0x8a9096, 5); }
+      else if (k < .4){ P(.06, 1.3, 1.45, 0xc01818, .07); } else if (k < .5){ P(.1, .9, 1.35, 0xb01414, .16); P(.04, 1.35, 1.45, 0x202020, .14); }
+      else if (k < .72){ P(.16, 1.35, 1.75, [0xe8e4d8, 0xe0d070, 0xd8dcdf][(R()*3)|0], .012); } else if (k < .82){ P(.05, 1.15, 1.27, 0xd8d8d0, .03); } } }); }
+/* a wall along x (at z) or along z (at x), with door gaps */
+function gwx(z, x0, x1, h, gaps, mat, col, th){ th = th || .3; let a = Math.min(x0, x1); const e = Math.max(x0, x1), G = (gaps || []).slice().sort((p, q) => p[0] - q[0]);
+  G.forEach(g => { if (g[0] > a){ gb(mat || 'cwall', a, 0, z - th/2, g[0], h, z + th/2, col || 0xffffff, true); gdress('x', z, a, g[0], h, th, mat || 'cwall'); } gb(mat || 'cwall', g[0], g[2] || 2.3, z - th/2, g[1], h, z + th/2, col || 0xffffff, true); gb('metal', g[0] - .08, 0, z - th/2 - .04, g[0], g[2] || 2.3, z + th/2 + .04, 0x5a6066); gb('metal', g[1], 0, z - th/2 - .04, g[1] + .08, g[2] || 2.3, z + th/2 + .04, 0x5a6066); a = g[1]; });
+  if (e > a){ gb(mat || 'cwall', a, 0, z - th/2, e, h, z + th/2, col || 0xffffff, true); gdress('x', z, a, e, h, th, mat || 'cwall'); } }
+function gwz(x, z0, z1, h, gaps, mat, col, th){ th = th || .3; let a = Math.min(z0, z1); const e = Math.max(z0, z1), G = (gaps || []).slice().sort((p, q) => p[0] - q[0]);
+  G.forEach(g => { if (g[0] > a){ gb(mat || 'cwall', x - th/2, 0, a, x + th/2, h, g[0], col || 0xffffff, true); gdress('z', x, a, g[0], h, th, mat || 'cwall'); } gb(mat || 'cwall', x - th/2, g[2] || 2.3, g[0], x + th/2, h, g[1], col || 0xffffff, true); gb('metal', x - th/2 - .04, 0, g[0] - .08, x + th/2 + .04, g[2] || 2.3, g[0], 0x5a6066); gb('metal', x - th/2 - .04, 0, g[1], x + th/2 + .04, g[2] || 2.3, g[1] + .08, 0x5a6066); a = g[1]; });
+  if (e > a){ gb(mat || 'cwall', x - th/2, 0, a, x + th/2, h, e, col || 0xffffff, true); gdress('z', x, a, e, h, th, mat || 'cwall'); } }
+/* ---------- textures ---------- */
+function gaTex(){ const n = (g, w, h, k, a, c) => { for (let i = 0; i < k; i++){ g.fillStyle = 'rgba(' + c + ',' + (Math.random()*a) + ')'; g.fillRect(Math.random()*w, Math.random()*h, 1 + Math.random()*2, 1 + Math.random()*2); } };
+  const blot = (g, w, h, k, r, a, c) => { for (let i = 0; i < k; i++){ const x = Math.random()*w, y = Math.random()*h, rr = r*(.3 + Math.random()), gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(' + c + ',' + a*Math.random() + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr*2, rr*2); } };
+  const streak = (g, w, h, k, a) => { for (let i = 0; i < k; i++){ const x = Math.random()*w, L = h*(.2 + Math.random()*.8), gr = g.createLinearGradient(0, 0, 0, L); gr.addColorStop(0, 'rgba(20,24,26,' + a + ')'); gr.addColorStop(1, 'rgba(20,24,26,0)'); g.fillStyle = gr; g.fillRect(x, 0, 2 + Math.random()*9, L); } };
+  const T = {};
+  T.gfloor = mkTex(1024, 1024, (g, w, h) => { g.fillStyle = '#4a4d50'; g.fillRect(0, 0, w, h); blot(g, w, h, 80, 220, .2, '20,22,24'); blot(g, w, h, 40, 160, .12, '110,114,118'); n(g, w, h, 40000, .22, '10,10,10'); n(g, w, h, 12000, .15, '160,165,170');
+    for (let i = 0; i < 14; i++) blot(g, w, h, 1, 70, .55, '8,8,6'); for (let i = 0; i < 4; i++){ g.strokeStyle = 'rgba(10,10,10,.18)'; g.lineWidth = 18; g.beginPath(); let x = Math.random()*w; g.moveTo(x, 0); for (let y = 0; y <= h; y += 64){ x += (Math.random() - .5)*40; g.lineTo(x, y); } g.stroke(); }
+    g.strokeStyle = 'rgba(15,15,15,.6)'; g.lineWidth = 1.4; for (let i = 0; i < 7; i++){ g.beginPath(); let x = Math.random()*w, y = Math.random()*h; g.moveTo(x, y); for (let k = 0; k < 9; k++){ x += (Math.random() - .5)*60; y += (Math.random() - .5)*60; g.lineTo(x, y); } g.stroke(); } });
+  T.ffloor = mkTex(512, 512, (g, w, h) => { g.fillStyle = '#5a6064'; g.fillRect(0, 0, w, h); blot(g, w, h, 40, 120, .16, '20,24,26'); n(g, w, h, 12000, .14, '10,10,10'); g.strokeStyle = 'rgba(20,22,24,.5)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); });
+  T.wall = mkTex(512, 512, (g, w, h) => { g.fillStyle = '#74777a'; g.fillRect(0, 0, w, h); blot(g, w, h, 40, 140, .14, '30,32,34'); n(g, w, h, 16000, .2, '20,20,20'); streak(g, w, h, 14, .35);
+    g.strokeStyle = 'rgba(30,30,30,.45)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); g.fillStyle = 'rgba(20,20,20,.6)'; [[64, 64], [448, 64], [64, 448], [448, 448], [256, 64], [256, 448]].forEach(q => { g.beginPath(); g.arc(q[0], q[1], 6, 0, 7); g.fill(); });
+    const gr = g.createLinearGradient(0, h*.8, 0, h); gr.addColorStop(0, 'rgba(30,40,30,0)'); gr.addColorStop(1, 'rgba(30,40,30,.35)'); g.fillStyle = gr; g.fillRect(0, h*.8, w, h*.2); });
+  T.cwall = mkTex(512, 512, (g, w, h) => { g.fillStyle = '#8a9290'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 64) for (let x = (y/64)%2 ? -64 : 0; x < w; x += 128){ const v = 126 + Math.random()*16|0; g.fillStyle = 'rgb(' + (v - 6) + ',' + v + ',' + (v - 2) + ')'; g.fillRect(x + 2, y + 2, 124, 60); }
+    n(g, w, h, 9000, .15, '20,20,20'); streak(g, w, h, 6, .25); blot(g, w, h, 10, 90, .12, '40,30,20'); });
+  T.ceil = mkTex(512, 512, (g, w, h) => { g.fillStyle = '#56595c'; g.fillRect(0, 0, w, h); blot(g, w, h, 40, 140, .18, '20,20,22'); n(g, w, h, 12000, .2, '10,10,10'); blot(g, w, h, 6, 100, .3, '70,60,40'); });
+  T.conc = mkTex(256, 256, (g, w, h) => { g.fillStyle = '#86898c'; g.fillRect(0, 0, w, h); blot(g, w, h, 20, 70, .15, '30,30,32'); n(g, w, h, 5000, .2, '20,20,20'); });
+  T.metal = mkTex(256, 256, (g, w, h) => { g.fillStyle = '#9aa0a6'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y++){ g.fillStyle = 'rgba(255,255,255,' + Math.random()*.06 + ')'; g.fillRect(0, y, w, 1); } n(g, w, h, 3000, .2, '30,30,30'); blot(g, w, h, 8, 50, .25, '90,60,30'); });
+  T.dpaint = mkTex(256, 256, (g, w, h) => { g.fillStyle = '#a7acae'; g.fillRect(0, 0, w, h); n(g, w, h, 3000, .12, '20,20,20'); g.strokeStyle = 'rgba(30,30,30,.5)'; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, h - 16); for (let y = 30; y < 90; y += 8){ g.fillStyle = 'rgba(20,20,20,.5)'; g.fillRect(40, y, w - 80, 3); } blot(g, w, h, 5, 40, .2, '90,60,30'); });
+  T.haz = mkTex(128, 128, (g, w, h) => { g.fillStyle = '#e0b020'; g.fillRect(0, 0, w, h); g.fillStyle = '#141414'; for (let i = -2; i < 4; i++){ g.beginPath(); g.moveTo(i*48, h); g.lineTo(i*48 + 24, h); g.lineTo(i*48 + 24 + h, 0); g.lineTo(i*48 + h, 0); g.fill(); } n(g, w, h, 900, .3, '30,30,30'); });
+  T.paint = mkTex(64, 64, (g, w, h) => { g.fillStyle = '#e8e8e4'; g.fillRect(0, 0, w, h); n(g, w, h, 500, .35, '40,40,40'); });
+  T.grate = mkTex(128, 128, (g, w, h) => { g.fillStyle = '#1a1c1e'; g.fillRect(0, 0, w, h); g.fillStyle = '#6a6f74'; for (let i = 0; i < w; i += 16){ g.fillRect(i, 0, 4, h); g.fillRect(0, i, w, 3); } n(g, w, h, 600, .3, '90,60,30'); });
+  T.tile = mkTex(256, 256, (g, w, h) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++){ const v = 196 + Math.random()*16|0; g.fillStyle = 'rgb(' + (v - 6) + ',' + v + ',' + v + ')'; g.fillRect(x*64, y*64, 64, 64); } g.strokeStyle = 'rgba(60,64,64,.9)'; g.lineWidth = 2; for (let k = 0; k <= 4; k++){ g.beginPath(); g.moveTo(k*64, 0); g.lineTo(k*64, h); g.moveTo(0, k*64); g.lineTo(w, k*64); g.stroke(); } blot(g, w, h, 10, 60, .18, '60,50,30'); n(g, w, h, 3000, .12, '30,30,30'); });
+  T.frost = mkTex(256, 256, (g, w, h) => { g.fillStyle = '#c9dbe6'; g.fillRect(0, 0, w, h); blot(g, w, h, 30, 60, .3, '255,255,255'); n(g, w, h, 8000, .4, '255,255,255'); n(g, w, h, 2000, .15, '60,90,110'); });
+  T.chain = mkTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#9aa0a4'; g.lineWidth = 3; for (let i = -h; i < w + h; i += 16){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i + h, 0); g.lineTo(i, h); g.stroke(); } });
+  T.wood = mkTex(256, 256, (g, w, h) => { g.fillStyle = '#9a7a52'; g.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++){ g.fillStyle = 'rgba(60,40,20,' + Math.random()*.25 + ')'; g.fillRect(0, Math.random()*h, w, 1 + Math.random()*3); } g.fillStyle = 'rgba(40,25,10,.6)'; [0, 85, 170].forEach(y => g.fillRect(0, y, w, 4)); });
+  T.cab = mkTex(256, 256, (g, w, h) => { g.fillStyle = '#7d8a86'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(20,20,20,.7)'; g.lineWidth = 3; g.strokeRect(10, 10, w - 20, h - 20); g.strokeRect(10, 10, (w - 20)/2, h - 20); for (let y = 40; y < 110; y += 7){ g.fillStyle = 'rgba(15,15,15,.55)'; g.fillRect(30, y, 60, 3); g.fillRect(w/2 + 30, y, 60, 3); } g.fillStyle = '#d8b020'; g.fillRect(w/2 - 70, 150, 40, 30); g.fillStyle = '#111'; g.font = 'bold 22px monospace'; g.fillText('!', w/2 - 55, 174); n(g, w, h, 2000, .15, '20,20,20'); });
+  T.rack = mkTex(256, 256, (g, w, h) => { g.fillStyle = '#101214'; g.fillRect(0, 0, w, h); for (let y = 6; y < h; y += 16){ g.fillStyle = '#1c2024'; g.fillRect(6, y, w - 12, 12); for (let x = 14; x < w - 20; x += 7){ g.fillStyle = 'rgba(80,90,100,.6)'; g.fillRect(x, y + 3, 3, 6); } } });
+  T.rubber = mkTex(64, 64, (g, w, h) => { g.fillStyle = '#18191a'; g.fillRect(0, 0, w, h); n(g, w, h, 400, .2, '80,80,80'); });
+  T.pool = mkTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  T.puddle = mkTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#fff'; g.beginPath(); for (let a = 0; a < 6.3; a += .3){ const r = 80 + Math.random()*40; g.lineTo(128 + Math.cos(a)*r, 128 + Math.sin(a)*r*.8); } g.fill(); });
+  T.tire = mkTex(128, 512, (g, w, h) => { g.clearRect(0, 0, w, h); [32, 96].forEach(x => { for (let y = 0; y < h; y += 2){ g.fillStyle = 'rgba(8,8,8,' + (.25 + Math.random()*.25)*Math.sin(y/h*Math.PI) + ')'; g.fillRect(x - 12 + Math.sin(y*.01)*6, y, 24, 2); } }); });
+  T.puff = mkTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(230,240,255,.9)'); gr.addColorStop(1, 'rgba(230,240,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  return T; }
+function gaMats(T){ const st = (map, o) => new THREE.MeshStandardMaterial(Object.assign({map, vertexColors:true, roughness:.85, metalness:0}, o || {}));
+  const ph = (map, o) => new THREE.MeshPhongMaterial(Object.assign({map, vertexColors:true, shininess:70, specular:0x5a646e}, o || {}));
+  const M = {gfloor:ph(T.gfloor, {shininess:90, specular:0x6a7480}), ffloor:ph(T.ffloor, {shininess:60}), tile:ph(T.tile, {shininess:80}), frost:ph(T.frost, {shininess:40, specular:0x8aa8c0}),
+    wall:st(T.wall), cwall:st(T.cwall, {roughness:.8}), ceil:st(T.ceil, {roughness:.95}), conc:st(T.conc), metal:st(T.metal, {roughness:.45, metalness:.6}), dpaint:st(T.dpaint, {roughness:.6, metalness:.3}), haz:st(T.haz, {roughness:.7}),
+    paint:st(T.paint, {roughness:.6}), grate:st(T.grate, {roughness:.6, metalness:.5}), chain:st(T.chain, {transparent:true, alphaTest:.4, side:THREE.DoubleSide, roughness:.5, metalness:.6}), wood:st(T.wood), cab:st(T.cab, {roughness:.55, metalness:.35}), rack:st(T.rack, {roughness:.5, metalness:.4}), rubber:st(T.rubber, {roughness:.95}),
+    decal:new THREE.MeshBasicMaterial({map:T.tire, transparent:true, depthWrite:false, color:0x000000, opacity:.85, vertexColors:true, polygonOffset:true, polygonOffsetFactor:-1}),
+    glow:new THREE.MeshBasicMaterial({vertexColors:true, fog:false}), dead:new THREE.MeshStandardMaterial({vertexColors:true, roughness:.4}),
+    refl:new THREE.MeshBasicMaterial({map:T.pool, vertexColors:true, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, fog:true}),
+    water:new THREE.MeshPhongMaterial({color:0x0a1418, transparent:true, opacity:.78, shininess:140, specular:0xaabbcc, vertexColors:true}),
+    puddle:new THREE.MeshPhongMaterial({map:T.puddle, transparent:true, alphaTest:.3, color:0x050708, shininess:160, specular:0x9aa8b8, vertexColors:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2}),
+    glass:new THREE.MeshPhongMaterial({color:0x0a1014, transparent:true, opacity:.55, shininess:120, specular:0x8899aa, vertexColors:true}), strip:new THREE.MeshStandardMaterial({color:0xcfe0e8, transparent:true, opacity:.35, roughness:.2, vertexColors:true, side:THREE.DoubleSide, depthWrite:false})};
+  ['gfloor', 'ffloor', 'tile', 'frost', 'water', 'puddle', 'glass'].forEach(k => probeMat(M[k], k === 'water' || k === 'puddle' ? .85 : k === 'glass' ? .7 : .42, k === 'gfloor' ? 1.2 : .8, true));
+  return M; }
+/* ---------- the layout ---------- */
+const GA_L = 400, GA_M = 56; /* the garage repeats every 400 m north to south, and the copy past each end makes the wrap invisible */
+function gaBuild(){ if (GA.built) return; GA.built = true; const T = gaTex(), M = gaMats(T); GA.M = M; GA.T = T; const G = new THREE.Group(); G.visible = false; scene.add(G); GA.g = G;
+  const prand = (a, b, c) => { let h = (a*73856093) ^ (b*19349663) ^ (c*83492791); h = (h ^ (h >>> 13))*1274126177; h ^= h >>> 16; return ((h >>> 0) % 100000)/100000; };
+  const R = esRand(4242), pick = a => a[(R()*a.length)|0];
+  /* ===================== THE GARAGE (west), endless to the north and south ===================== */
+  const GX0 = -210, GX1 = -5.6, ZA = -GAZ - GA_M, ZB = GAZ + GA_M, wz = z => ((Math.round(z) % GA_L) + GA_L) % GA_L;
+  for (let x = GX0; x < GX1; x += 32) for (let z = ZA; z < ZB; z += 32){ const x1 = Math.min(GX1, x + 32), z1 = Math.min(ZB, z + 32); gb('gfloor', x, -.3, z, x1, 0, z1, 0xffffff); gb('ceil', x, GCH, z, x1, GCH + .3, z1, 0xffffff); }
+  const MODS = 12, MW = (GX1 - GX0)/MODS, BAY = 8, SW = BAY/3, ZONES = 'ABCDEFGHJKLM';
+  for (let j = Math.floor(ZA/BAY); j <= Math.ceil(ZB/BAY); j++){ const z = j*BAY, jj = ((j % 50) + 50) % 50, cross = jj % 10 === 5;
+    /* beams across the ceiling, a drain line, sprinklers */
+    gb('conc', GX0, GCH - .55, z - .22, GX1, GCH, z + .22, 0xb4b6b8);
+    for (let k = 0; k < MODS; k++){ const x0 = GX0 + k*MW, ax = x0 + MW/2;
+      if (k > 0){ gb('conc', x0 - .3, 0, z - .3, x0 + .3, GCH, z + .3, 0xc0c2c4, true); gb('haz', x0 - .31, .14, z - .31, x0 + .31, 1.05, z + .31, 0xffffff); gb('conc', x0 - .36, 0, z - .36, x0 + .36, .14, z + .36, 0x8a8c8e); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(q => gb('metal', x0 + q[0]*.31 - .025, .14, z + q[1]*.31 - .025, x0 + q[0]*.31 + .025, 1.4, z + q[1]*.31 + .025, 0x9aa0a6)); gb('conc', x0 - .34, GCH - .3, z - .34, x0 + .34, GCH - .55, z + .34, 0xb0b2b4);
+        if (prand(k, jj, 3) < .12){ gb('dpaint', x0 + .31, 1, z - .2, x0 + .45, 1.6, z + .2, 0xb02020); } if (cross && prand(k, jj, 9) < 1) gsign('z|' + ZONES[k] + (jj < 25 ? '1' : '2'), x0 + .32, 2.2, z, Math.PI/2, .55, .55), gsign('z|' + ZONES[k] + (jj < 25 ? '1' : '2'), x0 - .32, 2.2, z, -Math.PI/2, .55, .55); }
+      /* aisle lights */
+      const on = prand(k, jj, 1) < .72; gfix(ax, GCH - .02, z + BAY/2, 'tube', 'z', on, prand(k, jj, 2) < .1);
+      if (cross){ /* cross aisle: arrows, speed bump, no cars */ gb('paint', ax - .1, 0, z + 1.5, ax + .1, .006, z + 3.5, 0xd8d8d2); if (k % 3 === 1) gb('haz', x0 + 1, 0, z + BAY/2 - .2, x0 + MW - 1, .07, z + BAY/2 + .2, 0xffffff); continue; }
+      if (prand(k, jj, 4) < .3) gb('paint', ax - .08, 0, z + 2, ax + .08, .006, z + 6, 0xd0d0c8);
+      /* stalls on both sides of the aisle */
+      [[x0 + .4, x0 + 5.2, 1], [x0 + MW - 5.2, x0 + MW - .4, -1]].forEach((row, side) => { for (let s = 0; s < 3; s++){ const zs = z + s*SW, sid = jj*6 + side*3 + s;
+        gb('paint', row[0], 0, zs - .05, row[1], .006, zs + .05, 0xdcdcd4); const cz = zs + SW/2, cx = (row[0] + row[1])/2, rr = prand(k, sid, 5);
+        if (rr < .42) GA.cars.push({x:cx, z:cz, ry:(prand(k, sid, 6) < .5 ? 0 : Math.PI) + (row[2] > 0 ? Math.PI/2 : -Math.PI/2) + (prand(k, sid, 7) - .5)*.08, c:prand(k, sid, 8), cov:prand(k, sid, 11) < .07});
+        else { const wx = row[2] > 0 ? row[0] + .6 : row[1] - .6; gb('conc', wx - .1, 0, cz - .8, wx + .1, .12, cz + .8, 0x9a9c9e); if (rr > .93) gq('puddle', cx, cz, 2.4, 1.8, .008, 0xffffff, rr*9); else if (rr > .86) gq('puddle', cx, cz, 1.2, 1.4, .008, 0x2a2010, rr*7); } } });
+      /* pipes on the ceiling, every module */
+      if (k % 2 === 0){ gb('metal', ax - .55, GCH - 1.15, z, ax + .55, GCH - .7, z + BAY, 0x8e949a); for (let f = .6; f < BAY; f += 1.6){ gb('metal', ax - .58, GCH - 1.18, z + f - .03, ax + .58, GCH - .67, z + f + .03, 0x70767c); } [1.2, 5.2].forEach(f => [-1, 1].forEach(sd => gb('metal', ax + sd*.5 - .01, GCH - .7, z + f - .01, ax + sd*.5 + .01, GCH - .55, z + f + .01, 0x50565c))); if (prand(k, jj, 13) < .5) gb('grate', ax - .4, GCH - 1.16, z + 3, ax + .4, GCH - 1.15, z + 3.8, 0xffffff); }
+      for (let f = 1.3; f < BAY; f += 2.7) gc('metal', 'y', x0 + 2.2, GCH - .85, z + f, .025, .14, 0xc0c4c8, 5);
+      if (prand(k, jj, 14) < .3){ gb('grate', ax - .3, 0, z + 1.6, ax + .3, .012, z + 2.3, 0xffffff); gq('puddle', ax + .2, z + 2.4, 2.2, 3.4, .007, 0xffffff, prand(k, jj, 15)*6); }
+      if (prand(k, jj, 16) < .45) gq('decal', ax + (prand(k, jj, 17) - .5)*3, z + BAY/2, 1.6, BAY, .006, 0xffffff, (prand(k, jj, 18) - .5)*.25);
+      if (cross && k % 4 === 2){ gb('haz', ax - 3, 2.05, z + BAY/2 - .06, ax + 3, 2.2, z + BAY/2 + .06, 0xffffff); [-2.8, 2.8].forEach(o => gc('metal', 'y', ax + o, 2.2 + (GCH - .55 - 2.2)/2, z + BAY/2, .01, GCH - .55 - 2.2, 0x9aa0a6, 4)); gsign('w|CLEARANCE  2.1 m', ax, 2.32, z + BAY/2 + .07, 0, 1.6, .2); }
+      const pr = prand(k, jj, 19); if (pr < .04){ for (let q = 0; q < 3; q++){ const cxq = ax - 2 + q*1.6; gb('dpaint', cxq - .2, 0, z + 2 - .2, cxq + .2, .04, z + 2 + .2, 0xd05010); gc('dpaint', 'y', cxq, .38, z + 2, .09, .7, 0xe06010, 8); gc('paint', 'y', cxq, .45, z + 2, .1, .1, 0xe8e8e8, 8); } }
+      else if (pr < .08){ for (let q = 0; q < 4; q++) gc('rubber', 'y', x0 + .9 + q*.5, .28, z + .7 + (q%2)*.4, .26 + (q%3)*.05, .56, 0x151617, 7, q === 0); }
+      else if (pr < .1){ const tx = ax + 1.6, tz = z + 4; gb('metal', tx - .3, .1, tz - .45, tx + .3, .14, tz + .45, 0x9aa0a6); for (let y = .2; y < .9; y += .14) gb('metal', tx - .3, y, tz - .45, tx + .3, y + .015, tz + .45, 0xa8aeb4); gb('metal', tx - .31, .9, tz - .46, tx + .31, .93, tz + .46, 0x9aa0a6); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(q2 => gc('rubber', 'x', tx + q2[0]*.26, .06, tz + q2[1]*.4, .06, .04, 0xffffff, 6)); }
+      gc('dpaint', 'z', x0 + 2.2, GCH - .75, z + BAY/2, .05, BAY, 0xa02020, 6); gc('metal', 'z', x0 + MW - 2.6, GCH - .4, z + BAY/2, .14, BAY, 0x6a7076, 8); gb('metal', x0 + 3.4, GCH - .9, z, x0 + 3.9, GCH - .85, z + BAY, 0x585e64);
+      if (prand(k, jj, 12) < .05) gfix(x0 + 2.2, GCH - .02, z + 1, 'red', 'x', true);
+    } }
+  /* ===================== rooms behind the garage's west wall (in the middle of the garage, never near the wrap) ===================== */
+  const WR = (z0, z1, depth, h) => { gwx(z0, GX0 - depth, GX0, h || GCH, [], 'wall'); gwx(z1, GX0 - depth, GX0, h || GCH, [], 'wall'); gwz(GX0 - depth, z0, z1, h || GCH, [], 'wall'); gb('ffloor', GX0 - depth, -.3, z0, GX0, 0, z1, 0xd0d4d8); gb('ceil', GX0 - depth, h || GCH, z0, GX0, (h || GCH) + .3, z1, 0xffffff); };
+  /* the arrival lobby with the elevator back up: z -12..12 */
+  WR(-12, 12, 14); gb('tile', GX0 - 14, 0, -12, GX0, .01, 12, 0xd8dce0);
+  gb('glass', GX0 - .05, 2.6, -3, GX0 + .05, GCH, 3, 0xffffff); gsign('w|LEVEL B4', GX0 + .2, 2.95, -6, Math.PI/2, 2.6, .5); gsign('w|ELEVATORS', GX0 + .2, 2.95, 6, Math.PI/2, 2.6, .5);
+  const EX = GX0 - 14; [-5, 0, 5].forEach((ez, i) => { gb('metal', EX + .05, 0, ez - 1.15, EX + .25, 2.5, ez - .95, 0x8a9096); gb('metal', EX + .05, 0, ez + .95, EX + .25, 2.5, ez + 1.15, 0x8a9096); gb('metal', EX + .05, 2.5, ez - 1.15, EX + .25, 2.75, ez + 1.15, 0x8a9096);
+    gb('dpaint', EX + .3, 1.1, ez + 1.4, EX + .36, 1.5, ez + 1.6, 0x404448); gb('glow', EX + .36, 1.32, ez + 1.47, EX + .38, 1.4, ez + 1.53, i === 1 ? 0xff9a30 : 0x3a2a10);
+    if (i !== 1){ gb('metal', EX + .1, 0, ez - .95, EX + .2, 2.5, ez + .95, 0x9aa0a6); gb('paint', EX + .21, 0, ez - .01, EX + .22, 2.5, ez + .01, 0x202020); } else gsign('w|' + 'B4  >  LOBBY', EX + .3, 2.95, ez, Math.PI/2, 1.8, .3); });
+  GA.elev = {x:EX, z:0}; gfix(GX0 - 7, GCH - .02, -6, 'tube', 'x', true); gfix(GX0 - 7, GCH - .02, 6, 'tube', 'x', true, true);
+  [[-11.5, 1], [11.5, -1]].forEach(q => { gb('dpaint', GX0 - 10, 0, q[0] - .3*q[1], GX0 - 4, .45, q[0], 0x4a5058, true); }); gb('rubber', GX0 - 3, 0, -1.5, GX0 - 1, .01, 1.5, 0xffffff);
+  /* elevator cab, the way out */
+  gwx(-1.2, EX - 2.4, EX, 2.8, [], 'metal', 0x9aa0a6); gwx(1.2, EX - 2.4, EX, 2.8, [], 'metal', 0x9aa0a6); gwz(EX - 2.4, -1.2, 1.2, 2.8, [], 'metal', 0x9aa0a6); gb('ffloor', EX - 2.4, -.3, -1.2, EX, 0, 1.2, 0x6a6a6a); gb('metal', EX - 2.4, 2.8, -1.2, EX, 3, 1.2, 0x9aa0a6); gfix(EX - 1.2, 2.78, 0, 'cage', 'x', true);
+  GA.eDoor = [-1, 1].map(s => { const m = new THREE.Mesh(new THREE.BoxGeometry(.1, 2.5, .95), new THREE.MeshStandardMaterial({color:0x9aa0a6, roughness:.35, metalness:.8})); m.position.set(GA.O.x + EX + .15, 1.25, GA.O.z + s*.475); G.add(m); return m; });
+  /* stairwells, a security office, a trash room, a storage room and a sealed exit ramp */
+  [[-96, -84], [84, 96]].forEach((q, i) => { WR(q[0], q[1], 9, 9); gsign('g|EXIT  STAIRS', GX0 + .2, 2.6, (q[0] + q[1])/2, Math.PI/2, 1.6, .35); gfix(GX0 + .4, 2.95, (q[0] + q[1])/2, 'grn', 'x', true);
+    for (let s = 0; s < 16; s++) gb('conc', GX0 - 2 - s*.42, 0, q[0] + .3, GX0 - 2.42 - s*.42, (s + 1)*.2, q[0] + 2.4, 0x9a9c9e, true); gb('conc', GX0 - 9, 3.2, q[0] + .3, GX0 - 8.7, 3.4, q[1] - .3, 0x9a9c9e, true);
+    gb('dpaint', GX0 - 9, 3.4, q[0] + .5, GX0 - 8.85, 5.6, q[0] + 2.2, 0x6a2020); gsign('r|NO ACCESS', GX0 - 8.84, 6, q[0] + 1.35, Math.PI/2, 1.4, .3); gfix(GX0 - 5, 8.9, (q[0] + q[1])/2, 'cage', 'x', i === 0, true);
+    gc('metal', 'x', GX0 - 5.5, 1.1 + 1.6, q[0] + 2.5, .03, 7, 0xb0a020, 6); });
+  WR(-58, -42, 8); gb('glass', GX0 - .25, 1, -56, GX0 - .15, 2.2, -48, 0xffffff); gb('wall', GX0 - .4, 0, -56, GX0, 1, -48, 0xffffff, true); gb('glass', GX0 - .4, 1, -56, GX0, 2.2, -48, 0xffffff); lobbyBoxes.push({min:V(GA.O.x + GX0 - .4, 0, GA.O.z - 56), max:V(GA.O.x + GX0, 2.2, GA.O.z - 48), ga:1});
+  gsign('w|SECURITY', GX0 + .2, 2.7, -52, Math.PI/2, 1.8, .35); gb('wood', GX0 - 3, 0, -56, GX0 - .6, .78, -48.5, 0x5a4a3a, true); for (let i = 0; i < 4; i++){ gb('rack', GX0 - 2.6, .78, -55.6 + i*1.8, GX0 - 2.2, 1.3, -54.4 + i*1.8, 0xffffff); gb('glow', GX0 - 2.19, .85, -55.5 + i*1.8, GX0 - 2.18, 1.24, -54.5 + i*1.8, i === 2 ? 0x101418 : 0x506a78); } gfix(GX0 - 4, GCH - .02, -50, 'tube', 'z', true, true);
+  WR(48, 64, 10); gsign('y|REFUSE', GX0 + .2, 3.1, 56, Math.PI/2, 1.6, .3); [50.5, 54.5, 58.5].forEach(z => { gb('dpaint', GX0 - 9, 0, z - 1, GX0 - 7.2, 1.3, z + 1, 0x2a5a3a, true); gb('dpaint', GX0 - 9.1, 1.3, z - 1.05, GX0 - 7.1, 1.4, z + 1.05, 0x1a3a2a); }); gq('puddle', GX0 - 5, 56, 4, 3, .008, 0x3a2a10, 1); gfix(GX0 - 5, GCH - .02, 56, 'cage', 'x', false);
+  WR(-132, -116, 7); gsign('w|STORAGE', GX0 + .2, 2.6, -124, Math.PI/2, 1.4, .3); for (let i = 0; i < 9; i++) gb('wood', GX0 - 6.6 + (i%3)*1.9, (i/3|0)*.9, -131 + (i*1.7)%12, GX0 - 5.2 + (i%3)*1.9, (i/3|0)*.9 + .85, -129.8 + (i*1.7)%12, 0x8a6a42, true);
+  /* sealed ramp up to the street: you can walk up it to the shutter */
+  for (let s = 0; s < 34; s++){ const y = (s + 1)*.1; gb('gfloor', GX0 - s*1.2 - 1.2, 0, 121, GX0 - s*1.2, y, 135, 0xc8cacc, true); } gwx(121, GX0 - 42, GX0, 8, [], 'wall'); gwx(135, GX0 - 42, GX0, 8, [], 'wall'); gb('ceil', GX0 - 42, 7.2, 121, GX0, 7.5, 135, 0xffffff);
+  gb('metal', GX0 - 41.6, 3.4, 121, GX0 - 41.2, 7.2, 135, 0x7a8086, true); for (let y = 3.5; y < 7.2; y += .18) gb('metal', GX0 - 41.2, y, 121.2, GX0 - 41.1, y + .03, 134.8, 0x4a4e52); gsign('r|EXIT CLOSED', GX0 - 41, 5.2, 128, Math.PI/2, 3, .55); gb('haz', GX0 - 3, .9, 121.5, GX0 - 2.8, 1, 134.5, 0xffffff); gb('dpaint', GX0 - 3, 0, 121.5, GX0 - 2.7, 1, 122, 0x202020, true);
+  gfix(GX0 - 20, 5.6, 128, 'sod', 'x', true, true); gfix(GX0 - 36, 6.4, 128, 'sod', 'x', false);
+  gwz(GX0 - .2, ZA, ZB, GCH, [[-3, 3, 2.6], [-92, -88, 2.3], [88, 92, 2.3], [-56, -48, 2.2], [-46, -44.5, 2.2], [52, 60, 3], [-125, -123.6, 2.2], [121, 135, GCH]], 'wall', 0xffffff, .4);
+  /* ===================== the separation wall and the service doors into the facility ===================== */
+  const XC = [-4.2, 40, 95, 150], ZC = [-150, -60, 20, 110];
+  gwz(-5.6, ZA, ZB, GCH, ZC.map(z => [z - 1.1, z + 1.1, 2.3]), 'wall');
+  ZC.forEach(z => { gsign('y|SERVICE  CORRIDOR', -5.85, 2.75, z, -Math.PI/2, 2.2, .35); gfix(-6.2, 3.0, z - 2, 'red', 'x', true); gb('haz', -7.2, 0, z - 1.1, -5.6, .01, z + 1.1, 0xffffff); });
+  gb('wall', -5.6, GCH, ZA, -5.4, FCH, ZB, 0xffffff);
+  /* ===================== THE FACILITY (east) ===================== */
+  for (let x = -5.6; x < GAX; x += 32) for (let z = -GAZ; z < GAZ; z += 32){ const x1 = Math.min(GAX, x + 32), z1 = Math.min(GAZ, z + 32); gb('ffloor', x, -.3, z, x1, 0, z1, 0xffffff); gb('ceil', x, FCH, z, x1, FCH + .3, z1, 0xd0d0d0); }
+  gwx(-GAZ, -5.6, GAX, FCH, [], 'wall'); gwx(GAZ, -5.6, GAX, FCH, [], 'wall'); gwz(GAX, -GAZ, GAZ, FCH, [], 'wall');
+  /* corridors: dropped ceiling, pipe bundles, caged lights, yellow edge lines */
+  const corr = (ax, c, a0, a1) => { const H = 2.75; for (let a = a0; a < a1; a += 6){ const b = Math.min(a1, a + 6), on = R() < .62;
+      if (ax === 'z'){ gb('ceil', c - 1.2, H, a, c + 1.2, H + .1, b, 0xb8bcc0); gc('metal', 'z', c - .8, 2.45, (a + b)/2, .09, b - a, 0x7a8288, 6); gc('dpaint', 'z', c - .55, 2.5, (a + b)/2, .05, b - a, 0x3a6a8a, 6); gc('dpaint', 'z', c + .9, 2.55, (a + b)/2, .06, b - a, 0xa08a20, 6);
+        gb('paint', c - 1.05, 0, a, c - .97, .006, b, 0xc8a020); gb('paint', c + .97, 0, a, c + 1.05, .006, b, 0xc8a020); if ((a/6|0) % 2 === 0) gfix(c, H - .01, (a + b)/2, R() < .1 ? 'red' : 'cage', 'x', on, R() < .12); }
+      else { gb('ceil', a, H, c - 1.2, b, H + .1, c + 1.2, 0xb8bcc0); gc('metal', 'x', (a + b)/2, 2.45, c - .8, .09, b - a, 0x7a8288, 6); gc('dpaint', 'x', (a + b)/2, 2.5, c - .55, .05, b - a, 0x3a6a8a, 6); gc('dpaint', 'x', (a + b)/2, 2.55, c + .9, .06, b - a, 0xa08a20, 6);
+        gb('paint', a, 0, c - 1.05, b, .006, c - .97, 0xc8a020); gb('paint', a, 0, c + .97, b, .006, c + 1.05, 0xc8a020); if ((a/6|0) % 2 === 0) gfix((a + b)/2, H - .01, c, R() < .1 ? 'red' : 'cage', 'x', on, R() < .12); } } };
+  XC.forEach(x => corr('z', x, -GAZ, GAZ)); ZC.forEach(z => corr('x', z, -5.6, GAX));
+  ZC.forEach(z => XC.forEach(x => { gsign('w|' + (x < 0 ? 'GARAGE  <' : 'C-' + Math.round(x)) + '  /  ' + (z < 0 ? 'N' : 'S') + Math.abs(z), x + 1.15, 2.2, z + 1.4, -Math.PI/2, 1.4, .26); }));
+  const TYPES = [['dock', 'store', 'gen', 'boiler'], ['elec', 'maze', 'server', 'cold'], ['office', 'elec', 'maze', 'water'], ['store', 'boiler', 'elec', 'maze'], ['office', 'cold', 'gen', 'dock']];
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 4; i++){ const x0 = XC[i] + 1.2, x1 = i < 3 ? XC[i + 1] - 1.2 : GAX, z0 = j > 0 ? ZC[j - 1] + 1.2 : -GAZ, z1 = j < 4 ? ZC[j] - 1.2 : GAZ; gaBlock(TYPES[j][i], x0, x1, z0, z1, i < 3, j > 0, j < 4, R); }
+  /* ===================== put it all together ===================== */
+  gaFinish(G, M, T); }
+/* ---------- props: built from many parts so nothing is just a block ---------- */
+const GAP = {
+  cabinet(x, z, ry, h){ h = h || 2.1; const a = Math.abs(Math.sin(ry)) > .5, w = .8, d = .6, X = a ? d : w, Z = a ? w : d; gb('cab', x - X/2, .08, z - Z/2, x + X/2, h, z + Z/2, 0xffffff, true); gb('rubber', x - X/2 + .02, 0, z - Z/2 + .02, x + X/2 - .02, .08, z + Z/2 - .02, 0xffffff); gb('dpaint', x - X/2 - .02, h, z - Z/2 - .02, x + X/2 + .02, h + .05, z + Z/2 + .02, 0x5a6460);
+    const fx = Math.cos(ry), fz = Math.sin(ry); gb('glow', x + fx*(X/2 + .01) - .05 + (a ? 0 : .2), 1.6, z + fz*(Z/2 + .01) - .02 + (a ? .2 : 0), x + fx*(X/2 + .02) + .05 + (a ? 0 : .2), 1.66, z + fz*(Z/2 + .02) + .02 + (a ? .2 : 0), Math.random() < .7 ? 0x30ff50 : 0xff3020); },
+  transformer(x, z){ gb('dpaint', x - 1, .15, z - .8, x + 1, 2.1, z + .8, 0x6a7a70, true); gb('conc', x - 1.3, 0, z - 1.1, x + 1.3, .15, z + 1.1, 0x9a9a9a, true); for (let i = -4; i <= 4; i++){ gb('dpaint', x + i*.22 - .03, .3, z - .95, x + i*.22 + .03, 1.9, z - .8, 0x5a6a60); gb('dpaint', x + i*.22 - .03, .3, z + .8, x + i*.22 + .03, 1.9, z + .95, 0x5a6a60); }
+    [-.5, 0, .5].forEach(o => { gc('dpaint', 'y', x + o, 2.35, z, .09, .5, 0x8a5a3a, 8); for (let k = 0; k < 4; k++) gc('dpaint', 'y', x + o, 2.15 + k*.1, z, .14, .03, 0x6a4a2a, 8); });
+    gsign('y|DANGER  HIGH VOLTAGE', x, 1.4, z + .96, 0, 1.4, .3); GA.sparks.push(V(GA.O.x + x, 2.3, GA.O.z + z));
+    [[-1.7, -1.5, 1.7, -1.5], [-1.7, 1.5, 1.7, 1.5], [-1.7, -1.5, -1.7, 1.5], [1.7, -1.5, 1.7, 1.5]].forEach(q => { const ax = q[0] === q[2]; gb('chain', x + Math.min(q[0], q[2]) - (ax ? .01 : 0), 0, z + Math.min(q[1], q[3]) - (ax ? 0 : .01), x + Math.max(q[0], q[2]) + (ax ? .01 : 0), 2.4, z + Math.max(q[1], q[3]) + (ax ? 0 : .01), 0xffffff, !(ax && q[0] > 0)); });
+    [[-1.7, -1.5], [1.7, -1.5], [-1.7, 1.5], [1.7, 1.5]].forEach(q => gc('metal', 'y', x + q[0], 1.2, z + q[1], .03, 2.4, 0x8a9096, 6)); },
+  rack(x, z, ax){ const X = ax ? 1 : .6, Z = ax ? .6 : 1; gb('rack', x - X/2, 0, z - Z/2, x + X/2, 2.1, z + Z/2, 0xffffff, true); for (let k = 0; k < 9; k++){ const y = .3 + k*.2; if (Math.random() < .8) gb('glow', x - (ax ? .4 : .31), y, z - (ax ? .31 : .4), x - (ax ? .38 : .3), y + .02, z - (ax ? .3 : .38), [0x30ff60, 0x30a0ff, 0xffa020][(Math.random()*3)|0]); } },
+  pallet(x, z, h, col){ gb('wood', x - .6, 0, z - .5, x + .6, .14, z + .5, 0xffffff, true); if (h > 0){ gb('cab', x - .55, .14, z - .45, x + .55, .14 + h, z + .45, col || 0xb8a07a, true); gb('strip', x - .57, .14, z - .47, x + .57, .16 + h, z + .47, 0xffffff); } },
+  shelf(x, z, ax, L){ const X = ax ? L : .9, Z = ax ? .9 : L; for (let k = 0; k < 4; k++) gb('metal', x - X/2, .15 + k*1.1, z - Z/2, x + X/2, .2 + k*1.1, z + Z/2, 0x3a5a8a, k === 0);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(q => gb('dpaint', x + q[0]*X/2 - .05, 0, z + q[1]*Z/2 - .05, x + q[0]*X/2 + .05, 4.3, z + q[1]*Z/2 + .05, 0xd07020, true));
+    for (let k = 0; k < 4; k++) for (let b = -L/2 + .4; b < L/2 - .3; b += .7 + Math.random()*.3) if (Math.random() < .7){ const h = .3 + Math.random()*.6; ax ? gb('cab', x + b - .3, .2 + k*1.1, z - .35, x + b + .3, .2 + k*1.1 + h, z + .35, [0xb8a07a, 0x8a7a5a, 0x6a6a6a][(Math.random()*3)|0]) : gb('cab', x - .35, .2 + k*1.1, z + b - .3, x + .35, .2 + k*1.1 + h, z + b + .3, [0xb8a07a, 0x8a7a5a, 0x6a6a6a][(Math.random()*3)|0]); } },
+  tank(x, z, r, h){ gc('metal', 'y', x, h/2 + .3, z, r, h, 0xa8aeb4, 14, true); gc('dpaint', 'y', x, h + .35, z, r*.6, .1, 0x7a8086, 12); for (let k = 1; k < 4; k++) gc('dpaint', 'y', x, .3 + k*h/4, z, r + .03, .06, 0x5a6064, 14);
+    [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(q => gb('metal', x + q[0]*r*.7 - .06, 0, z + q[1]*r*.7 - .06, x + q[0]*r*.7 + .06, .35, z + q[1]*r*.7 + .06, 0x5a6064)); gc('metal', 'x', x + r + .6, h*.7, z, .12, 1.2, 0x8a9096, 8); gc('dpaint', 'y', x + r + .5, h*.7 + .25, z, .14, .1, 0xb02020, 10); },
+  pump(x, z){ gb('conc', x - 1.1, 0, z - .7, x + 1.1, .25, z + .7, 0x8a8a8a, true); gc('dpaint', 'x', x - .3, .7, z, .38, 1.1, 0x2a5a8a, 12, true); gc('dpaint', 'y', x + .55, .75, z, .32, .9, 0x2a5a8a, 12); gc('metal', 'y', x + .55, 1.35, z, .1, .4, 0x7a8086, 8); gc('metal', 'z', x + .55, .6, z, .12, 2.6, 0x7a8086, 8); },
+  generator(x, z){ gb('conc', x - 4, 0, z - 1.6, x + 4, .4, z + 1.6, 0x8a8a8a, true); gb('dpaint', x - 3.6, .4, z - 1.2, x + 2.2, 2.6, z + 1.2, 0xc8a020, true); gb('dpaint', x + 2.2, .4, z - 1.3, x + 3.8, 3, z + 1.3, 0x3a3e42, true);
+    for (let i = 0; i < 10; i++) gb('dpaint', x + 2.25 + i*.15, .6, z + 1.3, x + 2.3 + i*.15, 2.8, z + 1.32, 0x1a1c1e); for (let i = 0; i < 6; i++) gb('metal', x - 3.4 + i*.9, 2.6, z - .9, x - 3.1 + i*.9, 2.9, z + .9, 0x6a6e72);
+    gc('metal', 'y', x - 2.6, 3.6, z, .22, 2, 0x5a5e62, 10); gc('metal', 'x', x - 1.2, FCH - .4, z, .22, 2.8, 0x5a5e62, 10); gb('dpaint', x - 3.7, 1.2, z + 1.21, x - 2.5, 2.1, z + 1.25, 0x2a2a2a); gb('glow', x - 3.5, 1.8, z + 1.26, x - 3.3, 1.9, z + 1.27, 0xff3020); gsign('k|DG-' + ((Math.abs(x*7 + z)|0) % 9 + 1), x - 1, 2.2, z + 1.21, 0, 1.2, .3); },
+  desk(x, z, ry){ const a = Math.abs(Math.sin(ry)) > .5, X = a ? .75 : 1.5, Z = a ? 1.5 : .75; gb('wood', x - X/2, .72, z - Z/2, x + X/2, .76, z + Z/2, 0x7a6a52, true); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(q => gb('metal', x + q[0]*(X/2 - .05) - .02, 0, z + q[1]*(Z/2 - .05) - .02, x + q[0]*(X/2 - .05) + .02, .72, z + q[1]*(Z/2 - .05) + .02, 0x3a3a3a));
+    gb('rack', x - .2, .76, z - .2, x + .2, 1.1, z + .2, 0xffffff); for (let i = 0; i < 5; i++) gb('paint', x - X/3 + Math.random()*X*.6, .76, z - Z/3 + Math.random()*Z*.6, x - X/3 + Math.random()*X*.6 + .21, .765, z - Z/3 + Math.random()*Z*.6 + .29, 0xe8e4d8);
+    const cx = x - Math.cos(ry)*.7, cz = z - Math.sin(ry)*.7; gb('rubber', cx - .25, .45, cz - .25, cx + .25, .52, cz + .25, 0x202020); gc('metal', 'y', cx, .23, cz, .03, .45, 0x2a2a2a, 6); gb('rubber', cx - .22, .52, cz - .25, cx + .22, 1.05, cz - .2, 0x202020); },
+  locker(x, z, ax, n){ for (let i = 0; i < n; i++){ const o = (i - n/2 + .5)*.42; const X = ax ? .4 : .5, Z = ax ? .5 : .4, px = x + (ax ? o : 0), pz = z + (ax ? 0 : o); gb('dpaint', px - X/2, 0, pz - Z/2, px + X/2, 1.9, pz + Z/2, [0x4a5a6a, 0x5a6a5a][i%2], true); for (let k = 0; k < 4; k++) gb('rubber', px - (ax ? .12 : .26), 1.55 + k*.06, pz - (ax ? .26 : .12), px + (ax ? .12 : .26), 1.57 + k*.06, pz + (ax ? .26 : .12), 0x101010); } },
+  hooks(x0, x1, z){ gc('metal', 'x', (x0 + x1)/2, 3.4, z, .05, x1 - x0, 0x9aa0a6, 6); for (let x = x0 + .5; x < x1; x += .9){ gc('metal', 'y', x, 3.1, z, .012, .6, 0xb0b6bc, 4); if (Math.random() < .35){ gc('frost', 'y', x, 2.35, z, .2, 1.05, 0x6a4a46, 8); gc('frost', 'y', x, 1.75, z, .12, .25, 0x5a3a36, 6); } } },
+  cage(x0, x1, z0, z1, door){ [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]].forEach((q, i) => { const along = q[1] === q[3]; if (i === door){ const m = along ? (q[0] + q[2])/2 : (q[1] + q[3])/2; along ? (gb('chain', q[0], 0, q[1] - .01, m - .6, 2.6, q[1] + .01, 0xffffff, true), gb('chain', m + .6, 0, q[1] - .01, q[2], 2.6, q[1] + .01, 0xffffff, true)) : (gb('chain', q[0] - .01, 0, q[1], q[0] + .01, 2.6, m - .6, 0xffffff, true), gb('chain', q[0] - .01, 0, m + .6, q[0] + .01, 2.6, q[3], 0xffffff, true)); }
+      else gb('chain', Math.min(q[0], q[2]) - (along ? 0 : .01), 0, Math.min(q[1], q[3]) - (along ? .01 : 0), Math.max(q[0], q[2]) + (along ? 0 : .01), 2.6, Math.max(q[1], q[3]) + (along ? .01 : 0), 0xffffff, true); });
+    for (let x = x0; x <= x1 + .01; x += (x1 - x0)/Math.max(1, Math.round((x1 - x0)/2))) [z0, z1].forEach(z => gb('metal', x - .03, 0, z - .03, x + .03, 2.65, z + .03, 0x8a9096)); for (let z = z0; z <= z1 + .01; z += (z1 - z0)/Math.max(1, Math.round((z1 - z0)/2))) [x0, x1].forEach(x => gb('metal', x - .03, 0, z - .03, x + .03, 2.65, z + .03, 0x8a9096)); },
+  valveWall(x, z, ax, L){ for (let k = 0; k < 3; k++){ const y = .6 + k*.75, r = .06 + k*.03; ax ? gc('metal', 'x', x, y, z, r, L, [0x7a8288, 0x3a6a8a, 0xa08a20][k], 8) : gc('metal', 'z', x, y, z, r, L, [0x7a8288, 0x3a6a8a, 0xa08a20][k], 8); }
+    for (let t = -L/2 + 1; t < L/2; t += 2.4){ const vx = ax ? x + t : x, vz = ax ? z : z + t; gc('dpaint', ax ? 'z' : 'x', vx, 1.35, vz, .16, .04, 0xb02020, 10); gc('metal', 'y', vx, 1.1, vz, .05, .5, 0x8a9096, 6); } },
+  truck(x, z){ gb('dpaint', x - 1.3, 1.1, z - 6, x + 1.3, 4, z + 5.5, 0xd8d8d8, true); gb('metal', x - 1.32, 1.1, z + 5.5, x + 1.32, 4, z + 5.56, 0xb0b4b8); for (let i = -1; i <= 1; i += 2) [-3.5, -2.2, 4].forEach(wz => gc('rubber', 'x', x + i*1.05, .5, z + wz, .5, .35, 0xffffff, 12)); gb('dpaint', x - 1.2, .9, z - 6, x + 1.2, 1.1, z + 5.5, 0x2a2a2a); gsign('k|VELTRIX  LOGISTICS', x - 1.31, 3, z, -Math.PI/2, 4.5, .6); },
+  forklift(x, z, ry){ const fx = Math.cos(ry), fz = Math.sin(ry); gb('dpaint', x - .6, .3, z - .6, x + .6, 1.3, z + .6, 0xe0a010, true); gb('rubber', x - .5, 1.3, z - .5, x + .5, 1.35, z + .5, 0x1a1a1a); for (let i = -1; i <= 1; i += 2) gb('metal', x + i*.5 - .04, 1.3, z - .55, x + i*.5 + .04, 2.3, z - .5, 0x2a2a2a); gb('metal', x - .55, 2.25, z - .55, x + .55, 2.32, z + .55, 0x2a2a2a);
+    [-.35, .35].forEach(o => { const px = x + fx*.7 - fz*o, pz = z + fz*.7 + fx*o; gb('metal', px - .05, 0, pz - .05, px + .05, 2.4, pz + .05, 0x2a2a2a); const tx = px + fx*.6, tz = pz + fz*.6; gb('metal', Math.min(px, tx) - .05, .05, Math.min(pz, tz) - .05, Math.max(px, tx) + .05, .1, Math.max(pz, tz) + .05, 0x3a3a3a); }); [[-.45, -.45], [.45, -.45], [-.45, .45], [.45, .45]].forEach(q => gc('rubber', 'x', x + q[0], .3, z + q[1], .3, .2, 0xffffff, 10)); }
+};
+/* ---------- one block of the facility between corridors ---------- */
+function gaBlock(type, x0, x1, z0, z1, eC, nC, sC, R){ const W = x1 - x0, D = z1 - z0, cx = (x0 + x1)/2, cz = (z0 + z1)/2, big = type === 'dock' || type === 'gen', dw = big ? 1.8 : .65, dh = big ? 3.6 : 2.3;
+  const gW = [[cz - dw, cz + dw, dh]].concat(big ? [] : [[z0 + D*.2 - .65, z0 + D*.2 + .65, 2.3]]), gX = [[cx - dw, cx + dw, dh]];
+  gwz(x0, z0, z1, FCH, gW); if (eC) gwz(x1, z0, z1, FCH, gW); if (nC) gwx(z0, x0, x1, FCH, gX); if (sC) gwx(z1, x0, x1, FCH, gX);
+  const lbl = {dock:'LOADING DOCK', store:'STORAGE', gen:'GENERATOR HALL', boiler:'PUMP ROOM', elec:'ELECTRICAL', maze:'MAINTENANCE', server:'SERVER ROOM', cold:'COLD STORE', office:'OFFICES', water:'SUMP ROOM'}[type];
+  gsign((type === 'elec' || type === 'gen' ? 'y|' : 'w|') + lbl, x0 - .17, 2.75, cz + dw + 1.4, -Math.PI/2, 2.2, .4); if (nC) gsign('w|' + lbl, cx + dw + 1.4, 2.75, z0 - .17, Math.PI, 2.2, .4);
+  const lights = (kind, step, y, pOn) => { for (let x = x0 + step/2; x < x1; x += step) for (let z = z0 + step/2; z < z1; z += step) gfix(x, y || FCH - .02, z, kind, W > D ? 'x' : 'z', R() < (pOn || .6), R() < .1); };
+  if (type === 'maze') return gaMaze(x0, x1, z0, z1, R);
+  if (type === 'elec' || type === 'office' || type === 'server'){ return gaRooms(type, x0, x1, z0, z1, R); }
+  if (type === 'gen'){ lights('cage', 9, FCH - .05, .55); const n = Math.floor((W > D ? W : D)/14); for (let i = 0; i < n; i++){ const t = (i + .5)/n; W > D ? GAP.generator(x0 + W*t, cz) : GAP.generator(cx, z0 + D*t); }
+    W > D ? (gb('paint', x0 + 3, 0, cz - 2.4, x1 - 3, .006, cz - 2.3, 0xd0a020), gb('paint', x0 + 3, 0, cz + 2.3, x1 - 3, .006, cz + 2.4, 0xd0a020)) : (gb('paint', cx - 2.4, 0, z0 + 3, cx - 2.3, .006, z1 - 3, 0xd0a020), gb('paint', cx + 2.3, 0, z0 + 3, cx + 2.4, .006, z1 - 3, 0xd0a020));
+    /* catwalk along one wall with stairs */
+    const cy = 2.6; if (W > D){ gb('grate', x0 + 4, cy, z1 - 2, x1 - 4, cy + .08, z1 - .2, 0xffffff, true); for (let x = x0 + 4; x < x1 - 4; x += 1.6) gb('metal', x, cy + .08, z1 - 2.02, x + .05, cy + 1.1, z1 - 1.98, 0xd0a020); gb('metal', x0 + 4, cy + 1.05, z1 - 2.03, x1 - 4, cy + 1.1, z1 - 1.97, 0xd0a020); for (let s = 0; s < 13; s++) gb('grate', x0 + 4 - (s + 1)*.3, s*.2, z1 - 2, x0 + 4 - s*.3, (s + 1)*.2, z1 - .9, 0xffffff, true); for (let x = x0 + 6; x < x1 - 4; x += 4) gb('metal', x, 0, z1 - 2, x + .1, cy, z1 - 1.9, 0x5a5e62, true); }
+    gc('metal', 'y', x1 - 3, 1.5, z0 + 3, 1.4, 2.6, 0xc0a020, 14, true); gsign('y|DIESEL', x1 - 3, 2, z0 + 4.45, 0, 1, .3); return; }
+  if (type === 'boiler' || type === 'water'){ lights('cage', 10, FCH - .05, type === 'water' ? .35 : .55); for (let i = 0; i < 8; i++){ const tx = x0 + 4 + R()*(W - 8), tz = z0 + 4 + R()*(D - 8); if (Math.abs(tx - cx) < 3 || Math.abs(tz - cz) < 3) continue; R() < .55 ? GAP.tank(tx, tz, .9 + R()*.8, 2.6 + R()*1.4) : GAP.pump(tx, tz); }
+    for (let k = 0; k < 4; k++){ const zz = z0 + 2 + k*1.1; gc('metal', 'x', cx, FCH - .5 - k*.08, zz, .16 + k*.04, W - 1, [0x7a8288, 0x3a6a8a, 0xa08a20, 0x6a2a2a][k], 10); } GAP.valveWall(x0 + .6, cz, false, D - 4); GAP.valveWall(x1 - .6, cz, false, D - 4);
+    for (let i = 0; i < 12; i++) gq('puddle', x0 + R()*W, z0 + R()*D, 1.5 + R()*3, 1.2 + R()*2.5, .009, 0xffffff, R()*6);
+    if (type === 'water'){ gb('water', x0, .26, z0, x1, .28, z1, 0xffffff); GA.zones.push({k:'water', x0:GA.O.x + x0, x1:GA.O.x + x1, z0:GA.O.z + z0, z1:GA.O.z + z1}); } return; }
+  if (type === 'cold'){ lights('tube', 7, FCH - .05, .7); gb('frost', x0 + .16, 0, z0 + .16, x1 - .16, .01, z1 - .16, 0xffffff); [[x0 + .16, z0 + .16, x0 + .3, z1 - .16], [x1 - .3, z0 + .16, x1 - .16, z1 - .16]].forEach(q => { gb('frost', q[0], 0, q[1], q[2], FCH, cz - dw - .1, 0xffffff); gb('frost', q[0], 0, cz + dw + .1, q[2], FCH, q[3], 0xffffff); });
+    for (let z = z0 + 4; z < z1 - 4; z += 4.5){ GAP.hooks(x0 + 3, cx - 3, z); if (R() < .7) GAP.hooks(cx + 3, x1 - 3, z); } for (let i = 0; i < 14; i++) GAP.pallet(x0 + 2 + R()*(W - 4), z0 + 2 + R()*(D - 4), R() < .7 ? .6 + R()*1 : 0, 0xd8dde0);
+    [[x0, cz], [x1, cz]].forEach(q => { for (let s = -dw; s < dw; s += .22) gb('strip', q[0] - .02, .05, q[1] + s, q[0] + .02, 2.25, q[1] + s + .18, 0xffffff); });
+    GA.zones.push({k:'cold', x0:GA.O.x + x0, x1:GA.O.x + x1, z0:GA.O.z + z0, z1:GA.O.z + z1}); return; }
+  if (type === 'store'){ lights('cage', 8, FCH - .05, .5); for (let x = x0 + 2; x + 7 < x1 - 1; x += 9) for (let z = z0 + 2; z + 7 < z1 - 1; z += 9){ if (Math.abs(x + 3.5 - cx) < 5 && Math.abs(z + 3.5 - cz) < 5) continue; GAP.cage(x, x + 7, z, z + 7, R() < .5 ? 0 : 1); GAP.shelf(x + 3.5, z + 1.2, true, 6); if (R() < .6) GAP.pallet(x + 3.5, z + 4.5, .8 + R()*.8); }
+    GAP.forklift(cx, cz, R()*6); return; }
+  if (type === 'dock'){ lights('sod', 10, FCH - .05, .5); const edge = z0 <= -GAZ + 1 ? 'n' : z1 >= GAZ - 1 ? 's' : 'e';
+    for (let k = 0; k < 4; k++){ const t = x0 + W*(k + .5)/4; if (edge === 'e') break; const wz = edge === 'n' ? z0 : z1, sg = edge === 'n' ? 1 : -1; gb('dpaint', t - 1.8, 0, wz + sg*.02, t + 1.8, k === 1 ? 1.4 : 3.6, wz + sg*.25, 0x8a9096); for (let y = .2; y < (k === 1 ? 1.4 : 3.6); y += .2) gb('metal', t - 1.8, y, wz + sg*.26, t + 1.8, y + .03, wz + sg*.28, 0x5a5e62);
+      if (k === 1) gb('glow', t - 1.8, 1.4, wz + sg*.01, t + 1.8, 3.6, wz + sg*.02, 0x020304); gb('haz', t - 2.2, 0, wz + sg*.3, t - 1.9, 1.2, wz + sg*.6, 0xffffff, true); gb('haz', t + 1.9, 0, wz + sg*.3, t + 2.2, 1.2, wz + sg*.6, 0xffffff, true); gb('rubber', t - 1.6, .3, wz + sg*.3, t + 1.6, 1.1, wz + sg*.45, 0xffffff); gsign('w|BAY ' + (k + 1), t, 4, wz + sg*.3, sg > 0 ? 0 : Math.PI, 1.2, .35); }
+    GAP.truck(cx - 6, cz); GAP.forklift(cx + 4, cz + 3, R()*6); for (let i = 0; i < 16; i++) GAP.pallet(x0 + 2 + R()*(W - 4), z0 + 3 + R()*(D - 6), R() < .6 ? .5 + R()*1.2 : 0); for (let i = 0; i < 8; i++) gc('haz', 'y', x0 + 3 + R()*(W - 6), .55, z0 + 3 + R()*(D - 6), .12, 1.1, 0xffffff, 8, true); return; } }
+/* a block split into small rooms off a narrow middle hallway */
+function gaRooms(type, x0, x1, z0, z1, R){ const alongX = (x1 - x0) >= (z1 - z0), c = alongX ? (z0 + z1)/2 : (x0 + x1)/2, A0 = alongX ? x0 : z0, A1 = alongX ? x1 : z1, hw = .8, side0 = alongX ? z0 : x0, side1 = alongX ? z1 : x1;
+  const kinds = type === 'elec' ? ['elec', 'elec', 'elec', 'janitor', 'elec'] : type === 'server' ? ['server', 'server', 'office', 'server'] : ['office', 'office', 'locker', 'break', 'janitor', 'office', 'restroom'];
+  /* the hallway */
+  for (let a = A0; a < A1; a += 6){ const b = Math.min(A1, a + 6); alongX ? gb('ceil', a, 2.7, c - hw, b, 2.8, c + hw, 0xb8bcc0) : gb('ceil', c - hw, 2.7, a, c + hw, 2.8, b, 0xb8bcc0); if (((a - A0)/6|0) % 2) alongX ? gfix((a + b)/2, 2.69, c, 'cage', 'x', R() < .6, R() < .15) : gfix(c, 2.69, (a + b)/2, 'cage', 'x', R() < .6, R() < .15);
+    alongX ? gc('metal', 'x', (a + b)/2, 2.45, c + .55, .08, b - a, 0x7a8288, 6) : gc('metal', 'z', c + .55, 2.45, (a + b)/2, .08, b - a, 0x7a8288, 6); }
+  [-1, 1].forEach(sd => { const f = c + sd*hw, back = sd < 0 ? side0 : side1; let a = A0; const doors = [];
+    while (a < A1 - 3){ const w = Math.min(A1 - a, 6 + R()*4), b = a + w > A1 - 3 ? A1 : a + w, dm = (a + b)/2; doors.push([dm - .6, dm + .6, 2.2]);
+      if (b < A1) alongX ? gwz(b, Math.min(f, back), Math.max(f, back), FCH, []) : gwx(b, Math.min(f, back), Math.max(f, back), FCH, []);
+      const k = kinds[(R()*kinds.length)|0], rx0 = alongX ? a : Math.min(f, back), rx1 = alongX ? b : Math.max(f, back), rz0 = alongX ? Math.min(f, back) : a, rz1 = alongX ? Math.max(f, back) : b;
+      gaRoom(k, rx0 + .2, rx1 - .2, rz0 + .2, rz1 - .2, alongX, sd, R); a = b; }
+    alongX ? gwx(f, A0, A1, FCH, doors) : gwz(f, A0, A1, FCH, doors); }); }
+function gaRoom(k, x0, x1, z0, z1, alongX, sd, R){ const cx = (x0 + x1)/2, cz = (z0 + z1)/2, W = x1 - x0, D = z1 - z0;
+  /* the wall away from the door */
+  const bk = alongX ? (sd < 0 ? z0 : z1) : (sd < 0 ? x0 : x1), inward = -sd;
+  const on = R() < .55; gfix(cx, FCH - .05, cz, k === 'elec' || k === 'janitor' ? 'cage' : 'tube', alongX ? 'x' : 'z', on, R() < .2); if (!on && R() < .5) gfix(cx + (alongX ? 1.5 : 0), FCH - .05, cz + (alongX ? 0 : 1.5), 'red', 'x', true);
+  if (k === 'elec'){ const n = Math.floor((alongX ? W : D)/.85) - 1; for (let i = 0; i < n; i++){ const t = (alongX ? x0 : z0) + .6 + i*.85; alongX ? GAP.cabinet(t, bk + inward*.35, sd < 0 ? Math.PI/2 : -Math.PI/2) : GAP.cabinet(bk + inward*.35, t, sd < 0 ? 0 : Math.PI); }
+    if (W > 5 && D > 5) GAP.transformer(cx, cz); alongX ? gb('metal', x0 + .3, 3.5, bk + inward*.6, x1 - .3, 3.55, bk + inward*1.1, 0x7a8086) : gb('metal', bk + inward*.6, 3.5, z0 + .3, bk + inward*1.1, 3.55, z1 - .3, 0x7a8086);
+    alongX ? gb('rubber', x0 + .4, 0, bk + inward*.7, x1 - .4, .015, bk + inward*1.6, 0xffffff) : gb('rubber', bk + inward*.7, 0, z0 + .4, bk + inward*1.6, .015, z1 - .4, 0xffffff); gsign('y|DANGER  HIGH VOLTAGE', alongX ? cx : bk + inward*.02, 2.6, alongX ? bk + inward*.02 : cz, alongX ? (sd < 0 ? 0 : Math.PI) : (sd < 0 ? Math.PI/2 : -Math.PI/2), 1.6, .32); return; }
+  if (k === 'server'){ gb('tile', x0, 0, z0, x1, .05, z1, 0x9aa0a8); for (let r = 0; r < 2; r++){ const o = (r ? .65 : .35); const n = Math.floor((alongX ? W : D)/.62) - 2; for (let i = 0; i < n; i++){ const t = (alongX ? x0 : z0) + 1 + i*.62; alongX ? GAP.rack(t, z0 + D*o, false) : GAP.rack(x0 + W*o, t, true); } } gb('cab', alongX ? x1 - 1.2 : x0 + .3, 0, alongX ? z0 + .3 : z1 - 1.2, alongX ? x1 - .3 : x0 + 1.2, 2, alongX ? z0 + 1.2 : z1 - .3, 0xc8ccd0, true); return; }
+  if (k === 'office'){ const n = Math.max(1, Math.floor(W*D/14)); for (let i = 0; i < n; i++) GAP.desk(x0 + 1.2 + R()*(W - 2.4), z0 + 1.2 + R()*(D - 2.4), (R()*4|0)*Math.PI/2); for (let i = 0; i < 3; i++) gb('cab', x0 + .3 + i*.55, 0, z0 + .3, x0 + .8 + i*.55, 1.3, z0 + .9, 0x8a9094, true); for (let i = 0; i < 12; i++) gb('paint', x0 + R()*W, 0, z0 + R()*D, x0 + R()*W + .21, .004, z0 + R()*D + .29, 0xe0dcd0); return; }
+  if (k === 'locker'){ alongX ? GAP.locker(cx, bk + inward*.3, true, Math.floor(W/.42) - 1) : GAP.locker(bk + inward*.3, cz, false, Math.floor(D/.42) - 1); alongX ? gb('wood', x0 + 1, .4, cz - .2, x1 - 1, .45, cz + .2, 0x7a6a52, true) : gb('wood', cx - .2, .4, z0 + 1, cx + .2, .45, z1 - 1, 0x7a6a52, true); return; }
+  if (k === 'break'){ gb('tile', x0, 0, z0, x1, .01, z1, 0xc8ccc8); GAP.desk(cx, cz, 0); gb('dpaint', x0 + .3, 0, z0 + .3, x0 + 1.1, 1.85, z0 + 1, 0xb02020, true); gb('glow', x0 + .35, .9, z0 + 1.01, x0 + 1.05, 1.75, z0 + 1.02, 0x8ab0d0); gb('dpaint', x1 - 2.4, 0, z0 + .3, x1 - .3, .9, z0 + .9, 0xd0d0d0, true); gb('metal', x1 - 1.6, .9, z0 + .4, x1 - 1, 1.05, z0 + .8, 0x9aa0a6); return; }
+  if (k === 'janitor'){ GAP.shelf(alongX ? cx : bk + inward*.5, alongX ? bk + inward*.5 : cz, alongX, Math.min(3, (alongX ? W : D) - 1)); gc('dpaint', 'y', cx, .22, cz, .25, .44, 0xe0c020, 10, true); gc('wood', 'y', cx + .15, .9, cz, .02, 1.3, 0x8a6a40, 4); gq('puddle', cx, cz + .6, 1.4, 1.1, .008, 0xffffff, 1); return; }
+  if (k === 'restroom'){ gb('tile', x0, 0, z0, x1, .01, z1, 0xd0d8d8); const n = Math.floor((alongX ? W : D)/1.1); for (let i = 0; i < n; i++){ const t = (alongX ? x0 : z0) + .1 + i*1.1; alongX ? gwz(t, Math.min(bk, bk + inward*1.6), Math.max(bk, bk + inward*1.6), 2, [], 'dpaint', 0x8a9a9a, .05) : gwx(t, Math.min(bk, bk + inward*1.6), Math.max(bk, bk + inward*1.6), 2, [], 'dpaint', 0x8a9a9a, .05);
+      alongX ? gb('tile', t + .35, 0, bk + inward*.2 - .2, t + .75, .42, bk + inward*.2 + .2, 0xf0f0f0, true) : gb('tile', bk + inward*.2 - .2, 0, t + .35, bk + inward*.2 + .2, .42, t + .75, 0xf0f0f0, true); } return; } }
+/* the back areas: a tight maze of low passages crammed with pipes */
+function gaMaze(x0, x1, z0, z1, R){ const S = 3, nx = Math.floor((x1 - x0)/S), nz = Math.floor((z1 - z0)/S), ox = x0 + ((x1 - x0) - nx*S)/2, oz = z0 + ((z1 - z0) - nz*S)/2, H = 2.55;
+  const vis = new Uint8Array(nx*nz), E = new Uint8Array(nx*nz), Sx = new Uint8Array(nx*nz); /* E: open to the east, Sx: open to the south */
+  const st = [[(nx/2)|0, (nz/2)|0]]; vis[st[0][1]*nx + st[0][0]] = 1;
+  while (st.length){ const [x, z] = st[st.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(d => [x + d[0], z + d[1], d]).filter(q => q[0] >= 0 && q[1] >= 0 && q[0] < nx && q[1] < nz && !vis[q[1]*nx + q[0]]);
+    if (!nb.length){ st.pop(); continue; } const q = nb[(R()*nb.length)|0], d = q[2]; if (d[0] === 1) E[z*nx + x] = 1; else if (d[0] === -1) E[z*nx + x - 1] = 1; else if (d[1] === 1) Sx[z*nx + x] = 1; else Sx[(z - 1)*nx + x] = 1; vis[q[1]*nx + q[0]] = 1; st.push([q[0], q[1]]); }
+  /* knock out a few extra walls so it loops */
+  for (let i = 0; i < nx*nz*.08; i++){ const k = (R()*nx*nz)|0; if (R() < .5) E[k] = 1; else Sx[k] = 1; }
+  const cxm = (x0 + x1)/2, czm = (z0 + z1)/2;
+  for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++){ const ax = ox + x*S, az = oz + z*S;
+    if (x < nx - 1 && !E[z*nx + x]) gb('cwall', ax + S - .1, 0, az, ax + S + .1, H, az + S, 0xa8aca8, true);
+    if (z < nz - 1 && !Sx[z*nx + x]) gb('cwall', ax, 0, az + S - .1, ax + S, H, az + S + .1, 0xa8aca8, true);
+    gb('ceil', ax, H, az, ax + S, H + .1, az + S, 0x9a9ea2);
+    const r = R(); if (r < .14) gfix(ax + S/2, H - .01, az + S/2, R() < .2 ? 'red' : 'cage', 'x', true, R() < .25); else if (r < .3) gfix(ax + S/2, H - .01, az + S/2, 'cage', 'x', false);
+    if (R() < .45){ const y = 1.9 + R()*.45; R() < .5 ? gc('metal', 'x', ax + S/2, y, az + .35, .05 + R()*.08, S, [0x7a8288, 0x3a6a8a, 0xa08a20, 0x6a3a2a][(R()*4)|0], 6) : gc('metal', 'z', ax + .35, y, az + S/2, .05 + R()*.08, S, [0x7a8288, 0x3a6a8a, 0xa08a20][(R()*3)|0], 6); }
+    if (R() < .08) gq('puddle', ax + S/2, az + S/2, 1.6, 1.2, .009, 0xffffff, R()*6); if (R() < .05) gc('dpaint', 'y', ax + .5, .45, az + .5, .3, .9, 0x3a5a2a, 10, true); if (R() < .04) gb('wood', ax + .3, 0, az + .3, ax + 1.1, .9, az + 1.4, 0x7a6a52, true); } }
+/* ---------- turn the piles of parts into meshes, one per material per 32 m area ---------- */
+function gaFinish(G, M, T){
+  GB.b.forEach(B => { if (!B.p.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3)); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, M[B.mat] || M.conc); m.matrixAutoUpdate = false; m.updateMatrix(); if (B.mat === 'refl' || B.mat === 'puddle' || B.mat === 'decal') m.renderOrder = 2; if (B.mat === 'glass' || B.mat === 'water' || B.mat === 'strip' || B.mat === 'chain') m.renderOrder = 3; G.add(m); GA.chunks.push({m, x:GA.O.x + B.x, z:GA.O.z + B.z}); });
+  GB.b.clear();
+  /* cars: one mesh for the paint, one for glass, tyres and lights; a few have dust covers */
+  const body = [], dark = []; const bx = (arr, x0, y0, z0, x1, y1, z1, c) => arr.push([x0, y0, z0, x1, y1, z1, c]);
+  bx(body, -2.2, .38, -.88, 2.2, .82, .88); bx(body, -1.1, .82, -.8, .95, 1.36, .8); bx(body, -2.25, .4, -.9, -1.95, .7, .9); bx(body, 1.95, .4, -.9, 2.25, .7, .9); bx(body, .95, .82, -.78, 1.25, 1.02, .78); bx(body, -1.4, .82, -.78, -1.1, 1.06, .78); bx(body, 1.2, .82, -.84, 2.15, .86, .84); bx(body, .5, 1.02, -1.02, .7, 1.12, -.86); bx(body, .5, 1.02, .86, .7, 1.12, 1.02);
+  bx(dark, -1.0, .86, -.81, .9, 1.3, .81, [.05, .06, .07]); bx(dark, -1.25, .86, -.7, -1.08, 1.28, .7, [.06, .07, .08]); bx(dark, .93, .86, -.7, 1.1, 1.26, .7, [.06, .07, .08]);
+  [[-1.35, -.8], [-1.35, .8], [1.35, -.8], [1.35, .8]].forEach(q => bx(dark, q[0] - .34, 0, q[1] - .13, q[0] + .34, .66, q[1] + .13, [.04, .04, .04])); bx(dark, 2.22, .55, -.8, 2.27, .68, -.45, [.9, .9, .8]); bx(dark, 2.22, .55, .45, 2.27, .68, .8, [.9, .9, .8]); bx(dark, -2.28, .58, -.85, -2.24, .7, -.5, [.5, .02, .02]); bx(dark, -2.28, .58, .5, -2.24, .7, .85, [.5, .02, .02]);
+  bx(dark, -2.3, .3, -.9, -2.2, .45, .9, [.08, .08, .08]); bx(dark, 2.2, .3, -.9, 2.3, .45, .9, [.08, .08, .08]); [[-1.35, -.94], [-1.35, .94], [1.35, -.94], [1.35, .94]].forEach(q => bx(dark, q[0] - .2, .13, q[1] - .02, q[0] + .2, .53, q[1] + .02, [.42, .44, .46])); bx(dark, 2.26, .45, -.25, 2.29, .57, .25, [.85, .85, .8]); bx(dark, -2.29, .48, -.25, -2.26, .6, .25, [.85, .85, .8]); [-.1, -.15].forEach(() => 0); bx(dark, -.1, .45, -.885, -.08, .95, -.875, [.05, .05, .05]); bx(dark, -.1, .45, .875, -.08, .95, .885, [.05, .05, .05]); bx(dark, -2.2, .15, -.7, 2.2, .38, .7, [.03, .03, .03]);
+  const mk = list => { const p = [], n = [], c = []; list.forEach(b => { const [x0, y0, z0, x1, y1, z1] = b, cc = b[6] || [1, 1, 1], F = [[[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0]], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]], [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0]], [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]], [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]]];
+    F.forEach(f => [0, 1, 2, 0, 2, 3].forEach(i => { p.push(...f[i]); n.push(...f[4]); c.push(...cc); })); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; };
+  const paintM = new THREE.MeshPhongMaterial({color:0xffffff, shininess:110, specular:0x8a96a2, vertexColors:true}), darkM = new THREE.MeshPhongMaterial({color:0xffffff, shininess:140, specular:0x6a7886, vertexColors:true}); probeMat(paintM, .55, 1.5, true); probeMat(darkM, .7, 1, true);
+  const cov = new THREE.MeshStandardMaterial({color:0x5a6066, roughness:.95});
+  const CC = [0x14161a, 0x1c1f24, 0xdcdedf, 0x9aa0a6, 0x5a6066, 0x6a1010, 0x0e2a4a, 0x2a3a2a, 0x8a7a5a, 0xc8c8c0, 0x26282c, 0x3a0a0a];
+  /* the SUV: taller everywhere, a longer roof */
+  const suv = L => L.map(b => { const c = b.slice(); c[1] *= 1.22; c[4] *= 1.22; if (b[1] >= .8 && b[0] <= -1.0 && b[0] >= -1.45) c[0] = -1.95; return c; });
+  const N = GA.cars.length, im = new THREE.InstancedMesh(mk(body), paintM, N), id = new THREE.InstancedMesh(mk(dark), darkM, N), im2 = new THREE.InstancedMesh(mk(suv(body)), paintM, N), id2 = new THREE.InstancedMesh(mk(suv(dark)), darkM, N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), cl = new THREE.Color(), one = V(1, 1, 1);
+  GA.cars.forEach((c, i) => { e.set(0, c.ry, 0); q.setFromEuler(e); m4.compose(V(GA.O.x + c.x, 0, GA.O.z + c.z), q, c.cov ? V(1.03, 1.06, 1.05) : one); im.setMatrixAt(i, m4); id.setMatrixAt(i, c.cov ? new THREE.Matrix4().makeScale(0, 0, 0) : m4); cl.setHex(c.cov ? 0x50565c : CC[(c.c*CC.length)|0]); im.setColorAt(i, cl);
+    const s = Math.abs(Math.sin(c.ry)) > .5, hx = s ? .95 : 2.3, hz = s ? 2.3 : .95; lobbyBoxes.push({min:V(GA.O.x + c.x - hx, 0, GA.O.z + c.z - hz), max:V(GA.O.x + c.x + hx, 1.4, GA.O.z + c.z + hz), ga:1}); });
+  GA.carAll = GA.cars.map((c, i) => { const a = new THREE.Matrix4(), b2 = new THREE.Matrix4(), cc = new THREE.Color(); im.getMatrixAt(i, a); id.getMatrixAt(i, b2); im.getColorAt(i, cc); return {a, b:b2, c:cc, x:GA.O.x + c.x, z:GA.O.z + c.z, s:(c.c*977 % 1) < .35 ? 1 : 0}; });
+  im2.setColorAt(0, cl); [im, id, im2, id2].forEach(m => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.frustumCulled = false; m.count = 0; G.add(m); }); GA.carM = [im, id, im2, id2];
+  /* every sign is a strip of one shared picture */
+  const ts = [...new Set(GA.signs.map(s => s.t))], cols = 4, rows = Math.ceil(ts.length/cols), cw = 512, ch = 128, cvs = cv(cols*cw, Math.max(1, rows)*ch), g2 = cvs.getContext('2d');
+  ts.forEach((t, i) => { const [st, txt] = t.split('|'), x = (i % cols)*cw, y = ((i/cols)|0)*ch, S = {w:['#16191c', '#d8dcde'], y:['#e0b020', '#141414'], r:['#b01818', '#f4f0ec'], g:['#0a4a20', '#d8ffe0'], k:['#202224', '#e0b020'], z:['#e0b020', '#141414']}[st] || ['#16191c', '#ffffff'];
+    g2.fillStyle = S[0]; g2.fillRect(x + 2, y + 2, cw - 4, ch - 4); g2.strokeStyle = 'rgba(0,0,0,.5)'; g2.lineWidth = 4; g2.strokeRect(x + 6, y + 6, cw - 12, ch - 12);
+    g2.fillStyle = S[1]; let fs = st === 'z' ? 100 : 54; g2.font = 'bold ' + fs + 'px Arial, sans-serif'; while (g2.measureText(txt).width > cw - 40 && fs > 16){ fs -= 2; g2.font = 'bold ' + fs + 'px Arial, sans-serif'; } g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(txt, x + cw/2, y + ch/2 + 2);
+    for (let k = 0; k < 140; k++){ g2.fillStyle = 'rgba(' + (Math.random() < .5 ? '0,0,0' : '120,90,60') + ',' + Math.random()*.25 + ')'; g2.fillRect(x + Math.random()*cw, y + Math.random()*ch, 2 + Math.random()*4, 2 + Math.random()*4); } });
+  const at = new THREE.CanvasTexture(cvs); at.anisotropy = 4; const sp = [], su = [], sn = [];
+  GA.signs.forEach(s => { const i = ts.indexOf(s.t), u0 = (i % cols)/cols, u1 = u0 + 1/cols, v1 = 1 - ((i/cols)|0)/rows, v0 = v1 - 1/rows, cs = Math.cos(s.ry), sn2 = Math.sin(s.ry), w = s.st === 'z' ? s.w : s.w, P = (a, b) => [GA.O.x + s.x + a*cs, s.y + b, GA.O.z + s.z - a*sn2], nn = [sn2, 0, cs];
+    const v = [P(-s.w/2, -s.h/2), P(s.w/2, -s.h/2), P(s.w/2, s.h/2), P(-s.w/2, s.h/2)], uv = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]; [0, 1, 2, 0, 2, 3].forEach(k => { sp.push(...v[k]); su.push(...uv[k]); sn.push(...nn); }); });
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(su, 2)); sg.setAttribute('normal', new THREE.Float32BufferAttribute(sn, 3));
+  const sm = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({map:at, emissive:0xffffff, emissiveMap:at, emissiveIntensity:.22, roughness:.6, polygonOffset:true, polygonOffsetFactor:-2})); sm.frustumCulled = false; G.add(sm);
+  /* the moving pool of real lights that follow you around the fittings */
+  for (let i = 0; i < 6; i++){ const l = new THREE.PointLight(0xd6e6ff, 0, 13, 1.7); G.add(l); GA.pool.push({l, f:null}); }
+  GA.spark = new THREE.PointLight(0x9ac8ff, 0, 10, 2); G.add(GA.spark); }
+/* ---------- being down there ---------- */
+function gaWindStart(){ if (!ac || GA.wind) return; try { const len = ac.sampleRate*4, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < len; i++){ l = (l + .02*(Math.random()*2 - 1))/1.02; d[i] = l*3.2; }
+  const s = ac.createBufferSource(); s.buffer = b; s.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 340; const g = ac.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(auMaster()); s.start(); g.gain.setTargetAtTime(.32, ac.currentTime, 1.5);
+  const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = 58; og.gain.value = 0; o.connect(og); og.connect(auMaster()); o.start(); og.gain.setTargetAtTime(.012, ac.currentTime, 2); GA.wind = {s, g, o, og}; } catch(e){} }
+function gaWindStop(){ const W = GA.wind; if (!W) return; GA.wind = null; try { W.g.gain.setTargetAtTime(0, ac.currentTime, .3); W.og.gain.setTargetAtTime(0, ac.currentTime, .3); setTimeout(() => { try { W.s.stop(); W.o.stop(); } catch(e){} }, 1500); } catch(e){} }
+function gaEnter(){ if (!GA.built){ say('Going down to B4...', 2); gaBuild(); } if (modeRoom) leaveModeRoom(true); if (TBL.in) tbLeave(true); if (SAND.in) sdLeave(true); zone = 'GA'; GA.in = true; GA.g.visible = true; lobbyG.visible = false;
+  if (!GA.fog0) GA.fog0 = {c:scene.fog.color.getHex(), d:scene.fog.density, bg:scene.background, hc:hemi.color.getHex(), hi:hemi.intensity};
+  rig.position.set(GA.O.x + GA.elev.x + 3.4, 0, GA.O.z); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = -Math.PI/2; pitch = 0; camera.rotation.set(0, yaw, 0); } vel.set(0, 0, 0); hist.length = 0; portalLock = performance.now() + 2500;
+  GA.probeAt.set(1e9, 0, 0); GA.probeT = 0; GA.cullT = 0; GA.poolT = 0; setBoxes(lobbyBoxes); gaWindStart(); pub({z:zone}); playS('ding', {vol:1, rate:.8}); playS('dooropen', {vol:1.2, rate:.8}); fadeIn(1.2);
+  say('LEVEL B4. It is cold down here. The garage goes on and on, the doors on the east side lead into the facility. The elevator behind you goes back up.', 8); }
+function gaLeave(quiet){ if (!GA.in) return; GA.in = false; if (GA.g) GA.g.visible = false; if (state === 'lobby') lobbyG.visible = true; gaWindStop(); GA.puffs.forEach(P => scene.remove(P.s)); GA.puffs = [];
+  if (GA.fog0){ scene.fog.color.setHex(GA.fog0.c); scene.fog.density = GA.fog0.d; scene.background = GA.fog0.bg; hemi.color.setHex(GA.fog0.hc); hemi.intensity = GA.fog0.hi; }
+  if (!quiet){ zone = 'L'; rig.position.set(GDX, 0, -13.6); rig.rotation.y = 0; if (!renderer.xr.isPresenting){ yaw = Math.PI; camera.rotation.set(0, yaw, 0); } vel.set(0, 0, 0); portalLock = performance.now() + 2500; fadeIn(.8); } pub({z:zone}); }
+function gaTick(dt, t, hw){ if (!GA.in) return; if (state !== 'lobby' || zone !== 'GA'){ gaLeave(true); return; } if (lobbyG.visible) lobbyG.visible = false;
+  const now = performance.now(), lx = hw.x - GA.O.x, lz = hw.z - GA.O.z, inCold = GA.zones.some(Z => Z.k === 'cold' && hw.x > Z.x0 && hw.x < Z.x1 && hw.z > Z.z0 && hw.z < Z.z1);
+  scene.background = GA.bg || (GA.bg = new THREE.Color(0x020304)); scene.fog.color.setHex(inCold ? 0x0b1218 : 0x04060a); scene.fog.density += ((inCold ? .075 : .052) - scene.fog.density)*Math.min(1, dt*2); hemi.color.setHex(0x8aa4c8); hemi.intensity = .16;
+  /* the garage has no north or south end: walk far enough and it quietly carries on */
+  if (lx < -5.6 && Math.abs(lz) > GAZ){ const sh = lz > 0 ? -GA_L : GA_L; rig.position.z += sh; hist.length = 0; GA.probeAt.z += sh; }
+  /* only draw what is near you */
+  GA.cullT -= dt; if (GA.cullT <= 0){ GA.cullT = .25; GA.chunks.forEach(C => { const d = Math.max(Math.abs(C.x - hw.x), Math.abs(C.z - hw.z)); C.m.visible = d < 60; });
+    const CM = GA.carM, n = [0, 0]; GA.carAll.forEach(c => { if (Math.abs(c.x - hw.x) < 48 && Math.abs(c.z - hw.z) < 48){ const a = CM[c.s*2], d = CM[c.s*2 + 1], k = n[c.s]++; a.setMatrixAt(k, c.a); d.setMatrixAt(k, c.b); a.setColorAt(k, c.c); } }); [0, 1].forEach(v => { const a = CM[v*2], d = CM[v*2 + 1]; a.count = d.count = n[v]; a.instanceMatrix.needsUpdate = d.instanceMatrix.needsUpdate = true; if (a.instanceColor) a.instanceColor.needsUpdate = true; }); }
+  /* the six nearest working lights are real lights; some of them flicker */
+  GA.poolT -= dt; if (GA.poolT <= 0){ GA.poolT = .35; const near = GA.fix.map(f => [f, (f.p.x - hw.x)**2 + (f.p.z - hw.z)**2 + (Math.abs(f.p.y - hw.y) > 3 ? 400 : 0)]).filter(q => q[1] < 900).sort((a, b) => a[1] - b[1]).slice(0, GA.pool.length);
+    GA.pool.forEach((P, i) => { const f = near[i] && near[i][0]; P.f = f || null; if (f){ P.l.position.copy(f.p); P.l.color.setHex(f.c); } }); }
+  GA.pool.forEach(P => { const f = P.f; if (!f){ P.l.intensity = 0; return; } const base = f.k === 'red' ? 1.1 : f.k === 'sod' ? 2.2 : 1.9; let k = 1; if (f.fl){ const s = Math.sin(now*.013 + f.p.x) + Math.sin(now*.031 + f.p.z); k = s > 1.2 ? .05 : s > .9 ? .5 : 1; if (Math.random() < .004) playS('tick', {at:[f.p.x, f.p.y, f.p.z], vol:.6, rate:.6}); } P.l.intensity = base*k; });
+  /* sparks off the transformers */
+  GA.spark.intensity *= Math.pow(.001, dt); if (Math.random() < dt*.25){ const sp = GA.sparks.filter(p => Math.hypot(p.x - hw.x, p.z - hw.z) < 22); if (sp.length){ const p = sp[(Math.random()*sp.length)|0]; GA.spark.position.copy(p); GA.spark.intensity = 6; playS('static', {at:[p.x, p.y, p.z], vol:1.4, rate:1.3}); playS('ebox', {at:[p.x, p.y, p.z], vol:1}); } }
+  /* far-off sounds: drips, vents, something metal falling over, very rarely something else */
+  GA.ambT -= dt; if (GA.ambT <= 0){ GA.ambT = 2.5 + Math.random()*6; const a = Math.random()*Math.PI*2, r = 7 + Math.random()*22, at = [hw.x + Math.cos(a)*r, 1.5, hw.z + Math.sin(a)*r], r2 = Math.random();
+    const k = r2 < .3 ? 'tap' : r2 < .45 ? 'airvent' : r2 < .58 ? 'clank' : r2 < .68 ? 'metal' : r2 < .76 ? 'vent' : r2 < .83 ? 'rattle' : r2 < .9 ? 'scrape' : r2 < .96 ? 'doorclose' : r2 < .985 ? 'groan' : 'creatureverb'; playS(k, {at, vol:k === 'tap' ? 1.6 : 1.1, rate:.7 + Math.random()*.4}); }
+  /* your breath in the cold */
+  GA.breathT -= dt; if (GA.breathT <= 0){ GA.breathT = (inCold ? 1.6 : 2.8) + Math.random()*1.4; const s = new THREE.Sprite(new THREE.SpriteMaterial({map:GA.T.puff, transparent:true, opacity:0, depthWrite:false, fog:false})); const d = camera.getWorldDirection(V()); s.position.copy(hw).addScaledVector(d, .32); s.position.y -= .1; s.scale.setScalar(.1); scene.add(s); GA.puffs.push({s, t:0, v:d.multiplyScalar(.25)}); }
+  for (let i = GA.puffs.length - 1; i >= 0; i--){ const P = GA.puffs[i]; P.t += dt; const u = P.t/1.8; P.s.position.addScaledVector(P.v, dt); P.s.position.y += dt*.08; P.s.scale.setScalar(.1 + u*.55); P.s.material.opacity = (inCold ? .4 : .26)*Math.sin(Math.min(1, u)*Math.PI); if (u >= 1){ scene.remove(P.s); P.s.material.dispose(); GA.puffs.splice(i, 1); } }
+  /* reflections: a fresh 360 picture whenever you have moved a fair way */
+  if (now > GA.probeT && Math.hypot(hw.x - GA.probeAt.x, hw.z - GA.probeAt.z) > 18){ GA.probeT = now + 2500; GA.probeAt.set(hw.x, 1.6, hw.z); const top = lx < -5.6 ? GCH : FCH; probeCapture(GA.probeAt, V(hw.x - 26, -.3, hw.z - 26), V(hw.x + 26, top, hw.z + 26)); }
+  /* the elevator home */
+  const E = GA.elev, ex = GA.O.x + E.x, d = Math.hypot(hw.x - ex, hw.z - GA.O.z), want = d < 3 ? 1 : 0; GA.eo = (GA.eo || 0) + Math.sign(want - (GA.eo || 0))*Math.min(Math.abs(want - (GA.eo || 0)), dt*1.2);
+  GA.eDoor[0].position.z = GA.O.z - .475 - GA.eo*.9; GA.eDoor[1].position.z = GA.O.z + .475 + GA.eo*.9; if (want !== GA.ew){ if (GA.ew !== undefined) playS(want ? 'ding' : 'servo', {at:[ex, 1.5, GA.O.z], vol:1, rate:want ? .8 : 1.2}); GA.ew = want; }
+  if (GA.eo > .8 && hw.x < ex - .6 && Math.abs(hw.z - GA.O.z) < 1.1 && now > portalLock){ portalLock = now + 2500; playS('ding', {vol:1}); gaLeave(false); } }
+/* the B4 door in the lobby, on the back wall across from the sandbox */
+(function(){ const g = gaDoor.g; g.position.set(GDX, 0, -15.98); lobbyG.add(g);
+  const sm = new THREE.MeshStandardMaterial({color:0x2a3a4a, roughness:.5, metalness:.6}), gm = new THREE.MeshStandardMaterial({color:0x8a9096, roughness:.4, metalness:.8}), back = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 4.4), new THREE.MeshBasicMaterial({color:0x020304})); back.position.set(0, 2.2, .02); g.add(back);
+  [-1, 1].forEach(s => { const d = new THREE.Mesh(new THREE.BoxGeometry(1.8, 4.4, .2), gm); d.position.set(s*.9, 2.2, .15); g.add(d); for (let y = .3; y < 4.3; y += .25){ const r = new THREE.Mesh(new THREE.BoxGeometry(1.78, .03, .03), sm); r.position.set(0, y - 2.2, .11); d.add(r); } if (s < 0) gaDoor.l = d; else gaDoor.r = d; });
+  [-2, 2].forEach(x => { const p = new THREE.Mesh(new THREE.BoxGeometry(.4, 5, .5), sm); p.position.set(x, 2.5, .2); g.add(p); const hz = new THREE.Mesh(new THREE.BoxGeometry(.42, 1.2, .52), new THREE.MeshStandardMaterial({map:TX.haz, roughness:.7})); hz.position.set(x, .6, .2); g.add(hz); }); const hd = new THREE.Mesh(new THREE.BoxGeometry(4.4, .7, .5), sm); hd.position.set(0, 4.75, .2); g.add(hd);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .5), new THREE.MeshBasicMaterial({map:labelTex('LEVEL B4', '#9ac8ff', 900, 130, 96), transparent:true, fog:false})); sg.position.set(0, 4.78, .46); g.add(sg);
+  const sub = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .22), new THREE.MeshBasicMaterial({map:labelTex('UNDERGROUND GARAGE  /  FACILITY', '#d8dadc', 900, 60, 30), transparent:true, fog:false})); sub.position.set(0, 5.25, .46); g.add(sub);
+  const bl = new THREE.PointLight(0x6a9aff, .8, 6, 2); bl.position.set(0, 3.5, 1.2); g.add(bl); })();
+function gaDoorTick(dt, hw){ if (modeRoom || banPend || GA.in) return; const d = Math.hypot(hw.x - GDX, hw.z + 15.9), want = d < 4 ? 1 : 0; gaDoor.open += Math.sign(want - gaDoor.open)*Math.min(Math.abs(want - gaDoor.open), dt*.9); gaDoor.l.position.x = -.9 - gaDoor.open*1.7; gaDoor.r.position.x = .9 + gaDoor.open*1.7;
+  if (want !== gaDoor.want){ if (gaDoor.want !== undefined) playS(want ? 'servo' : 'doorclose', {at:[GDX, 2, -15.8], vol:1.4, rate:.8}); gaDoor.want = want; }
+  if (gaDoor.open > .8 && hw.z < -15.1 && Math.abs(hw.x - GDX) < 1.5 && performance.now() > portalLock){ portalLock = performance.now() + 2500; if (round) return deny('Finish your round first.'); gaEnter(); } }
+
 function tbHeadPos(i, S){ const s = S && S.seats[i]; if (s && s.p.indexOf('bot:') !== 0){ if (s.p === myId()) return headW(); const pr = (zonePeers().find(p => p.peer === s.p) || {}).presence; if (pr && Array.isArray(pr.p)) return V(pr.p[0], pr.p[1], pr.p[2]); }
   const b = TBL.bots[i] || TBL.corpses[i]; if (b){ return b.head.getWorldPosition(V()); } return tbSeatPos(i).setY(1.2); }
 function tbRay(){ if (renderer.xr.isPresenting && hands[1 - HL()].has){ const c = renderer.xr.getController(1 - HL()), o = c.getWorldPosition(V()), d = V(0, 0, -1).applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion())); return {o, d}; } return {o:headW(), d:camera.getWorldDirection(V())}; }
@@ -10293,6 +10668,7 @@ const GL = {t:0, on:false, mon:null};
 function outOfMap(hw){ if (hw.y < -6) return true;
   if (state === 'level' && !GL.on) return hw.x < X0 - 4 || hw.x > X0 + NX*C + 4 || hw.z < Z0 - 4 || hw.z > Z0 + NZ*C + 4 || hw.y > CH + 4;
   if (state === 'arena'){ const inHall = Math.abs(hw.x) < 27 && Math.abs(hw.z) < 27, inWR = Math.abs(hw.x - WR.x) < 10 && Math.abs(hw.z - WR.z) < 10, inTV = Math.abs(hw.x - TVR.x) < 11 && Math.abs(hw.z - TVR.z) < 9; return !(inHall || inWR || inTV) || hw.y > AH + 2; }
+  if (state === 'lobby' && typeof GA !== 'undefined' && GA.in) return hw.y > 12 || hw.x < GA.O.x - GAX - 50 || hw.x > GA.O.x + GAX + 3 || Math.abs(hw.z - GA.O.z) > GAZ + GA_M;
   if (state === 'lobby' && typeof SAND !== 'undefined' && SAND.in) return hw.y > 20 || Math.abs(hw.x - SDC.x) > SDH + 3 || Math.abs(hw.z - SDC.z) > SDH + 3;
   if (state === 'lobby') return hw.y > LH + 3 || hw.x < -96 || hw.x > 96 || hw.z < -92 || hw.z > 60;
   return false; }
@@ -11269,9 +11645,10 @@ function s09Frame(){
     if (state === 'es') esTick(dt, t, hw);
     if (state === 'story') storyTick(dt, t, hw);
     if (state === 'lobby'){
-      lobbyAnim(t, dt, hw); dpDoorTick(dt, hw); rrDoorTick(dt, hw); sdDoorTick(dt, hw);
+      if (!GA.in){ /* down on B4 none of the lobby's doors, rooms or screens are anywhere near you */
+      lobbyAnim(t, dt, hw); dpDoorTick(dt, hw); rrDoorTick(dt, hw); sdDoorTick(dt, hw); gaDoorTick(dt, hw);
       roomDoorTick(hw); cycleTick(dt, t, hw); backBlend(); esGateTick(dt, t, hw); esLobbyDoorTick(hw); if (modeRoom !== 'm') roomTick(dt, t, hw); cmSwTick();
-      termTouch();
+      termTouch(); }
     } else if (state === 'level' && !dead){
       cycleLevelTick(); walkTick(dt); backTick(hw); if (round) roundTick();
       else {
@@ -11286,7 +11663,7 @@ function s09Frame(){
     pubT += dt; if (pubT > (state === 'arena' && R && R.peers().length > 16 ? .1 : .066)){ pubT = 0; pub(); }
     const seenIds = new Set();
     zonePeers().forEach(p => { if (p.presence.d || p.presence.jl || (p.presence.td && zone === 'TR' && !tbDeadMe())) return; seenIds.add(p.peer); let a = avs.get(p.peer); if (!a){ a = makeAvatar(); avs.set(p.peer, a); } a.vid = p.peer; a.g.visible = true; const base = state === 'arena' ? dpTag(p) : p.presence, ip = R && R.pose ? R.pose(p.peer) : null; a.ip = !!(ip && ip.p); setAv(a, a.ip ? Object.assign({}, base, ip) : base, reveal); propRender(p, a); });
-    avs.forEach((a, k) => { if (!seenIds.has(k)){ scene.remove(a.g); avs.delete(k); } }); cmTick(dt, t); propTick(dt); propCleanup(seenIds); gibTick(dt); sinewTick(dt); grFrame(dt, t, hw); dzStaticTick(); kfxTick(dt); kindAbilityTick(dt); modTick(dt, t, hw); try { tbTick(dt, t, hw); } catch(e){ console.error('[S09] table', e); } try { sdTick(dt, t, hw); } catch(e){ console.error('[S09] sandbox', e); } btnTick(dt); lobbyCull(hw); poolTick(dt, t, hw); glitchTick(dt, t, hw);
+    avs.forEach((a, k) => { if (!seenIds.has(k)){ scene.remove(a.g); avs.delete(k); } }); cmTick(dt, t); propTick(dt); propCleanup(seenIds); gibTick(dt); sinewTick(dt); grFrame(dt, t, hw); dzStaticTick(); kfxTick(dt); kindAbilityTick(dt); modTick(dt, t, hw); try { tbTick(dt, t, hw); } catch(e){ console.error('[S09] table', e); } try { sdTick(dt, t, hw); if (state === 'lobby') gaTick(dt, t, hw); } catch(e){ console.error('[S09] sandbox', e); } btnTick(dt); lobbyCull(hw); poolTick(dt, t, hw); glitchTick(dt, t, hw);
     const showSelf = renderer.xr.isPresenting && !dead && (hands[0].has || hands[1].has);
     selfAv.g.visible = showSelf && !(mkRole() && !(isBM() && bmEl() < bmT().tf1 + bmT().rd)) && !clMon;
     if (showSelf){ const hh = headW(), yy = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ').y + rig.rotation.y; vrHandPose(); setAv(selfAv, {c:myColor, n:'', o:0, cs:myCosArr(), hq:myHq, hf:myHf, hd:myHd(), p:[hh.x, hh.y, hh.z], a:(hands[HL()].has ? hands[HL()].vis : hh).toArray(), b:(hands[1 - HL()].has ? hands[1 - HL()].vis : hh).toArray(), r:yy}, false); selfAv.head.visible = false; selfAv.tag.s.visible = false; selfAv.own.visible = false; hands.forEach(h => { h.mesh.visible = false; }); }
