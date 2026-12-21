@@ -562,6 +562,13 @@ const ATL = mkTex(1024, 1280, g => {
 });
 const LBL = {lab:12, storage:13, medical:14, server:15, office:16, cells:17, generator:18};
 const BAKEK = {value:1}, BAKETINT = {value:new THREE.Color(1, 1, 1)};
+/* ---------- scanned surfaces (Poly Haven, free to use): colour, surface detail and roughness, 512 px for the headset ---------- */
+const RTX = {img:{}, tex:{}};
+function rtxImg(k){ if (!RTX.img[k]) RTX.img[k] = new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = 'tex/' + k + '.jpg'; }); return RTX.img[k]; }
+function rtxTex(k, rx, ry){ const key = k + '|' + (rx || 1) + '|' + (ry || 1); if (RTX.tex[key]) return RTX.tex[key]; const t = new THREE.Texture(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.repeat.set(rx || 1, ry || 1); t.userData = {keep:true}; rtxImg(k).then(im => { t.image = im; t.needsUpdate = true; }).catch(() => {}); return RTX.tex[key] = t; }
+/* the backrooms keep their yellow pattern; the scan's grime and weave is laid over it, and its bumps go in as surface detail */
+const BRN = {wall:rtxTex('brwall_n', 1, 2.4), carpet:rtxTex('brcarpet_n', 1, 1), ceil:rtxTex('brceil_n', 1, 1)};
+[['brwall_d', 'wall', 2.4], ['brcarpet_d', 'carpet', 1], ['brceil_d', 'ceil', 1]].forEach(q => rtxImg(q[0]).then(im => { const T = BRT[q[1]], c = T.image; if (!c || !c.getContext) return; const g = c.getContext('2d'); g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = .5; const h = c.height/q[2]; for (let y = 0; y < c.height; y += h) g.drawImage(im, 0, y, c.width, h); g.restore(); T.needsUpdate = true; }).catch(() => {}));
 function bakedMat(map, color, o){
   const m = new THREE.MeshPhongMaterial(Object.assign({map:map, color:color, shininess:6, specular:0x0b0b0b}, o || {}));
   m.onBeforeCompile = s => {
@@ -678,7 +685,7 @@ function kit(p){
     glass: newB(new THREE.MeshPhongMaterial({color:0x9fc4d4, transparent:true, opacity:.16, shininess:90, specular:0x777777, depthWrite:false})),
     fluid: newB(new THREE.MeshBasicMaterial({color:p.fluid || 0x2bd18a, transparent:true, opacity:.28, depthWrite:false, blending:THREE.AdditiveBlending}))
   };
-  if (p.br){ K.wall = newB(bakedMat(BRT.wall, p.wall, {shininess:3}), 1.6, 3.8); K.floor = newB(bakedMat(BRT.carpet, p.floor, {shininess:1, specular:0x050505}), 2.5); K.ceil = newB(bakedMat(BRT.ceil, p.ceil), 2.4); }
+  if (p.br){ K.wall = newB(bakedMat(BRT.wall, p.wall, {shininess:3, normalMap:BRN.wall, normalScale:new THREE.Vector2(.7, .7)}), 1.6, 3.8); K.floor = newB(bakedMat(BRT.carpet, p.floor, {shininess:1, specular:0x050505, normalMap:BRN.carpet, normalScale:new THREE.Vector2(.8, .8)}), 2.5); K.ceil = newB(bakedMat(BRT.ceil, p.ceil, {normalMap:BRN.ceil, normalScale:new THREE.Vector2(.6, .6)}), 2.4); }
   K.glow.C = []; glowCol(K.glow, 0xffffff);
   return K;
 }
@@ -3073,14 +3080,14 @@ function pickHide(){ const p = $('pick'); if (p){ p.classList.add('out'); clearT
 function pickShow(){ const p = $('pick'); if (!p) return; clearTimeout(p._t); p.hidden = false; p.classList.remove('out'); $('overlay').hidden = true; $('pickNote').textContent = 'VR takes you straight into your headset.'; }
 $('pickFlat').onclick = () => { initAudio(); pickHide(); vrBtn.hidden = true; const f = $('flatBtn'); f.className = 'play'; f.textContent = 'Play'; const b = $('boot'); if (b) b.remove(); $('overlay').hidden = true; musicIn(); vbStart(); };
 async function pickVR(){ try { initAudio(); musicIn(); renderer.xr.setReferenceSpaceType('local-floor'); const sp = navigator.xr.requestSession('immersive-vr', {optionalFeatures:['local-floor']}); askMic(); const s = await sp; await renderer.xr.setSession(s); pickHide(); const b = $('boot'); if (b) b.remove(); $('overlay').hidden = true; vbStart();
-    s.addEventListener('end', () => { vbStop(); state = 'menu'; musicIn(); pickShow(); }); } catch(e){ $('pickNote').textContent = 'Could not start VR here. Open this link directly in your headset browser.'; } }
+    s.addEventListener('end', () => { if (window.__s09Keep) return; vbStop(); state = 'menu'; musicIn(); pickShow(); }); } catch(e){ $('pickNote').textContent = 'Could not start VR here. Open this link directly in your headset browser.'; } }
 $('pickVR').onclick = () => pickVR();
 $('flatBtn').onclick = () => { initAudio(); askMic(); musicOut(); unlockLobbyMusic(); startScreenPlay(); $('overlay').hidden = true; enterLobby(); };
 const vrBtn = $('vrBtn');
 if (navigator.xr && navigator.xr.isSessionSupported){
   navigator.xr.isSessionSupported('immersive-vr').then(ok => {
     if (!ok || isPhone) throw 0; vrBtn.disabled = false; vrBtn.textContent = 'Play';
-    vrBtn.onclick = async () => { try { initAudio(); if (micFail){ micFail = false; }  musicOut(); unlockLobbyMusic(); renderer.xr.setReferenceSpaceType('local-floor'); const sp = navigator.xr.requestSession('immersive-vr', {optionalFeatures:['local-floor']}); askMic(); const s = await sp; await renderer.xr.setSession(s); $('overlay').hidden = true; enterLobby(); s.addEventListener('end', () => { vbStop(); state = 'menu'; musicIn(); pickShow(); }); } catch(e){ $('note').textContent = 'Could not start VR here. Open this link directly in your headset’s browser.'; } };
+    vrBtn.onclick = async () => { try { initAudio(); if (micFail){ micFail = false; }  musicOut(); unlockLobbyMusic(); renderer.xr.setReferenceSpaceType('local-floor'); const sp = navigator.xr.requestSession('immersive-vr', {optionalFeatures:['local-floor']}); askMic(); const s = await sp; await renderer.xr.setSession(s); $('overlay').hidden = true; enterLobby(); s.addEventListener('end', () => { if (window.__s09Keep) return; vbStop(); state = 'menu'; musicIn(); pickShow(); }); } catch(e){ $('note').textContent = 'Could not start VR here. Open this link directly in your headset’s browser.'; } };
   $('pickVR').disabled = false; $('pickNote').textContent = 'VR takes you straight into your headset.';
   if (/[?&]pwa=1/.test(location.search)) setTimeout(() => pickVR(), 300);
   }).catch(() => { noVR(); });
@@ -8326,15 +8333,18 @@ const CSBD = {l:[], db:null, cur:null, buf:{}}; try { CSBD.l = JSON.parse(localS
 const csbIsPC = () => !isTouch && !/OculusBrowser|Quest|Pico|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 function csbDB(){ if (CSBD.db) return Promise.resolve(CSBD.db); return new Promise((res, rej) => { const q = indexedDB.open('s09audio', 1); q.onupgradeneeded = () => q.result.createObjectStore('clips'); q.onsuccess = () => res(CSBD.db = q.result); q.onerror = () => rej(q.error); }); }
 /* picking a clip: phones and headsets only open the gallery from a real tap, and a headset cannot show it inside VR, so this opens a screen with one big button */
-function csbDevAdd(kind){ const inVR = renderer.xr.isPresenting; if (inVR){ try { renderer.xr.getSession().end(); } catch(e){} }
+/* step out of VR for the picker and back in to the same spot: the game keeps running and does not go to the menu */
+function vrResume(){ const sp = navigator.xr.requestSession('immersive-vr', {optionalFeatures:['local-floor']}); sp.then(async S => { await renderer.xr.setSession(S); window.__s09Keep = false; S.addEventListener('end', () => { if (window.__s09Keep) return; vbStop(); state = 'menu'; musicIn(); pickShow(); }); }).catch(() => { window.__s09Keep = false; deny('Could not go back into VR. Use Enter VR.'); }); }
+function csbDevAdd(kind){ const inVR = renderer.xr.isPresenting; if (inVR){ window.__s09Keep = true; try { renderer.xr.getSession().end(); } catch(e){} }
   let ov = document.getElementById('csbPick'); if (ov) ov.remove(); ov = document.createElement('div'); ov.id = 'csbPick'; ov.style.cssText = 'position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:600 15px monospace;color:#e8dcd4;text-align:center;padding:20px';
   const pc = csbIsPC(), go = document.createElement('button'), no = document.createElement('button'), msg = document.createElement('div');
   msg.textContent = pc ? 'Pick a sound, song or video file.' : 'Pick a video (or a voice memo) from your gallery. Its sound plays through your mic.'; msg.style.maxWidth = '420px';
   go.textContent = pc ? 'CHOOSE A FILE' : 'OPEN PHOTOS & VIDEOS'; go.style.cssText = 'padding:22px 30px;font:700 18px monospace;letter-spacing:2px;background:#8a1208;color:#fff;border:2px solid #ff3a2a;border-radius:14px';
   no.textContent = 'CANCEL'; no.style.cssText = 'padding:12px 24px;font:600 14px monospace;background:#222;color:#ccc;border:1px solid #555;border-radius:10px';
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = pc ? 'audio/*,video/*,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.mov' : 'video/*,audio/*,image/*'; inp.style.display = 'none';
-  const done = () => { ov.remove(); if (inVR) say('Saved. Press Enter VR to go back in.', 4); };
-  go.onclick = () => inp.click(); no.onclick = done; ov.append(msg, go, no, inp); document.body.appendChild(ov);
+  /* back into VR with one tap, right where you were */
+  const done = () => { if (!inVR){ ov.remove(); window.__s09Keep = false; return; } msg.textContent = 'Saved. Tap to jump back in.'; go.style.display = 'none'; no.textContent = 'BACK INTO THE GAME'; no.style.cssText = go.style.cssText.replace('display: none;', ''); no.style.display = 'block'; no.onclick = () => { ov.remove(); vrResume(); }; };
+  go.onclick = () => inp.click(); no.onclick = () => { if (inVR) done(); else ov.remove(); }; ov.append(msg, go, no, inp); document.body.appendChild(ov);
   inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f){ done(); return; } if (/^image\//.test(f.type)){ msg.textContent = 'That is a photo, it has no sound. Pick a video.'; return; } if (f.size > 120e6){ msg.textContent = 'That file is too big (120 MB max).'; return; }
     msg.textContent = 'Getting the sound out of it...'; go.disabled = true;
     f.arrayBuffer().then(ab => new Promise((res, rej) => { if (!ac) initAudio(); ac.decodeAudioData(ab.slice(0), res, rej); }).then(buf => ({ab, buf}))).then(({buf}) => {
@@ -10407,8 +10417,9 @@ function gaMats(T){ const st = (map, o) => new THREE.MeshStandardMaterial(Object
     water:new THREE.MeshPhongMaterial({color:0x0a1418, transparent:true, opacity:.78, shininess:140, specular:0xaabbcc, vertexColors:true}),
     puddle:new THREE.MeshPhongMaterial({map:T.puddle, transparent:true, alphaTest:.3, color:0x050708, shininess:160, specular:0x9aa8b8, vertexColors:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2}),
     glass:new THREE.MeshPhongMaterial({color:0x0a1014, transparent:true, opacity:.55, shininess:120, specular:0x8899aa, vertexColors:true}), strip:new THREE.MeshStandardMaterial({color:0xcfe0e8, transparent:true, opacity:.35, roughness:.2, vertexColors:true, side:THREE.DoubleSide, depthWrite:false})};
-  [['gfloor', 5, .7], ['ffloor', 4, .6], ['wall', 6, 1], ['cwall', 5, 1], ['ceil', 5, 1], ['conc', 5, 1], ['tile', 4, .6], ['dpaint', 3, .5], ['metal', 2, .35], ['cab', 3, .5]].forEach(q => { const m = M[q[0]]; m.normalMap = gaNormal(m.map, q[1]); m.normalScale = new THREE.Vector2(q[2], q[2]); m.needsUpdate = true; });
+  [['cab', 3, .5]].forEach(q => { const m = M[q[0]]; m.normalMap = gaNormal(m.map, q[1]); m.normalScale = new THREE.Vector2(q[2], q[2]); m.needsUpdate = true; });
   M.glow.color.setHex(0x6a7076); M.refl.opacity = .4;
+  ['gfloor', 'ffloor', 'wall', 'cwall', 'ceil', 'conc', 'metal', 'dpaint', 'tile', 'grate'].forEach(k => { const m = M[k]; if (!m) return; m.map = rtxTex(k + '_d'); m.normalMap = rtxTex(k + '_n'); m.normalScale = new THREE.Vector2(1, 1); if (m.isMeshStandardMaterial){ m.roughnessMap = rtxTex(k + '_r'); m.roughness = 1; } m.needsUpdate = true; });
   ['gfloor', 'ffloor', 'tile', 'frost', 'water', 'puddle', 'glass'].forEach(k => probeMat(M[k], k === 'water' || k === 'puddle' ? .85 : k === 'glass' ? .7 : .42, k === 'gfloor' ? 1.2 : .8, true));
   return M; }
 /* ---------- the layout ---------- */
