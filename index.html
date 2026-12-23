@@ -2150,7 +2150,9 @@ function batTick(t){ if (round || !lvBat.length) return 10; const got = batGot()
   return n; }
 const C = 8; let NX = 16, NZ = 18, X0 = -64, Z0 = -100, NC = NX*NZ; let CH = 6;
 /* the backrooms are ten times the size of the other floors; every floor keeps its safe room and entrance at the same spot */
-const lvGrid = i => { if (i === 3){ NX = 50; NZ = 58; } else { NX = 16; NZ = 18; } X0 = -NX*C/2; Z0 = 44 - NZ*C; NC = NX*NZ; };
+/* headsets get a smaller (still huge) backrooms so building it never freezes the headset long enough to close the game */
+const LV_HS = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
+const lvGrid = i => { if (i === 3){ NX = LV_HS ? 36 : 50; NZ = LV_HS ? 42 : 58; } else { NX = 16; NZ = 18; } X0 = -NX*C/2; Z0 = 44 - NZ*C; NC = NX*NZ; };
 const cellAt = (x, z) => { const i = Math.floor((x - X0)/C), j = Math.floor((z - Z0)/C); return i < 0 || j < 0 || i >= NX || j >= NZ ? -1 : j*NX + i; };
 const cellC = c => [X0 + (c%NX)*C + C/2, Z0 + ((c/NX)|0)*C + C/2];
 const LVT = [
@@ -2810,6 +2812,10 @@ function zfFix(root, opt){ let n = 0, last = -1; for (let pass = 0; pass < 6; pa
 function zfFix1(root, opt){ const H = zfScan(root, opt); const moved = new Set(); H.sort((x, y) => y.area - x.area).forEach(h => { const sa = new THREE.Box3().setFromObject(h.a).getSize(new THREE.Vector3()), sb = new THREE.Box3().setFromObject(h.b).getSize(new THREE.Vector3()); let m = sa.x*sa.y*sa.z <= sb.x*sb.y*sb.z ? h.a : h.b; if (moved.has(m)) m = m === h.a ? h.b : h.a; if (moved.has(m)) return; moved.add(m);
     const dir = new THREE.Vector3(); dir.setComponent(h.ax, h.sg || 1); const k = (opt && opt.eps) || .012; const wp = m.getWorldPosition(new THREE.Vector3()).addScaledVector(dir, k); if (m.parent){ m.parent.updateMatrixWorld(true); m.parent.worldToLocal(wp); } m.position.copy(wp); m.updateMatrix(); m.updateMatrixWorld(true); }); return H.length; }
 
+/* where the game was, so a crash on a headset can be traced: shown to the owner on the next start */
+function crumb(w){ try { localStorage.setItem('s09Crumb', JSON.stringify({w, t:Date.now(), ok:0})); } catch(e){} }
+addEventListener('pagehide', () => { try { const c = JSON.parse(localStorage.getItem('s09Crumb') || 'null'); if (c){ c.ok = 1; localStorage.setItem('s09Crumb', JSON.stringify(c)); } } catch(e){} });
+setTimeout(() => { try { const c = JSON.parse(localStorage.getItem('s09Crumb') || 'null'); if (c && !c.ok && Date.now() - c.t < 6*36e5 && isOwner) say('Last time the game closed unexpectedly while in: ' + c.w + '.', 5); } catch(e){} }, 9000);
 let zfDone = new Set(); function zfOnce(k, root, opt){ if (zfDone.has(k)) return; zfDone.add(k); setTimeout(() => { try { const n = zfFix(root, opt); if (n) console.log('[S09] fixed ' + n + ' overlapping surfaces in ' + k); } catch(e){} }, 1800); }
 /* ---------- static batching: meshes that never move get merged per material and per 12 m cell, so the lobby draws in far fewer calls.
    The originals stay in the scene on a hidden layer; if anything ever moves, hides or shows one, its batch is undone on the spot. ---------- */
@@ -2845,7 +2851,7 @@ function sbWatch(){ SB8.sets.forEach(set => { const root = set.root; root.update
 setInterval(() => { try { sbWatch(); } catch(e){} }, 400);
 function sbAuto(root, key, wait){ if (sbAuto[key]) return; sbAuto[key] = 1; setTimeout(() => { const subs = []; root.traverse(o => { if (o.userData.batchRoot) subs.push(o); }); const ss = subs.map(o => sbSnap(o)); const snap = sbSnap(root); setTimeout(() => { try { let n2 = 0; subs.forEach((o, i) => { n2 += sbBatch(o, ss[i], 1e6); o.traverse(x => { if (x.isMesh) x.userData.nobatch = true; }); }); const n = sbBatch(root, snap) + n2; console.log('[S09] batched ' + n + ' draw calls away in ' + key); } catch(e){ console.error('[S09] batch', e); } }, 6000); }, wait || 4000); }
 
-function enterLobby(m){ zfOnce('lobby', lobbyG, {maxTri:60000}); sbAuto(lobbyG, 'lobby', 5000);
+function enterLobby(m){ crumb('lobby'); if (!/OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent)) zfOnce('lobby', lobbyG, {maxTri:60000}); sbAuto(lobbyG, 'lobby', 5000);
   if (typeof STM !== 'undefined' && STM.on){ STM.on = false; try { sAmbStop(); if (STM.txt){ STM.txt.kill(); STM.txt = null; } if (STM.sc){ STM.sc.kill(); STM.sc = null; } STM.g.visible = false; if (SC2.g) SC2.g.visible = false; STM.dead = false; STM.ch = 0; BAKEK.value = 1; BAKETINT.value.setRGB(1, 1, 1); } catch(e){} }
   if (typeof VB !== 'undefined' && VB.on) vbStop();
   if (warmed < 2) setTimeout(() => { try { warmShaders(); } catch(e){} }, 300);
@@ -2868,13 +2874,13 @@ function enterLevel(i, kind, g){ if (banPend) return;
   drawLoad(T.n, kind === 'round' ? (g.m === 'h' ? 'Hide and Seek' : 'Be the Monster') : 'Danger ' + T.st.replace(/★/g, 'I').replace(/☆/g, '-'), hint);
   setTimeout(() => { try { enterLevelNow(i, kind, g); } finally { pendingLv = false; loadEnd = performance.now(); } }, 90);
 }
-function enterLevelNow(i, kind, g){ zfDone.delete('lv'); setTimeout(() => zfOnce('lv', scene, {maxTri:40000}), 2500); setTimeout(() => { try { twoSided(scene); } catch(e){} }, 1500);
+function enterLevelNow(i, kind, g){ crumb('floor ' + i);
   if (kind === 'round' && isOwner && g && g.mon === ownerPickId) ownerPickId = '';
   modeRoom = null; if (kind === 'normal') CYC.inLv = cyNow(); clMon = kind === 'normal' && clMonWant; EP.on = false; EP.done = false;
   kill = null;
   arenaG.visible = false;
   rosterReset();
-  lvIdx = i; portalFields.length = 3; if (kind === 'round' && g) lvSeedX = hashStr(g.id); else if (!(lvPre === i && lvGroup)) lvSeedX = cyNow(); const pre = lvPre === i && lvGroup && kind === 'normal'; if (pre){ lvPre = -1; } else { lvPre = -1; lvDeco = -1; buildLevel(i); } walkEnd(); lobbyG.visible = false; lobbyG.position.z = 0; lvGroup.visible = true; lvGroup.position.z = 0; if (lvEntG) lvEntG.visible = true; setBoxes(lvBoxes); terrain = null; moonL.intensity = 0; state = 'level'; const T = LV[i];
+  lvIdx = i; portalFields.length = 3; if (kind === 'round' && g) lvSeedX = hashStr(g.id); else if (!(lvPre === i && lvGroup)) lvSeedX = cyNow(); const pre = lvPre === i && lvGroup && kind === 'normal'; if (pre){ lvPre = -1; } else { lvPre = -1; lvDeco = -1; buildLevel(i); } try { twoSided(lvGroup || scene); } catch(e){} walkEnd(); lobbyG.visible = false; lobbyG.position.z = 0; lvGroup.visible = true; lvGroup.position.z = 0; if (lvEntG) lvEntG.visible = true; setBoxes(lvBoxes); terrain = null; moonL.intensity = 0; state = 'level'; const T = LV[i];
   dead = false; safeT = 0; outT = 0; safeSaid = -1; spec.visible = false; round = kind === 'round' ? g : null; amMon = !!round && round.mon === myId(); caught = []; reveal = false; pingOn = false; pingMarks.forEach(m => scene.remove(m.g)); pingMarks.length = 0; warned = false;
   zone = round ? 'r' + round.id : 'n' + i; vel.set(0,0,0); hist.length = 0; flash.material.opacity = 0;
   scene.fog.color.set(T.fog); scene.fog.density = T.dens; hemi.color.set(0x8899ff); hemi.intensity = T.hemi; lampOn = !amMon;
@@ -4103,7 +4109,7 @@ function enterArena(){
   if (pendingLv) return; pendingLv = true; loadP = 0; loadHold = .8; loadG.visible = true; drawLoad('Death Penalty', 'Game show', 'Up to 30 players. Last one alive wins.');
   setTimeout(() => { try { enterArenaNow(); } finally { pendingLv = false; loadEnd = performance.now(); } }, 90);
 }
-function enterArenaNow(){ zfOnce('arena', scene, {maxTri:40000});
+function enterArenaNow(){ if (!/OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent) && typeof arenaG !== 'undefined') zfOnce('arena', arenaG, {maxTri:40000});
   rosterReset(); deathT0 = -1; deathG.visible = false; round = null; amMon = false; dead = false; reveal = false; clearMonsters(); spec.visible = false;
   walkEnd(); lobbyG.visible = false; lobbyG.position.z = 0; if (lvGroup){ lvGroup.visible = false; lvGroup.position.z = 0; } lvPre = -1; lvDeco = -1; arenaG.visible = true; state = 'arena'; zone = 'dp'; lampOn = false; setBoxes(arenaBoxes); terrain = null;
   scene.fog.color.set(0x050607); scene.fog.density = .012; hemi.color.set(0xb0c0d0); hemi.intensity = .35;
