@@ -106,7 +106,7 @@ async function banOf(st, pid) { if (!pid) return null; const b = await st.get('b
 async function dropVideo(st, r) { if (r && r.vid) { const ks = []; for (let i = 0; i < r.vid.n; i++) ks.push('vid:' + r.id + ':' + i); for (let i = 0; i < ks.length; i += 100) await st.delete(ks.slice(i, i + 100)); } }
 async function reports(room, req) {
   const st = room.state.storage, url = new URL(req.url), path = url.pathname;
-  if (BANS_OFF && !(await st.get('bansCleared1'))) { const bl = await st.list({ prefix: 'ban:' }); const ks = [...bl.keys()]; for (let i = 0; i < ks.length; i += 100) await st.delete(ks.slice(i, i + 100)); await st.put('bansCleared1', Date.now()); }
+  if (BANS_OFF && !(await st.get('bansCleared2'))) { const bl = await st.list({ prefix: 'ban:' }); const ks = [...bl.keys()]; for (let i = 0; i < ks.length; i += 100) await st.delete(ks.slice(i, i + 100)); await st.put('bansCleared2', Date.now()); }
   if (path === '/r/banned') { const b = await banOf(st, clip(url.searchParams.get('pid'), 40)); return J(b ? { until: b.until, why: b.why } : {}); }
   // ---------- purchases: Stripe checkout sessions are verified here (secret STRIPE_KEY lives only on the relay) ----------
   if (path === '/r/claim' && req.method === 'POST') {
@@ -201,6 +201,14 @@ async function reports(room, req) {
     const ks = []; for (let i = 0; i < c.n; i++) ks.push('sbc:' + c.id + ':' + i); const out = new Uint8Array(c.size); let o = 0;
     for (let i = 0; i < ks.length; i += 100){ const m = await st.get(ks.slice(i, i + 100)); for (const k of ks.slice(i, i + 100)){ const v = m.get(k); if (v){ out.set(new Uint8Array(v), o); o += v.byteLength; } } }
     return new Response(out, { headers: { 'Content-Type': c.type, 'Content-Length': String(c.size), 'Cache-Control': 'private, max-age=3600' } }); }
+  /* the banned list every mod sees, and mods unbanning: a mod is a player id the owner put on the mod list */
+  if (path === '/r/bans') { const bl = await st.list({ prefix: 'ban:' }); const bans = []; for (const [k, b] of bl) { if (b.until !== -1 && b.until < Date.now()) continue; bans.push({ pid: k.slice(4), name: b.name || '', until: b.until, why: b.why || '', at: b.at || 0 }); } return J({ bans }); }
+  if (path === '/r/modunban' && req.method === 'POST') { let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); }
+    const m = (await st.get('mods')) || { n: [], p: [] }, me = clip(d.me, 40); if (!me || !(m.p || []).includes(me)) return J({ err: 'Only mods and the owner can unban.' }, 403);
+    const pid = clip(d.pid, 40), nm = clip(d.name, 20).toLowerCase().replace(/[^a-z]/g, ''), now = Date.now(), add = [];
+    if (pid) { await st.delete('ban:' + pid); add.push('ub:' + pid + ':' + now); }
+    if (nm) { const bl = await st.list({ prefix: 'ban:' }); for (const [k, b] of bl) if (String(b.name || '').toLowerCase().replace(/[^a-z]/g, '') === nm) { await st.delete(k); add.push('ub:' + k.slice(4) + ':' + now); } add.push('ubn:' + nm + ':' + now); }
+    if (add.length) { m.p = add.concat(m.p || []).slice(0, 120); m.at = now; await st.put('mods', m); } return J({ ok: 1 }); }
   if (path === '/r/admin' && req.method === 'POST') {
     let d; try { d = await req.json(); } catch (e) { return J({ err: 'bad' }, 400); }
     if (!(await isOwner(st, d.key))) return J({ err: 'Only the owner can do that.' }, 403);
