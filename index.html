@@ -8149,13 +8149,14 @@ const prAdmin = pr => !!pr && (pr.o === 1 || isTrustedPr(pr) || (isModPr(pr) && 
 /* every effect, so each one can be used on a target, with a gun, on everyone, or on yourself */
 const EFX = [['js', 'JUMP SCARE'], ['startle', 'STARTLE'], ['chase', 'CHASE'], ['gm', 'GHOST MONKEY'], ['bh', 'BEHIND YOU'], ['ns', 'NOISES'], ['whisp', 'WHISPER'], ['knock', 'KNOCKING'], ['heart', 'HEARTBEAT'],
   ['fl', 'FLING'], ['launch', 'LAUNCH'], ['sp', 'SPIN'], ['pz', 'FREEZE'], ['bl', 'BLIND'], ['bo', 'BLACKOUT'], ['st', 'STROBE'], ['glitch', 'GLITCH SCREEN'], ['flip', 'UPSIDE DOWN'], ['drunk', 'DRUNK'],
-  ['fakedie', 'FAKE DEATH'], ['fb', 'FAKE BAN'], ['crash', 'FAKE CRASH'], ['lag', 'LAG'], ['ab_name', 'NAME ON SCREEN'], ['ab_kneel', 'MAKE KNEEL'], ['ab_light', 'LIGHTNING'], ['ab_shock', 'SHOCKWAVE'], ['ab_arrive', 'GRAND ENTRANCE']];
+  ['fakedie', 'FAKE DEATH'], ['fb', 'FAKE BAN'], ['crash', 'FAKE CRASH'], ['lag', 'LAG'], ['ab_name', 'NAME ON SCREEN'], ['ab_kneel', 'MAKE KNEEL'], ['ab_light', 'LIGHTNING'], ['ab_shock', 'SHOCKWAVE'], ['ab_arrive', 'GRAND ENTRANCE'],
+  ['ab_judge', 'JUDGEMENT DAY'], ['ab_quake', 'EARTHQUAKE'], ['ab_eyes', 'RED EYES'], ['ab_clone', 'OWNER CLONES'], ['ab_slam', 'SKY SLAM'], ['ab_obey', 'OBEY'], ['ab_count', 'COUNTDOWN'], ['ab_storm', 'BLOOD STORM'], ['ab_crown', 'CROWN ME'], ['ab_void', 'THE VOID'], ['ab_mock', 'MOCK THEM'], ['ab_bless', 'OWNER BLESSING']];
 const GUNS = [['sz', 'SCHIZO GUN'], ['szo', 'SCHIZO OTHERS GUN'], ['fzm', 'FREEZE + MUTE GUN'], ['gst', 'GHOST GUN'], ['kick', 'KICK GUN'], ['ban', 'BAN GUN (1 DAY)'], ['crashk', 'CRASH KICK GUN'], ['br', 'BRING GUN']].concat(EFX.map(q => [q[0], q[1] + ' GUN']));
 const SBRD = {t:[['scream', 'SCREAM'], ['screech', 'SCREECH'], ['rarescream', 'DEATH SCREAM'], ['bigroar', 'BIG ROAR'], ['growl', 'GROWL'], ['creature', 'CREATURE'], ['creatureverb', 'FAR CREATURE'], ['gore', 'GORE'], ['tear', 'RIP'], ['crack', 'BONE CRACK'], ['bones', 'BONES'], ['glitch', 'GLITCH'], ['static', 'STATIC']],
   f:[['whisper', 'WHISPER'], ['breath', 'BREATHING'], ['rarebreath', 'HEAVY BREATH'], ['heart', 'HEARTBEAT'], ['knock', 'KNOCK'], ['tap', 'TAPPING'], ['scrape', 'SCRAPE'], ['rattle', 'RATTLE'], ['groan', 'GROAN'], ['chains', 'CHAINS'], ['phonering', 'PHONE RING'], ['doorclose', 'DOOR SLAM'], ['run', 'FOOTSTEPS']],
   s:[['strings', 'SAD STRINGS'], ['lose', 'YOU LOSE'], ['win', 'YOU WIN'], ['hurt', 'HURT'], ['ghurt', 'CRY OUT'], ['grunt', 'GRUNT'], ['mouth', 'MOUTH'], ['squish', 'SQUISH'], ['poweroff', 'POWER OFF'], ['glass', 'GLASS'], ['gunshot', 'GUNSHOT'], ['ding', 'DING'], ['coin', 'COIN']]};
 const AMUS = [['lobby', 'LOBBY SONG'], ['menu', 'MENU SONG'], ['wait', 'WAITING SONG'], ['intro', 'DEATH PENALTY'], ['betw', 'BETWEEN GAMES'], ['mbox', 'MUSIC BOX'], ['drone', 'DREAD DRONE'], ['hbeat', 'HEARTBEAT LOOP'], ['sad', 'SAD PIANO'], ['chasem', 'CHASE MUSIC']];
-const OWNK = new Set(['jfly', 'bot_sel', 'bot_ren', 'bot_col', 'bot_del', 'bot_sb', 'sb_bind', 'bots', 'bot_add', 'bot_clear', 'bot_ghost', 'bot_vanish', 'bot_tp', 'bot_scream', 'bot_whisper', 'bot_js', 'bot_name', 'bot_me', 'schizo', 'szo_clear', 'sz_clear', 'dv_stop', 'csb_dev_s', 'csb_dev_m', 'csb_del', 'csb_add_s', 'csb_add_m', 'mysb', 'mysong', 'aura', 'god', 'abuse', 'self', 'guns', 'scare', 'ruin', 'sb1', 'sb2', 'sb3', 'music', 'binds', 'ghostb', 'invisb'].concat(GUNS.map(q => 'gun_' + q[0])));
+const OWNK = new Set(['bot_rec', 'bot_recgo', 'bot_skit', 'bot_play', 'bot_pstop', 'bot_skdel', 'bot_loop', 'jfly', 'bot_sel', 'bot_ren', 'bot_col', 'bot_del', 'bot_sb', 'sb_bind', 'bots', 'bot_add', 'bot_clear', 'bot_ghost', 'bot_vanish', 'bot_tp', 'bot_scream', 'bot_whisper', 'bot_js', 'bot_name', 'bot_me', 'schizo', 'szo_clear', 'sz_clear', 'dv_stop', 'csb_dev_s', 'csb_dev_m', 'csb_del', 'csb_add_s', 'csb_add_m', 'mysb', 'mysong', 'aura', 'god', 'abuse', 'self', 'guns', 'scare', 'ruin', 'sb1', 'sb2', 'sb3', 'music', 'binds', 'ghostb', 'invisb'].concat(GUNS.map(q => 'gun_' + q[0])));
 const AMC = {
   room:{n:'ROOM', c:[['tg', 'TARGET'], ['kick', 'KICK'], ['ban1', 'BAN 1 DAY', 0, 1], ['banf', 'BAN FOREVER', 0, 1], ['mute', 'MUTE'], ['goto', 'GO TO'], ['bring', 'BRING'], ['bringall', 'BRING ALL'], ['freezeall', 'FREEZE ALL'], ['pz', 'FREEZE']]},
   mov:{n:'MOVEMENT', c:[['plat', 'PLATFORMS', 1], ['fly', 'FLY', 1], ['jfly', 'JOYSTICK FLY', 1], ['speed', 'SPEED BOOST', 1], ['long', 'LONG ARMS', 1], ['lowg', 'LOW GRAVITY', 1], ['zerog', 'ZERO GRAVITY', 1]]},
@@ -8164,7 +8165,7 @@ const AMC = {
   troll:{n:'TROLL', c:[['tg', 'TARGET'], ['js', 'JUMP SCARE'], ['gm', 'GHOST MONKEY'], ['ns', 'NOISES'], ['bh', 'BEHIND YOU'], ['fl', 'FLING'], ['sp', 'SPIN THEM'], ['bl', 'BLIND'], ['fb', 'FAKE BAN'], ['pz', 'FREEZE'], ['bo', 'BLACKOUT'], ['st', 'STROBE']]},
   rare:{n:'RARE MONSTER', c:[['tg', 'TARGET'], ['rareall', 'EVERYONE'], ['rare', 'ONE PLAYER'], ['rareme', 'ME ONLY']]},
   op:{n:'OVERPOWERED', c:[['noclip', 'NOCLIP', 1], ['sspeed', 'SUPER SPEED', 1], ['tpgun', 'TELEPORT GUN', 1]]},
-  abuse:{n:'ADMIN ABUSE', own:1, c:[['god', 'GOD MODE'], ['aura', 'POWER AURA', 1], ['all_ab_name', 'NAME ON ALL SCREENS'], ['all_ab_arrive', 'GRAND ENTRANCE'], ['all_ab_light', 'LIGHTNING'], ['all_ab_kneel', 'EVERYONE KNEEL'], ['all_ab_sky', 'NAME IN THE SKY'], ['all_ab_shock', 'SHOCKWAVE'], ['all_pz', 'FREEZE ALL'], ['bringall', 'BRING ALL'], ['all_bo', 'LIGHTS OUT'], ['all_launch', 'LAUNCH ALL']]},
+  abuse:{n:'ADMIN ABUSE', own:1, c:[['god', 'GOD MODE'], ['aura', 'POWER AURA', 1], ['all_ab_name', 'NAME ON ALL SCREENS'], ['all_ab_arrive', 'GRAND ENTRANCE'], ['all_ab_light', 'LIGHTNING'], ['all_ab_kneel', 'EVERYONE KNEEL'], ['all_ab_sky', 'NAME IN THE SKY'], ['all_ab_shock', 'SHOCKWAVE'], ['all_pz', 'FREEZE ALL'], ['bringall', 'BRING ALL'], ['all_bo', 'LIGHTS OUT'], ['all_launch', 'LAUNCH ALL'], ['all_ab_judge', 'JUDGEMENT DAY'], ['all_ab_quake', 'EARTHQUAKE'], ['all_ab_eyes', 'RED EYES EVERYWHERE'], ['all_ab_clone', 'OWNER CLONES'], ['all_ab_slam', 'SKY SLAM ALL'], ['all_ab_obey', 'EVERYONE OBEY'], ['all_ab_count', 'COUNTDOWN'], ['all_ab_storm', 'BLOOD STORM'], ['all_ab_crown', 'CROWN ME'], ['all_ab_void', 'THE VOID'], ['all_ab_mock', 'MOCK EVERYONE'], ['all_ab_bless', 'BLESS EVERYONE']]},
   guns:{n:'GUNS', own:1, c:GUNS.map(q => ['gun_' + q[0], q[1]])},
   scare:{n:'ON TARGET', own:1, c:[['tg', 'TARGET'], ['crashk', 'CRASH + KICK']].concat(EFX)},
   ruin:{n:'ON EVERYONE', own:1, c:[['all_kick', 'KICK ALL'], ['all_crashk', 'CRASH KICK ALL'], ['bringall', 'BRING ALL']].concat(EFX.map(q => ['all_' + q[0], q[1] + ' ALL']))},
@@ -8176,7 +8177,7 @@ const AMC = {
   mysb:{n:'MY SOUNDS', own:1, c:[['tg', 'TARGET']]},
   sbkey:{n:'SOUND BUTTON', own:1, c:[['sb_bind', 'BIND LAST SOUND TO BUTTON']]},
   mysong:{n:'MY SONGS', own:1, c:[['tg', 'TARGET']]},
-  bots:{n:'BOTS', own:1, c:[['tg', 'TARGET'], ['bot_add', 'SPAWN BOT'], ['bot_sel', 'EDITING: ALL BOTS'], ['bot_ren', 'RENAME'], ['bot_col', 'NEW COLOUR'], ['bot_del', 'DELETE THIS BOT'], ['bot_sb', 'SOUNDBOARD FROM BOT', 1], ['bot_clear', 'REMOVE ALL BOTS'], ['bot_m_wander', 'WANDER'], ['bot_m_stalk', 'STALK TARGET'], ['bot_m_stare', 'STARE AT TARGET'], ['bot_m_follow', 'FOLLOW TARGET'], ['bot_m_circle', 'CIRCLE TARGET'], ['bot_m_mimic', 'COPY ME'], ['bot_m_freeze', 'FREEZE'], ['bot_ghost', 'GHOST FLICKER', 1], ['bot_vanish', 'VANISH / APPEAR'], ['bot_tp', 'TELEPORT TO TARGET'], ['bot_scream', 'BOT SCREAMS'], ['bot_whisper', 'BOT WHISPERS'], ['bot_js', 'BOT JUMPSCARE'], ['bot_name', 'NEW NAMES'], ['bot_me', 'NAME THEM BADGORILLA', 1]]},
+  bots:{n:'BOTS', own:1, c:[['tg', 'TARGET'], ['bot_add', 'SPAWN BOT'], ['bot_sel', 'EDITING: ALL BOTS'], ['bot_ren', 'RENAME'], ['bot_col', 'NEW COLOUR'], ['bot_del', 'DELETE THIS BOT'], ['bot_sb', 'SOUNDBOARD FROM BOT', 1], ['bot_clear', 'REMOVE ALL BOTS'], ['bot_m_wander', 'WANDER'], ['bot_m_stalk', 'STALK TARGET'], ['bot_m_stare', 'STARE AT TARGET'], ['bot_m_follow', 'FOLLOW TARGET'], ['bot_m_circle', 'CIRCLE TARGET'], ['bot_m_mimic', 'COPY ME'], ['bot_m_freeze', 'FREEZE'], ['bot_ghost', 'GHOST FLICKER', 1], ['bot_vanish', 'VANISH / APPEAR'], ['bot_tp', 'TELEPORT TO TARGET'], ['bot_scream', 'BOT SCREAMS'], ['bot_whisper', 'BOT WHISPERS'], ['bot_js', 'BOT JUMPSCARE'], ['bot_name', 'NEW NAMES'], ['bot_me', 'NAME THEM BADGORILLA', 1], ['bot_rec', 'SKIT RECORDER (BUTTON)', 1], ['bot_recgo', 'START / STOP RECORDING'], ['bot_skit', 'SKIT: NONE YET'], ['bot_play', 'PLAY SKIT AS BOT'], ['bot_loop', 'LOOP SKITS', 1], ['bot_pstop', 'STOP ALL SKITS'], ['bot_skdel', 'DELETE THIS SKIT']]},
   schizo:{n:'SCHIZO', own:1, c:[['gun_sz', 'SCHIZO GUN (YOU)'], ['gun_szo', 'SCHIZO OTHERS GUN'], ['szo_clear', 'CLEAR SCHIZO OTHERS'], ['sz_clear', 'CLEAR MY SCHIZO']]},
   binds:{n:'BUTTON MODS', own:1, c:[['ghost', 'GHOST MONKE (B)', 1], ['invisb', 'INVIS ON BUTTON', 1], ['invis', 'INVIS MONKE', 1], ['fly', 'FLY', 1], ['noclip', 'NOCLIP', 1], ['plat', 'PLATFORMS', 1], ['tpgun', 'TELEPORT GUN', 1], ['esp', 'ESP', 1], ['sspeed', 'SUPER SPEED', 1]]}};
 /* mods only get the basics; the owner gets everything, and people he gave monster access keep the old menu */
@@ -8400,12 +8401,13 @@ function ownInvis(o){ const on = !!(o && o.iv); if (!on){ if (OWN.invAv){ scene.
 const BOT = {l:[], av:new Map(), n:0, t:0, sel:0};
 const BOT_NAMES = ['Subject_07', 'jake', 'NoName', 'help', 'lilmonke', 'xX_dark_Xx', 'ghost', 'Player', 'mom?', 'IM_BEHIND_YOU', 'tyler2014', 'Unknown', 'cant leave', 'Watcher', '???', 'its me'];
 const BOT_COLS = ['#5a1a1a', '#1a1a1a', '#3a3a5a', '#2a4a2a', '#6a6a6a', '#8a2a2a', '#202830', '#4a3a2a'];
-function botWire(){ return BOT.l.slice(0, 6).map(b => [b.id, b.name, b.col, +b.p.x.toFixed(2), +b.p.y.toFixed(2), +b.p.z.toFixed(2), +b.r.toFixed(2), (b.ghost ? 1 : 0) | (b.hide ? 2 : 0)]); }
+function botWire(){ return BOT.l.slice(0, 6).map(b => { const w = [b.id, b.name, b.col, +b.p.x.toFixed(2), +b.p.y.toFixed(2), +b.p.z.toFixed(2), +b.r.toFixed(2), (b.ghost ? 1 : 0) | (b.hide ? 2 : 0)]; if (b.ha && b.hb) w.push(b.ha, b.hb); return w; }); }
 function botTgt(){ const ps = zonePeers().filter(p => !p.isMe && p.peer !== myId() && p.presence && Array.isArray(p.presence.p)); if (OP.tgt && OP.tgt !== '*'){ const t = ps.find(p => p.peer === OP.tgt); if (t) return t; } return ps[0] || null; }
 const botSet = () => BOT.sel ? BOT.l.filter(b => b.id === BOT.sel) : BOT.l;
 function botUse(k){ const hw = headW(); camera.getWorldDirection(fxV1); fxV1.y = 0; fxV1.normalize();
   if (k === 'bot_add'){ if (BOT.l.length >= 6) return deny('Six bots is the limit.') || true; const b = {id:++BOT.n, name:AM.on.bot_me ? 'BADGORILLA' : BOT_NAMES[(Math.random()*BOT_NAMES.length)|0], col:BOT_COLS[(Math.random()*BOT_COLS.length)|0], p:V(hw.x + fxV1.x*2.5 + (BOT.l.length - 1)*fxV1.z*1.1*(BOT.l.length % 2 ? 1 : -1), hw.y, hw.z + fxV1.z*2.5 - (BOT.l.length - 1)*fxV1.x*1.1*(BOT.l.length % 2 ? 1 : -1)), r:Math.atan2(fxV1.x, fxV1.z), mode:'wander', ghost:!!AM.on.bot_ghost, hide:false, wt:0, wd:Math.random()*6.3, ang:Math.random()*6.3};
     BOT.l.push(b); playS('ui_conf', {vol:.6}); say('Bot "' + b.name + '" is in the game. Pick what the bots do on this page.', 2.5); pub(); return true; }
+  if (k.indexOf('bot_') === 0 && ['bot_rec', 'bot_recgo', 'bot_skit', 'bot_play', 'bot_pstop', 'bot_skdel', 'bot_loop'].indexOf(k) >= 0) return skUse(k);
   if (!BOT.l.length) return deny('Spawn a bot first.') || true;
   if (k === 'bot_clear'){ BOT.l = []; BOT.sel = 0; pub(); say('All bots gone.', 1.5); return true; }
   if (k === 'bot_sel'){ const ids = [0].concat(BOT.l.map(b => b.id)); BOT.sel = ids[(Math.max(0, ids.indexOf(BOT.sel || 0)) + 1) % ids.length]; const b = BOT.l.find(x => x.id === BOT.sel); AMC.bots.c.find(q => q[0] === 'bot_sel')[1] = 'EDITING: ' + (b ? b.name.toUpperCase().slice(0, 12) : 'ALL BOTS'); OP.dirty = true; if (b) abRing([b.p.x, b.p.y + .2, b.p.z]); return true; }
@@ -8424,6 +8426,47 @@ function botUse(k){ const hw = headW(); camera.getWorldDirection(fxV1); fxV1.y =
   if (k === 'bot_js'){ const q = t.presence.p, r = +t.presence.r || 0, b = BOT.l[0]; b.p.set(q[0] - Math.sin(r)*.55, q[1], q[2] - Math.cos(r)*.55); b.r = r + Math.PI; b.hide = false; b.mode = 'freeze'; pub(); amSend('bs', t.peer, [b.id, 'screech']); amSend('js', t.peer); return true; }
   return true; }
 function botSelLbl(){ const b = BOT.l.find(x => x.id === BOT.sel); if (!b) BOT.sel = 0; AMC.bots.c.find(q => q[0] === 'bot_sel')[1] = 'EDITING: ' + (b ? b.name.toUpperCase().slice(0, 12) : 'ALL BOTS'); OP.dirty = true; }
+/* ---------- SKITS: record your rig and your mic, then play it back as a bot. Record another part while one plays to act out a whole skit alone ---------- */
+const SK = {l:[], i:0, rec:null, db:null, btnP:false, kP:false};
+function skDB(){ if (SK.db) return SK.db; SK.db = new Promise((res, rej) => { try { const q = indexedDB.open('s09skits', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch(e){ rej(e); } }); return SK.db; }
+function skStore(fn){ return skDB().then(db => new Promise((res, rej) => { const tx = db.transaction('s', 'readwrite'), st = tx.objectStore('s'), r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); })).catch(e => console.error('[S09] skits', e)); }
+function skLoad(){ skDB().then(db => { const st = db.transaction('s').objectStore('s'), q = st.getAll(); q.onsuccess = () => { SK.l = (q.result || []).filter(x => x && Array.isArray(x.f)).sort((a, b) => a.id - b.id); SK.i = Math.max(0, SK.l.length - 1); skLbl(); }; }).catch(() => {}); }
+function skLbl(){ const c = AMC.bots.c.find(q => q[0] === 'bot_skit'), S = SK.l[SK.i]; if (c) c[1] = S ? 'SKIT ' + (SK.i + 1) + '/' + SK.l.length + ': ' + S.n.toUpperCase().slice(0, 14) : 'SKIT: NONE YET'; const r = AMC.bots.c.find(q => q[0] === 'bot_recgo'); if (r) r[1] = SK.rec ? 'STOP RECORDING' : 'START RECORDING'; OP.dirty = true; }
+function skStart(){ if (SK.rec) return; if (!mic) askMic(); const R0 = {f:[], t0:performance.now(), next:0, chunks:[], mr:null};
+  try { if (mic && typeof MediaRecorder !== 'undefined'){ const mr = new MediaRecorder(mic); mr.ondataavailable = e => { if (e.data && e.data.size) R0.chunks.push(e.data); }; mr.start(250); R0.mr = mr; } } catch(e){ console.error('[S09] skit mic', e); }
+  SK.rec = R0; playS('ding', {vol:.8, rate:1.4}); say(R0.mr ? 'Recording your rig and mic. Press again to stop (60 s max).' : 'Recording your rig (no mic found, so no voice). Press again to stop.', 2.4); skLbl(); }
+function skStop(){ const R0 = SK.rec; if (!R0) return; SK.rec = null; skLbl(); const dur = (performance.now() - R0.t0)/1000; playS('ding', {vol:.8, rate:.8});
+  if (R0.f.length < 5){ say('Too short, nothing saved.', 1.6); try { R0.mr && R0.mr.stop(); } catch(e){} return; }
+  const fin = blob => { const S = {id:Date.now(), n:'skit ' + (SK.l.length + 1), d:+dur.toFixed(2), f:R0.f, au:blob || null, nm:myName, c:myColor}; SK.l.push(S); SK.i = SK.l.length - 1; skLbl(); skStore(st => st.put(S, S.id)); say('Saved ' + S.n + ' (' + Math.round(dur) + ' s). Play it from BOTS > PLAY SKIT AS BOT.', 2.6); };
+  if (R0.mr && R0.mr.state !== 'inactive'){ R0.mr.onstop = () => fin(R0.chunks.length ? new Blob(R0.chunks, {type:R0.chunks[0].type || 'audio/webm'}) : null); try { R0.mr.stop(); } catch(e){ fin(null); } } else fin(null); }
+function skTick(){ if (!isOwner) return; const vr = renderer.xr.isPresenting, now = performance.now();
+  /* the button: right stick click in VR, J on a keyboard, while SKIT RECORDER is on */
+  if (AM.on.bot_rec){ let st = false; if (vr){ const g = gps[1 - HL()]; st = !!(g && g.buttons && g.buttons[3] && g.buttons[3].pressed) && !(typeof PCAM !== 'undefined' && PCAM.on); } if (st && !SK.btnP){ SK.rec ? skStop() : skStart(); } SK.btnP = st;
+    const kj = !vr && !!keys.KeyJ; if (kj && !SK.kP){ SK.rec ? skStop() : skStart(); } SK.kP = kj; }
+  const R0 = SK.rec; if (!R0) return; const t = (now - R0.t0)/1000; if (t >= 60){ skStop(); return; }
+  if (t >= R0.next){ R0.next = t + 1/20; const o = ownPose(), hv = renderer.xr.isPresenting && hands[0].has && hands[1].has; R0.f.push([+t.toFixed(3), o.p, hv ? o.a : null, hv ? o.b : null, o.r]); }
+  if (vr && Math.floor(t*2) !== R0.bl){ R0.bl = Math.floor(t*2); if (R0.bl % 2 === 0) say('REC ' + Math.floor(t) + 's', .6); } }
+function skUse(k){
+  if (k === 'bot_rec'){ AM.on.bot_rec = !AM.on.bot_rec; if (!AM.on.bot_rec && SK.rec) skStop(); say(AM.on.bot_rec ? 'Skit recorder on. Right stick click (VR) or J (keyboard) starts and stops recording.' : 'Skit recorder off.', 2.6); OP.dirty = true; return true; }
+  if (k === 'bot_recgo'){ SK.rec ? skStop() : skStart(); return true; }
+  if (k === 'bot_loop'){ AM.on.bot_loop = !AM.on.bot_loop; OP.dirty = true; return true; }
+  if (k === 'bot_pstop'){ BOT.l = BOT.l.filter(b => b.mode !== 'replay'); csbDevStop(); pub(); say('Skits stopped.', 1.4); return true; }
+  if (!SK.l.length) return deny('Record a skit first.') || true;
+  if (k === 'bot_skit'){ SK.i = (SK.i + 1) % SK.l.length; skLbl(); return true; }
+  if (k === 'bot_skdel'){ const S = SK.l.splice(SK.i, 1)[0]; if (S) skStore(st => st.delete(S.id)); SK.i = Math.max(0, Math.min(SK.i, SK.l.length - 1)); skLbl(); say('Skit deleted.', 1.4); return true; }
+  if (k === 'bot_play'){ const S = SK.l[SK.i]; if (BOT.l.length >= 6) return deny('Six bots is the limit. Remove one first.') || true; const f0 = S.f[0];
+    const b = {id:++BOT.n, name:AM.on.bot_me ? 'BADGORILLA' : String(S.nm || myName), col:typeof S.c === 'string' ? S.c : BOT_COLS[0], p:V(f0[1][0], f0[1][1], f0[1][2]), r:f0[4], mode:'replay', sk:S, st:performance.now(), fi:0, ghost:!!AM.on.bot_ghost, hide:false, wt:0, wd:0, ang:0};
+    BOT.l.push(b); skAudio(S); pub(); say('Playing ' + S.n + '.', 1.4); return true; }
+  return true; }
+/* the voice goes out through your mic channel, so everyone hears it, and you hear it from the bot */
+function skAudio(S){ if (!S.au || !ac) return; if (ac.state === 'suspended') ac.resume().catch(() => {});
+  S.au.arrayBuffer().then(ab => new Promise((res, rej) => ac.decodeAudioData(ab, res, rej))).then(buf => { csbDevStop(); const src = ac.createBufferSource(), dest = ac.createMediaStreamDestination(); src.buffer = buf; src.connect(dest);
+    const b = BOT.l.find(x => x.sk === S), pn = ac.createPanner(), g = ac.createGain(); pn.panningModel = 'HRTF'; pn.refDistance = 2; g.gain.value = .9; src.connect(g); g.connect(pn); pn.connect(auMaster()); if (b) b.pn = pn;
+    let ms = null; if (mic){ ms = ac.createMediaStreamSource(mic); ms.connect(dest); } CSBD.cur = {src, mic:ms}; if (R && R.voice) R.voice.send(dest.stream); src.onended = () => { if (CSBD.cur && CSBD.cur.src === src) csbDevStop(); }; src.start(); }).catch(e => console.error('[S09] skit audio', e)); }
+function skStep(b){ const S = b.sk, F = S.f, t = (performance.now() - b.st)/1000; if (t >= S.d){ if (AM.on.bot_loop){ b.st = performance.now(); b.fi = 0; skAudio(S); } else { b.mode = 'freeze'; b.ha = null; b.hb = null; } return; }
+  while (b.fi < F.length - 2 && F[b.fi + 1][0] <= t) b.fi++; const A = F[b.fi], B = F[Math.min(F.length - 1, b.fi + 1)], u = B[0] > A[0] ? Math.max(0, Math.min(1, (t - A[0])/(B[0] - A[0]))) : 0, L = (x, y) => [+(x[0] + (y[0] - x[0])*u).toFixed(2), +(x[1] + (y[1] - x[1])*u).toFixed(2), +(x[2] + (y[2] - x[2])*u).toFixed(2)];
+  const p = L(A[1], B[1]); b.p.set(p[0], p[1], p[2]); if (A[2] && B[2] && A[3] && B[3]){ b.ha = L(A[2], B[2]); b.hb = L(A[3], B[3]); } else { b.ha = null; b.hb = null; } let dr = B[4] - A[4]; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); b.r = A[4] + dr*u; if (b.pn) b.pn.setPosition(p[0], p[1], p[2]); }
+setTimeout(skLoad, 2000);
 /* the soundboard out of a bot: the sound comes from where the bot stands */
 function botSound(spec){ const b = BOT.l.find(x => x.id === BOT.sel) || BOT.l[0]; if (!b) return false; amSend('bs', '*', [b.id, spec]); botPlayAt(spec, [b.p.x, b.p.y, b.p.z], .7); return true; }
 function botPlayAt(spec, at, vol){ spec = String(spec); if (spec.indexOf('c:') === 0) csbPlay(spec.slice(2), 2*vol, at); else if (spec.indexOf('u:') === 0){ const u = spec.slice(2); if (!csbUrlOK(u) || !ac) return; try { const el = new Audio(); el.crossOrigin = 'anonymous'; el.src = u; const src = ac.createMediaElementSource(el), pn = ac.createPanner(); pn.panningModel = 'HRTF'; pn.refDistance = 2.5; pn.setPosition(at[0], at[1], at[2]); const g = ac.createGain(); g.gain.value = Math.min(1.5, vol*1.4); src.connect(g); g.connect(pn); pn.connect(auMaster()); el.play().catch(() => { el.crossOrigin = null; }); } catch(e){ csbUrlPlay(u, vol); } } else playS(spec, {at, vol:2.2*vol}); }
@@ -8434,6 +8477,7 @@ function botTick(dt){ if (!isOwner || !BOT.l.length) return; const t = botTgt(),
     const look = (x, z) => { b.r = Math.atan2(-(x - b.p.x), -(z - b.p.z)); };
     if (b.mode === 'wander'){ b.wt -= dt; if (b.wt <= 0){ b.wt = 2 + Math.random()*4; b.wd += (Math.random() - .5)*2.4; b.idle = Math.random() < .3; } if (!b.idle){ b.p.x += -Math.sin(b.wd)*1.2*dt; b.p.z += -Math.cos(b.wd)*1.2*dt; b.r = b.wd; } }
     else if (b.mode === 'follow' && tp){ const d = Math.hypot(tp[0] - b.p.x, tp[2] - b.p.z); if (d > 2 + i*.8) walk(tp[0], tp[2], 2.6); else look(tp[0], tp[2]); b.p.y += (tp[1] - b.p.y)*Math.min(1, dt*3); }
+    else if (b.mode === 'replay'){ skStep(b); }
     else if (b.mode === 'stare' && tp){ look(tp[0], tp[2]); }
     else if (b.mode === 'circle' && tp){ b.ang += dt*.7; const R = 3.2 + i*.7; walk(tp[0] + Math.sin(b.ang)*R, tp[2] + Math.cos(b.ang)*R, 3); look(tp[0], tp[2]); b.p.y += (tp[1] - b.p.y)*Math.min(1, dt*3); }
     else if (b.mode === 'mimic'){ const hw = headW(); b.p.set(hw.x + Math.sin(i*1.3 + 1)*1.4, hw.y, hw.z + Math.cos(i*1.3 + 1)*1.4); const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); b.r = e.y + rig.rotation.y; }
@@ -8442,12 +8486,12 @@ function botTick(dt){ if (!isOwner || !BOT.l.length) return; const t = botTgt(),
       if (seen && !b.hide){ b.hide = true; b.hideT = now; } else if (!seen && b.hide && now - (b.hideT || 0) > 1500){ b.hide = false; b.p.set(bx, tp[1], bz); }
       if (!b.hide) walk(bx, bz, 1.6); look(tp[0], tp[2]); b.p.y += (tp[1] - b.p.y)*Math.min(1, dt*3); }
     if (b.p.distanceToSquared(p0) > 1e-6) moved = true; });
-  BOT.t -= dt; if (BOT.t <= 0 && (moved || BOT.l.some(b => b.mode === 'stare' || b.mode === 'stalk'))){ BOT.t = .1; pub(); } }
+  BOT.t -= dt; if (BOT.t <= 0 && (moved || BOT.l.some(b => b.mode === 'stare' || b.mode === 'stalk' || b.mode === 'replay'))){ BOT.t = BOT.l.some(b => b.mode === 'replay') ? .066 : .1; pub(); } }
 /* drawing bots: from the owner's presence on everyone else's game, and straight from the list on the owner's */
 function botDraw(){ const seen = new Set(), now = performance.now();
   const draw = (key, w) => { seen.add(key); let A = BOT.av.get(key); if (!A){ const a = makeAvatar(); if (a.g.parent !== scene) scene.add(a.g); A = {a, bid:w[0], gh:false}; BOT.av.set(key, A); } A.bid = w[0];
     const y = w[6], fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y), mv = A.lx !== undefined ? Math.hypot(w[3] - A.lx, w[5] - A.lz) : 0; A.lx = w[3]; A.lz = w[5]; A.sw = (A.sw || 0) + (mv > .001 ? .16 : .02); const sw = Math.sin(A.sw)*(mv > .001 ? .22 : .03);
-    const pr = {n:w[1], c:w[2], p:[w[3], w[4], w[5]], r:y, t:0, a:[w[3] - rx*.34 + fx*sw, w[4] - .72, w[5] - rz*.34 + fz*sw], b:[w[3] + rx*.34 - fx*sw, w[4] - .72, w[5] + rz*.34 - fz*sw]}; setAv(A.a, pr, false); const hide = !!(w[7] & 2), gh = !!(w[7] & 1);
+    const pr = {n:w[1], c:w[2], p:[w[3], w[4], w[5]], r:y, t:0, a:[w[3] - rx*.34 + fx*sw, w[4] - .72, w[5] - rz*.34 + fz*sw], b:[w[3] + rx*.34 - fx*sw, w[4] - .72, w[5] + rz*.34 - fz*sw]}; if (Array.isArray(w[8]) && Array.isArray(w[9]) && w[8].length === 3 && w[9].length === 3){ pr.a = w[8]; pr.b = w[9]; } setAv(A.a, pr, false); const hide = !!(w[7] & 2), gh = !!(w[7] & 1);
     A.a.g.visible = !hide && (!gh || Math.sin(now*.011 + w[0]) + Math.sin(now*.027) > -.6);
     if (gh !== A.gh){ A.gh = gh; A.a.g.traverse(m => { if (!m.material) return; const L = Array.isArray(m.material) ? m.material : [m.material]; L.forEach(x => { if (!x.userData.bo){ x.userData.bo = 1; } }); if (gh && !m.userData.gc){ m.userData.gc = 1; m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone(); } (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => { if (m.userData.gc){ x.transparent = gh; x.opacity = gh ? .45 : 1; x.depthWrite = !gh; x.needsUpdate = true; } }); }); } };
   if (isOwner) botWire().forEach(w => draw('me:' + w[0], w));
@@ -8513,8 +8557,33 @@ function abFx(k, pr){ const now = performance.now(), nm = String(pr.n || 'BADGOR
   else if (k === 'ab_light'){ [0, 180, 420].forEach((t, i) => setTimeout(() => { flash.material.color.setHex(0xffffff); flash.material.opacity = 1 - i*.2; }, t)); setTimeout(() => { playS('rumble', {vol:2.4}); thud(1); playS('glass', {vol:1}); }, 120); abBolt(P); }
   else if (k === 'ab_kneel'){ abBanner('KNEEL', 'BEFORE ' + nm, 5000); playS('bigroar', {vol:1.6, rate:.5}); thud(1); if (!me){ OP.pzEnd = now + 5000; abLook(pr); [0, 1].forEach(i => pulse(i, .7, 900)); } }
   else if (k === 'ab_sky'){ abSky(nm, P); playS('rumble', {vol:2}); playS('strings', {vol:1.4, rate:.6}); }
+  else if (k === 'ab_judge'){ abBanner('JUDGEMENT', nm + ' DECIDES YOUR FATE', 5200); playS('strings', {vol:1.6, rate:.5}); playS('rumble', {vol:2}); OWN.redEnd = now + 5200; [1400, 2600, 3600, 4300, 4800].forEach(t => setTimeout(() => abBolt([headW().x, 0, headW().z]), t)); if (!me) setTimeout(() => { abBolt([headW().x, 0, headW().z]); flash.material.color.setHex(0xffffff); flash.material.opacity = 1; thud(1); playS('rumble', {vol:2.6}); [0, 1].forEach(i => pulse(i, 1, 500)); }, 5000); }
+  else if (k === 'ab_quake'){ OWN.quakeEnd = now + 6000; playS('rumble', {vol:2.6}); setTimeout(() => playS('rumble', {vol:2.6, rate:.8}), 2500); playS('crack', {vol:1.6, rate:.6}); abBanner('THE GROUND OBEYS', nm, 2600); }
+  else if (k === 'ab_eyes'){ abEyes(me ? P : [headW().x, headW().y, headW().z], 9000); playS('whisper', {vol:1.6, rate:.8}); playS('rarebreath', {vol:1.4}); }
+  else if (k === 'ab_clone'){ abClones(P, nm, 10000); playS('static', {vol:1.2}); playS('bigroar', {vol:1, rate:.8}); }
+  else if (k === 'ab_slam'){ abBanner('SKY SLAM', 'BY ' + nm, 2400); playS('whoosh', {vol:2, rate:.7}); if (!me){ AM.fling = {v:V(0, 22, 0), t:0}; setTimeout(() => { AM.fling = {v:V(0, -40, 0), t:0}; }, 1300); setTimeout(() => { thud(1); playS('rumble', {vol:2.6}); playS('crack', {vol:1.6}); flash.material.color.setHex(0x8a0000); flash.material.opacity = .8; abRing([headW().x, headW().y, headW().z]); [0, 1].forEach(i => pulse(i, 1, 500)); }, 2000); } }
+  else if (k === 'ab_obey'){ abBanner('OBEY', nm, 6000, '#ffffff'); playS('bigroar', {vol:1.4, rate:.45}); if (!me){ OWN.obeyEnd = now + 6000; OWN.obeyP = P.slice(); OP.pzEnd = now + 6000; } }
+  else if (k === 'ab_count'){ [3, 2, 1].forEach((n, i) => setTimeout(() => { abBanner(String(n), nm + ' IS COMING', 900); playS('ding', {vol:1.6, rate:.5}); thud(1); }, i*1000)); setTimeout(() => { flash.material.color.setHex(0x000000); flash.material.opacity = 1; OWN.dieEnd = performance.now() + 2600; playS('rarescream', {vol:1.8}); abBanner(nm, '', 2400); }, 3000); }
+  else if (k === 'ab_storm'){ OWN.redEnd = now + 12000; OWN.stormEnd = now + 12000; playS('rumble', {vol:2}); abBanner('BLOOD STORM', 'SUMMONED BY ' + nm, 3000); }
+  else if (k === 'ab_crown'){ abCrown(P, 14000); playS('strings', {vol:1.6, rate:1}); playS('win', {vol:1}); abBanner('ALL HAIL', nm, 3500, '#ffd040'); }
+  else if (k === 'ab_void'){ OWN.voidEnd = now + 7000; playS('poweroff', {vol:1.6}); playS('creatureverb', {vol:1.6}); setTimeout(() => abBanner('YOU ARE NOTHING', 'WITHOUT ' + nm, 3000), 2500); }
+  else if (k === 'ab_mock'){ abBanner('L', nm + ' LAUGHS AT YOU', 3000, '#ffd040'); playS('lose', {vol:1.6}); setTimeout(() => playS('lose', {vol:1.2, rate:1.4}), 900); abSky('L', [headW().x, headW().y - 1, headW().z]); }
+  else if (k === 'ab_bless'){ abBanner('BLESSED', 'BY ' + nm, 3200, '#ffffff'); playS('win', {vol:1.4}); playS('strings', {vol:1.2, rate:1.3}); flash.material.color.setHex(0xfff4c0); flash.material.opacity = .7; abRing([headW().x, headW().y, headW().z]); }
   else if (k === 'ab_shock'){ abRing(P); thud(1); playS('whoosh', {vol:2, rate:.6}); playS('bigroar', {vol:1.2, rate:1.3}); const hw = headW(), dx = hw.x - P[0], dz = hw.z - P[2], d = Math.hypot(dx, dz); if (!me && d < 30){ const f = 14*(1 - d/30) + 4; AM.fling = {v:V(dx/(d || 1)*f, 7, dz/(d || 1)*f), t:0}; [0, 1].forEach(i => pulse(i, 1, 300)); } }
 }
+function abEyes(P, ms){ const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({color:0xff1a0a, fog:false, transparent:true});
+  for (let i = 0; i < 26; i++){ const a = Math.random()*Math.PI*2, d = 3 + Math.random()*9, y = .3 + Math.random()*2.6, e = new THREE.Group(); [-.07, .07].forEach(x => { const s = new THREE.Mesh(new THREE.SphereGeometry(.028, 8, 6), mat); s.position.x = x; e.add(s); }); e.position.set(P[0] + Math.cos(a)*d, y, P[2] + Math.sin(a)*d); e.userData.b = Math.random()*6; g.add(e); }
+  scene.add(g); OWN.fx.push({o:[g], t:0, d:ms/1000, up:(o, u) => { const hw = headW(), t = o.t; g.children.forEach(e => { e.lookAt(hw); e.visible = Math.sin(t*1.3 + e.userData.b) > -.85; }); mat.opacity = Math.min(1, t*.8, (1 - u)*8); }}); }
+function abClones(P, nm, ms){ const g = new THREE.Group(), hw = headW();
+  for (let i = 0; i < 9; i++){ const a = i/9*Math.PI*2, c = new THREE.Group(), body = new THREE.Mesh(new THREE.CylinderGeometry(.28, .32, 1.3, 10), new THREE.MeshBasicMaterial({color:0x140404, fog:false})); body.position.y = .8; c.add(body);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), new THREE.MeshBasicMaterial({color:0x1a0606, fog:false})); hd.position.y = 1.65; c.add(hd); [-.08, .08].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(.035, 8, 6), new THREE.MeshBasicMaterial({color:0xff2a10, fog:false})); e.position.set(x, 1.7, .21); c.add(e); });
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .26), new THREE.MeshBasicMaterial({map:labelTex(nm, '#ff2a1a', 1024, 180, 120), transparent:true, depthWrite:false, fog:false})); lab.position.y = 2.15; c.add(lab);
+    c.position.set(hw.x + Math.cos(a)*4.5, Math.max(0, hw.y - 1.6), hw.z + Math.sin(a)*4.5); g.add(c); }
+  scene.add(g); OWN.fx.push({o:[g], t:0, d:ms/1000, up:(o, u) => { const h = headW(), r = 4.5 - u*3.2; g.children.forEach((c, i) => { const a = i/9*Math.PI*2 + o.t*.25; c.position.x = h.x + Math.cos(a)*r; c.position.z = h.z + Math.sin(a)*r; c.lookAt(h.x, c.position.y, h.z); c.visible = u < .97 && Math.random() > .02; }); }}); }
+function abCrown(P, ms){ const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({color:0xffc830, fog:false}); const ring = new THREE.Mesh(new THREE.TorusGeometry(.42, .05, 8, 32), mat); ring.rotation.x = Math.PI/2; g.add(ring);
+  for (let i = 0; i < 8; i++){ const a = i/8*Math.PI*2, sp = new THREE.Mesh(new THREE.ConeGeometry(.07, .3, 6), mat); sp.position.set(Math.cos(a)*.42, .16, Math.sin(a)*.42); g.add(sp); }
+  const pl = new THREE.PointLight(0xffc040, 2.5, 10, 1.6); g.add(pl); g.position.set(P[0], P[1] + .9, P[2]); scene.add(g);
+  OWN.fx.push({o:[g], t:0, d:ms/1000, up:(o, u) => { g.rotation.y = o.t*1.5; g.position.y = P[1] + .9 + Math.sin(o.t*2)*.08; const sc = Math.min(1, o.t*2, (1 - u)*10); g.scale.setScalar(sc); }}); }
 function abBolt(P){ const pts = [], x0 = P[0] + (Math.random() - .5)*6, z0 = P[2] + (Math.random() - .5)*6; let x = x0, z = z0; for (let y = 40; y >= 0; y -= 2.5){ pts.push(V(x, y, z)); x += (Math.random() - .5)*2.2; z += (Math.random() - .5)*2.2; }
   const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:0xddeeff, transparent:true, opacity:1, fog:false})); l.frustumCulled = false; scene.add(l);
   const pl = new THREE.PointLight(0xccddff, 6, 60, 1.2); pl.position.set(x0, 8, z0); scene.add(pl); OWN.fx.push({o:[l, pl], t:0, d:.7, up:(o, u) => { l.material.opacity = (1 - u)*(Math.random() < .6 ? 1 : .2); pl.intensity = 6*(1 - u); }}); }
@@ -8670,13 +8739,18 @@ function amOwnerTick(dt){
   const flip = now < OWN.flipEnd, drunk = now < OWN.drunkEnd;
   if (!vr){ camera.rotation.z = flip ? Math.PI : drunk ? Math.sin(now*.0013)*.22 : (Math.abs(camera.rotation.z) > 1e-4 ? 0 : camera.rotation.z); }
   else if (flip || drunk){ rig.rotation.y += Math.sin(now*.0011)*dt*(flip ? 1.2 : .5); }
+  if (now < (OWN.quakeEnd || 0)){ const q = Math.min(1, (OWN.quakeEnd - now)/2000); rig.position.x += (Math.random() - .5)*.09*q; rig.position.z += (Math.random() - .5)*.09*q; if (!vr) camera.rotation.z = (Math.random() - .5)*.05*q; if (vr && Math.random() < dt*8) [0, 1].forEach(i => pulse(i, .5*q, 80)); }
+  if (now < (OWN.obeyEnd || 0) && OWN.obeyP) abLook({p:OWN.obeyP});
+  if (now < (OWN.redEnd || 0) && now > (OWN.dieEnd || 0)){ flash.material.color.setHex(0x5a0000); flash.material.opacity = Math.max(flash.material.opacity, .22 + Math.sin(now*.004)*.08); }
+  if (now < (OWN.stormEnd || 0) && Math.random() < dt*.9){ const hw = headW(); abBolt([hw.x + (Math.random() - .5)*20, 0, hw.z + (Math.random() - .5)*20]); setTimeout(() => playS('rumble', {vol:1.6 + Math.random()}), 150 + Math.random()*500); }
+  if (now < (OWN.voidEnd || 0)){ const u = 1 - (OWN.voidEnd - now)/7000; flash.material.color.setHex(0x000000); flash.material.opacity = Math.max(flash.material.opacity, Math.min(1, u*4, (1 - u)*6)); }
   if (now < OWN.glitchEnd && Math.random() < dt*20){ flash.material.color.setHSL(Math.random(), 1, .5); flash.material.opacity = .4 + Math.random()*.5; }
   if (now < OWN.dieEnd){ flash.material.color.setHex(now > OWN.dieEnd - 2600 ? 0x000000 : 0x7a0000); flash.material.opacity = 1; vel.set(0, 0, 0); }
   if (now < OWN.heartEnd && now > OWN.heartNext){ const left = (OWN.heartEnd - now)/9000; OWN.heartNext = now + 450 + left*500; playS('heart', {vol:1.4 + (1 - left)*1.2}); }
   if (OWN.knock && now > OWN.knockT){ OWN.knock--; OWN.knockT = now + 900 + Math.random()*700; const hw = headW(), a = Math.random()*Math.PI*2; playS('knock', {at:[hw.x + Math.cos(a)*3, hw.y, hw.z + Math.sin(a)*3], vol:2.2}); }
   if (OWN.chasers.length) amChaseTick(dt);
   { const kk = !vr && !!keys.KeyK; if (kk && !OWN.kP && isOwner && AM.sbBind) amUse(AM.sbBind); OWN.kP = kk; }
-  try { botTick(dt); botDraw(); } catch(e){ console.error('[S09] bots', e); }
+  try { skTick(); botTick(dt); botDraw(); } catch(e){ console.error('[S09] bots', e); }
   ownInvis(amAdmin() && (AM.on.invis || (AM.on.invisb && AM.hold.i)) ? Object.assign(ownPose(), {iv:1}) : null);
   { const out = vr && (amGhostOn() || AM.on.invis || (AM.on.invisb && AM.hold.i)) && amAdmin();
     if (out && !OWN.hc){ OWN.hc = [0, 1].map(() => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({color:0xff2a1a, transparent:true, opacity:.9, depthTest:false, fog:false}); const r = new THREE.Mesh(new THREE.TorusGeometry(.075, .009, 8, 32), m); r.renderOrder = 8; g.add(r); const c = new THREE.Mesh(new THREE.SphereGeometry(.035, 14, 10), new THREE.MeshBasicMaterial({color:0xff2a1a, transparent:true, opacity:.45, depthTest:false, fog:false})); c.renderOrder = 8; g.add(c); g.visible = false; scene.add(g); return g; }); }
@@ -9958,7 +10032,7 @@ function tbAct(k, t, extra){ TBL.myN++; TBL.myTa = Object.assign({g:TBL.st ? TBL
 function tbNew(m){ return {id:Math.random()*1e9|0, m:m || 'rr', ph:'wait', n:4, seats:new Array(TBMAX).fill(null), al:new Array(TBMAX).fill(true), ch:0, bu:Math.random()*6|0, tu:-1, sa:0, t0:Date.now(), ev:{n:0}, win:-1, imp:-1, vt:{}, msg:'', rnd:0}; }
 function tbPh(S, ph, msg){ S.ph = ph; S.t0 = Date.now(); if (msg != null) S.msg = msg; TBL.dirty = true; }
 function tbAlive(S){ const out = []; S.seats.forEach((s, i) => { if (s && S.al[i]) out.push(i); }); return out; }
-function tbFire(S, from, to, kind){ const hit = kind === 'exec' ? true : S.ch === S.bu; if (kind !== 'exec' && kind !== 'kill') S.ch++; const real = kind === 'kill' ? true : hit; S.ev = {n:(S.ev.n || 0) + 1, k:real ? 'bang' : 'click', f:from, to:to, q:kind === 'kill' ? 1 : 0}; if (real){ S.al[to] = false; if (kind !== 'kill' && kind !== 'exec'){ S.bu = Math.random()*6|0; S.ch = 0; } } TBL.dirty = true; return real; }
+function tbFire(S, from, to, kind){ const hit = kind === 'exec' ? true : S.ch === S.bu; if (kind !== 'exec' && kind !== 'kill') S.ch++; let real = kind === 'kill' ? true : hit; if (real && kind !== 'exec' && kind !== 'kill' && S.vest && S.vest[to]){ S.vest[to] = false; S.ev = {n:(S.ev.n || 0) + 1, k:'block', f:from, to:to, q:0}; S.bu = Math.random()*6|0; S.ch = 0; TBL.dirty = true; return 'block'; } S.ev = {n:(S.ev.n || 0) + 1, k:real ? 'bang' : 'click', f:from, to:to, q:kind === 'kill' ? 1 : 0}; if (real){ S.al[to] = false; if (kind !== 'kill' && kind !== 'exec'){ S.bu = Math.random()*6|0; S.ch = 0; } } TBL.dirty = true; return real; }
 function tbHostTick(){ const now = Date.now(), ps = zonePeers(), ids = [myId()].concat(ps.map(p => p.peer)); let S = TBL.st && TBL.st.id ? TBL.st : tbNew('rr'); TBL.st = S;
   const el = (now - S.t0)/1000, name = id => id === myId() ? myName : String((ps.find(p => p.peer === id) || {presence:{}}).presence.n || 'Player').slice(0, 14);
   /* chairs: who is sitting where (while waiting) */
@@ -9970,16 +10044,19 @@ function tbHostTick(){ const now = Date.now(), ps = zonePeers(), ids = [myId()].
   const acts = [{id:myId(), a:TBL.myTa}].concat(ps.map(p => ({id:p.peer, a:p.presence.ta}))); acts.forEach(x => { const a = x.a; if (!a || !a.n || (TBL.done[x.id] || 0) >= a.n) return; TBL.done[x.id] = a.n; if (a.g && a.g !== S.id && a.k !== 'play' && a.k !== 'mode') return; tbHostAct(S, x.id, a); });
   /* bots */
   S.seats.forEach((s, i) => { if (!s || s.p.indexOf('bot:') !== 0 || !S.al[i]) return; const T = (S.botT = S.botT || {}); const key = S.ph + S.t0 + ':' + i; if (!T[key]) T[key] = 1.6 + Math.random()*2.4; if (el < T[key]) return; if (T[key + 'x']) return; T[key + 'x'] = 1; const others = tbAlive(S).filter(j => j !== i), pick = others[Math.random()*others.length|0];
-    if (S.m === 'rr' && S.ph === 'aim' && S.tu === i) tbHostAct(S, s.p, {k:'shoot', t:pick}); else if (S.m === 'rr' && S.ph === 'self' && S.tu === i) tbHostAct(S, s.p, {k:'self'});
+    if (S.m === 'rr' && S.ph === 'aim' && S.tu === i){ const left = 6 - S.ch, L = (S.it && S.it[i]) || [], pk = S.pk && S.pk.s === i ? S.pk : null;
+      if (pk){ if (pk.live) tbHostAct(S, s.p, {k:'shoot', t:pick}); else tbHostAct(S, s.p, {k:'self'}); }
+      else if (left <= 3 && L.indexOf('spin') >= 0) tbHostAct(S, s.p, {k:'item', i:'spin'}); else if (L.indexOf('peek') >= 0 && Math.random() < .6) tbHostAct(S, s.p, {k:'item', i:'peek'}); else if (L.indexOf('vest') >= 0 && !(S.vest && S.vest[i])) tbHostAct(S, s.p, {k:'item', i:'vest'}); else if (left <= 2 && L.indexOf('skip') >= 0) tbHostAct(S, s.p, {k:'item', i:'skip'});
+      else if (left >= 4 && Math.random() < .55 && !(S.again > 1)) tbHostAct(S, s.p, {k:'self'}); else tbHostAct(S, s.p, {k:'shoot', t:pick}); } else if (S.m === 'rr' && S.ph === 'self' && S.tu === i) tbHostAct(S, s.p, {k:'self'});
     else if (S.m === 'imp' && S.ph === 'dark' && S.imp === i){ if (Math.random() < .75) tbHostAct(S, s.p, {k:'kill', t:pick}); else tbHostAct(S, s.p, {k:'skip'}); }
     else if (S.m === 'imp' && S.ph === 'vote'){ const opts = others; tbHostAct(S, s.p, {k:'vote', t:opts[Math.random()*opts.length|0]}); } });
   /* the clock */
   const al = tbAlive(S);
   if (S.m === 'rr'){
-    if (S.ph === 'spin' && el > 5) tbPh(S, 'aim', S.seats[S.tu].n + ' has the gun. Pick someone and pull the trigger.');
-    else if (S.ph === 'aim' && el > 16){ const o = al.filter(j => j !== S.tu); tbHostAct(S, S.seats[S.tu].p, {k:'shoot', t:o[Math.random()*o.length|0]}); }
-    else if (S.ph === 'self' && el > 12) tbHostAct(S, S.seats[S.tu].p, {k:'self'});
-    else if (S.ph === 'res' && el > 3.6){ if (al.length <= 1){ S.win = al[0] != null ? al[0] : -1; tbPh(S, 'over', (S.win >= 0 ? S.seats[S.win].n + ' is the last one alive.' : 'Nobody is left.')); } else tbSpin(S); } }
+    if (S.ph === 'spin' && el > 4) tbPh(S, 'aim', S.seats[S.tu].n + ' has the gun. Shoot yourself, shoot someone, or use an item.');
+    else if (S.ph === 'aim' && el > 18){ tbHostAct(S, S.seats[S.tu].p, {k:'self'}); }
+    else if (S.ph === 'self' && el > 10) tbHostAct(S, S.seats[S.tu].p, {k:'self'});
+    else if (S.ph === 'res' && el > 3.2){ if (al.length <= 1){ S.win = al[0] != null ? al[0] : -1; tbPh(S, 'over', (S.win >= 0 ? S.seats[S.win].n + ' is the last one alive.' : 'Nobody is left.')); } else if (S.ev && S.ev.k === 'click' && S.ev.f === S.ev.to && S.al[S.tu] && !(S.again >= 1)) tbPh(S, 'aim', S.seats[S.tu].n + ' survived and goes again. Shoot someone, or shoot yourself once more to pass the gun.'), S.again = (S.again || 0) + 1; else { S.again = 0; tbPass(S); } } }
   if (S.m === 'imp'){
     if (S.ph === 'intro' && el > 5) tbPh(S, 'dark', 'Lights out.');
     else if (S.ph === 'dark' && el > 16) tbHostAct(S, S.seats[S.imp].p, {k:'skip'});
@@ -9989,7 +10066,12 @@ function tbHostTick(){ const now = Date.now(), ps = zonePeers(), ids = [myId()].
   if (S.ph === 'over' && el > 9){ const keep = S.seats.map(s => s && s.p.indexOf('bot:') !== 0 ? s : null); const m = S.m; TBL.st = S = tbNew(m); S.seats = keep; TBL.dirty = true; }
   if (TBL.dirty || now - (TBL.pubAt || 0) > 1500){ TBL.dirty = false; TBL.pubAt = now; pub({tb:S}); } }
 function tbImpWin(S){ const al = tbAlive(S); if (al.length <= 2 && S.al[S.imp]){ S.win = S.imp; tbPh(S, 'over', 'The imposter wins. It was ' + S.seats[S.imp].n + '.'); return true; } return false; }
-function tbSpin(S){ const al = tbAlive(S); S.tu = al[Math.random()*al.length|0]; S.sa = (S.sa || 0) + 1; tbPh(S, 'spin', 'The gun spins...'); }
+/* the gun goes round the table in order; the first holder is picked by a spin */
+const TB_ITEMS = ['peek', 'spin', 'skip', 'vest'], TB_ITEM_N = {peek:'PEEK', spin:'SPIN', skip:'SKIP', vest:'VEST'};
+function tbNext(S, from){ for (let k = 1; k <= TBMAX; k++){ const j = (from + k) % TBMAX; if (S.seats[j] && S.al[j]) return j; } return from; }
+function tbGive(S, i){ if (!S.it) S.it = []; const L = S.it[i] || (S.it[i] = []); if (L.length < 3) L.push(TB_ITEMS[Math.random()*TB_ITEMS.length|0]); }
+function tbSpin(S){ const al = tbAlive(S); S.tu = al[Math.random()*al.length|0]; S.lap0 = S.tu; S.sa = (S.sa || 0) + 1; tbPh(S, 'spin', 'The gun spins...'); }
+function tbPass(S){ const nx = tbNext(S, S.tu); if (nx === S.lap0 || !S.al[S.lap0]){ S.lap0 = nx; tbAlive(S).forEach(i => tbGive(S, i)); S.msg2 = 'New lap: everyone alive gets an item.'; } S.tu = nx; S.pk = null; tbPh(S, 'aim', S.seats[nx].n + ' has the gun.'); }
 function tbTally(S){ const n = {}; Object.values(S.vt).forEach(t => { n[t] = (n[t] || 0) + 1; }); let best = -1, bn = 0, tie = false; Object.keys(n).forEach(k => { if (n[k] > bn){ bn = n[k]; best = +k; tie = false; } else if (n[k] === bn) tie = true; });
   if (best < 0 || tie){ tbPh(S, 'dark', 'No one was chosen. Lights out.'); return; } tbFire(S, -1, best, 'exec'); tbPh(S, 'exec', S.seats[best].n + ' was shot.'); }
 function tbHostAct(S, id, a){ const me = S.seats.findIndex(s => s && s.p === id), al = tbAlive(S);
@@ -9999,12 +10081,36 @@ function tbHostAct(S, id, a){ const me = S.seats.findIndex(s => s && s.p === id)
     if (real.length < 2){ S.msg = 'You need at least 2 players to start.'; S.t0 = Date.now(); TBL.dirty = true; return; }
     let list = real.slice();
     list = list.slice(0, TBMAX); S.n = Math.max(2, list.length); S.seats = new Array(TBMAX).fill(null); list.forEach((x, i) => { S.seats[i] = x; });
-    S.al = S.seats.map(s => !!s); S.rnd++; TBL.dirty = true; if (S.m === 'rr'){ S.bu = Math.random()*6|0; S.ch = 0; tbSpin(S); } else { const al2 = tbAlive(S); S.imp = al2[Math.random()*al2.length|0]; tbPh(S, 'intro', 'One of you is the imposter. When the lights go out, it can see.'); } return; }
+    S.al = S.seats.map(s => !!s); S.rnd++; TBL.dirty = true; if (S.m === 'rr'){ S.bu = Math.random()*6|0; S.ch = 0; S.it = []; S.vest = []; S.pk = null; S.seats.forEach((x, i) => { if (x) tbGive(S, i); }); tbSpin(S); } else { const al2 = tbAlive(S); S.imp = al2[Math.random()*al2.length|0]; tbPh(S, 'intro', 'One of you is the imposter. When the lights go out, it can see.'); } return; }
   if (me < 0 || !S.al[me]) return;
-  if (S.m === 'rr' && S.ph === 'aim' && S.tu === me && a.k === 'shoot' && typeof a.t === 'number' && a.t !== me && S.al[a.t]){ const hit = tbFire(S, me, a.t, 'shot'); if (hit) tbPh(S, 'res', S.seats[a.t].n + ' was shot by ' + S.seats[me].n + '.'); else tbPh(S, 'self', 'Click. Empty. Now ' + S.seats[me].n + ' has to point it at themself.'); return; }
-  if (S.m === 'rr' && S.ph === 'self' && S.tu === me && a.k === 'self'){ const hit = tbFire(S, me, me, 'self'); tbPh(S, 'res', hit ? S.seats[me].n + ' shot themself.' : 'Click. ' + S.seats[me].n + ' lives.'); return; }
+  if (S.m === 'rr' && S.ph === 'aim' && S.tu === me && a.k === 'item' && S.it && S.it[me] && S.it[me].indexOf(a.i) >= 0){ const L = S.it[me]; L.splice(L.indexOf(a.i), 1); TBL.dirty = true;
+    if (a.i === 'peek'){ S.pk = {s:me, live:S.ch === S.bu ? 1 : 0, at:Date.now()}; S.msg = S.seats[me].n + ' peeked into the cylinder.'; S.t0 = Date.now() - 4000; }
+    else if (a.i === 'spin'){ S.bu = Math.random()*6|0; S.ch = 0; S.pk = null; S.msg = S.seats[me].n + ' spun the cylinder. Back to 1 in 6.'; S.t0 = Date.now() - 4000; }
+    else if (a.i === 'vest'){ (S.vest || (S.vest = []))[me] = true; S.msg = S.seats[me].n + ' put on a vest. One bullet will not kill them.'; S.t0 = Date.now() - 4000; }
+    else if (a.i === 'skip'){ S.msg = S.seats[me].n + ' skipped their turn.'; tbPass(S); } return; }
+  if (S.m === 'rr' && S.ph === 'aim' && S.tu === me && a.k === 'self'){ const hit = tbFire(S, me, me, 'self'); tbPh(S, 'res', hit === 'block' ? 'BANG. The vest saved ' + S.seats[me].n + '.' : hit ? S.seats[me].n + ' shot themself.' : 'Click. ' + S.seats[me].n + ' lives, and keeps the edge.'); if (!hit) tbGive(S, me); return; }
+  if (S.m === 'rr' && S.ph === 'aim' && S.tu === me && a.k === 'shoot' && typeof a.t === 'number' && a.t !== me && S.al[a.t]){ const hit = tbFire(S, me, a.t, 'shot'); if (hit === 'block') tbPh(S, 'res', 'BANG. ' + S.seats[a.t].n + "'s vest stopped it."); else if (hit) tbPh(S, 'res', S.seats[a.t].n + ' was shot by ' + S.seats[me].n + '.'); else tbPh(S, 'self', 'Click. Empty. Now ' + S.seats[me].n + ' has to point it at themself.'); return; }
+  if (S.m === 'rr' && S.ph === 'self' && S.tu === me && a.k === 'self'){ const hit = tbFire(S, me, me, 'self'); tbPh(S, 'res', hit === 'block' ? 'BANG. The vest saved ' + S.seats[me].n + '.' : hit ? S.seats[me].n + ' shot themself.' : 'Click. ' + S.seats[me].n + ' lives.'); return; }
   if (S.m === 'imp' && S.ph === 'dark' && S.imp === me){ if (a.k === 'kill' && typeof a.t === 'number' && a.t !== me && S.al[a.t]){ tbFire(S, me, a.t, 'kill'); tbPh(S, 'reveal', S.seats[a.t].n + ' is dead.'); } else if (a.k === 'skip') tbPh(S, 'reveal', 'Nobody died.'); return; }
   if (S.m === 'imp' && S.ph === 'vote' && a.k === 'vote' && typeof a.t === 'number' && S.al[a.t] && a.t !== me){ S.vt[me] = a.t; TBL.dirty = true; } }
+/* ---------- Russian roulette: the odds, your items, and buttons for every kind of player ---------- */
+function tbRRUI(){ const S = TBL.st, vr = renderer.xr.isPresenting; if (!TBL.rrUI){ const w = document.createElement('div'); w.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:34;display:none;flex-direction:column;align-items:center;gap:8px;font:600 13px monospace;color:#f0d8c8;text-shadow:0 0 4px #000;pointer-events:none';
+    const info = document.createElement('div'); info.style.cssText = 'padding:6px 12px;background:rgba(20,4,2,.78);border:1px solid #8a2a1a;border-radius:8px;letter-spacing:1px;text-align:center'; const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;pointer-events:auto'; w.append(info, row); document.body.appendChild(w); TBL.rrUI = {w, info, row, sig:''}; }
+  const U = TBL.rrUI, me = S && S.seats ? S.seats.findIndex(x => x && x.p === myId()) : -1, on = !!(S && S.m === 'rr' && TBL.in && me >= 0 && S.ph !== 'wait' && S.ph !== 'over');
+  U.w.style.display = on && !vr ? 'flex' : 'none'; if (!on){ TBL.rrSig = ''; return; }
+  const left = 6 - (S.ch || 0), mine = S.tu === me && S.ph === 'aim' && S.al[me], items = (S.it && S.it[me]) || [], pk = S.pk && S.pk.s === me ? S.pk : null, vest = !!(S.vest && S.vest[me]);
+  const txt = 'CHAMBER ' + Math.min(6, (S.ch || 0) + 1) + ' OF 6  /  1 IN ' + left + (vest ? '  /  VEST ON' : '') + (pk ? '  /  PEEK: ' + (pk.live ? 'LOADED' : 'EMPTY') : '') + (mine ? '  /  YOUR TURN' : S.tu >= 0 && S.seats[S.tu] ? '  /  ' + String(S.seats[S.tu].n).toUpperCase() + "'S TURN" : '');
+  if (U.info.textContent !== txt) U.info.textContent = txt;
+  const sig = (mine ? 1 : 0) + '|' + items.join(','); if (sig !== U.sig){ U.sig = sig; U.row.innerHTML = '';
+    if (mine){ const mk = (t, bg, f) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'padding:12px 16px;font:700 14px monospace;letter-spacing:1px;color:#fff;background:' + bg + ';border:2px solid #ff4a2a;border-radius:10px'; b.onclick = e => { e.stopPropagation(); f(); }; U.row.appendChild(b); };
+      mk('SHOOT MYSELF', 'rgba(140,10,0,.92)', () => tbAct('self')); items.forEach((it, i) => mk(TB_ITEM_N[it] + ' [' + (i + 1) + ']', 'rgba(30,30,40,.9)', () => tbAct('item', 0, {i:it}))); } }
+  /* keyboard: Q shoots yourself, 1-3 use items; VR: right B shoots yourself, left X uses your first item, left Y cycles */
+  if (mine){ const k = [keys.Digit1, keys.Digit2, keys.Digit3]; k.forEach((d, i) => { if (d && !TBL['kd' + i] && items[i]) tbAct('item', 0, {i:items[i]}); TBL['kd' + i] = !!d; });
+    if (keys.KeyQ && !TBL.kq){ tbAct('self'); } TBL.kq = !!keys.KeyQ;
+    if (vr){ let x = false, y = false, b = false; for (let i = 0; i < 2; i++){ const gp = gps[i]; if (!gp || !gp.buttons) continue; if (hnd[i] === 'left'){ x = !!(gp.buttons[4] && gp.buttons[4].pressed); y = !!(gp.buttons[5] && gp.buttons[5].pressed); } else b = !!(gp.buttons[5] && gp.buttons[5].pressed); }
+      if (b && !TBL.vb) tbAct('self'); if (x && !TBL.vx && items[0]) tbAct('item', 0, {i:items[0]}); if (y && !TBL.vy && items.length > 1){ items.push(items.shift()); U.sig = ''; } TBL.vb = b; TBL.vx = x; TBL.vy = y; }
+    const ts = txt + '|' + items.join(','); if (vr && ts !== TBL.rrSig){ TBL.rrSig = ts; say(txt + (items.length ? '. ITEMS: ' + items.map(i => TB_ITEM_N[i]).join(', ') + ' (left X uses ' + TB_ITEM_N[items[0]] + ', Y cycles, right B shoots yourself)' : '. Right B shoots yourself, or aim at someone and pull the trigger.'), 5); } }
+  else if (vr && txt !== TBL.rrSig && S.ph === 'spin'){ TBL.rrSig = txt; } }
 /* ---------- every player: show what the host says, and let you do your part ---------- */
 function tbTick(dt, t, hw){ if (TBL.in && lobbyG.visible) lobbyG.visible = false; if (!TBL.in) return; if (state !== 'lobby' || zone !== 'TR'){ tbLeave(true); return; }
   scene.background = new THREE.Color(0x000000); scene.fog.color.setHex(0x000000); scene.fog.density = .16; hemi.intensity = .02; lampOn = false;
@@ -10052,7 +10158,7 @@ function tbTick(dt, t, hw){ if (TBL.in && lobbyG.visible) lobbyG.visible = false
   if (myGun){ if (S.ph === 'self'){ if (!renderer.xr.isPresenting || !hands[1 - HL()].has){ G.position.copy(hw).add(V(.16, .02, -.02).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()))); G.lookAt(hw); G.rotateY(Math.PI); } if (pel > .6 && edge){ tbAct('self'); playS('gunmove', {vol:1.2}); } }
     else { let best = -1, ba = .3; for (let i = 0; i < TBMAX; i++){ if (i === me || !S.seats[i] || !S.al[i]) continue; const a = lookAt(tbHeadPos(i, S), 8); if (a < ba){ ba = a; best = i; } } TBL.aimSeat = best;
       if (edge && pel > .4){ if (best >= 0){ if (S.ph === 'vote'){ tbAct('vote', best); beep(520, .08, 'square', .06); say('You voted for ' + S.seats[best].n + '.', 2); } else tbAct(S.m === 'imp' ? 'kill' : 'shoot', best); } else deny('Point at someone first.'); }
-      if (S.m === 'imp' && S.ph === 'dark' && qEdge) tbAct('skip'); } }
+      if (S.m === 'imp' && S.ph === 'dark' && qEdge) tbAct('skip'); try { tbRRUI(); } catch(e){ console.error('[S09] rr ui', e); } } }
   /* events: the shot or the click */
   if (S.ev && S.ev.n && S.ev.n !== TBL.lastEv){ const fresh = TBL.lastEv !== 0 || performance.now() - TBL.phAt < 2000; TBL.lastEv = S.ev.n; if (fresh){ const E = S.ev, to = E.to, hp = tbHeadPos(to, S), from = E.f >= 0 ? tbSeatPos(E.f).setY(1.1) : hp.clone().add(V(Math.random() - .5, .4, Math.random() - .5)), dir = hp.clone().sub(from).setY(0).normalize(); if (E.f === to) dir.copy(V(TBC.x - hp.x, 0, TBC.z - hp.z).normalize().negate().applyAxisAngle(_UP, Math.PI/2));
       if (E.k === 'bang'){ const qm = E.q && !iDead && me !== S.imp; if (qm){ playS('punch', {vol:1.2, rate:.5}); tbGore(hp, dir, to, true); } else { tbGore(hp, dir, to); G.userData.flash.intensity = 6; setTimeout(() => { G.userData.flash.intensity = 0; }, 70); }
