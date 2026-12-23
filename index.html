@@ -951,6 +951,17 @@ function banRestore(){ if (!isOwner || !repKey() || REP.restored) return; REP.re
   (typeof BFIN !== 'undefined' ? BFIN : []).forEach(e => { const pid = String(e[0] || '').indexOf('pid:') === 0 ? e[0].slice(4) : ''; if (pid && e[1] === 'b' && !on.has(pid) && !gone({pid, at:e[2]}) && !L.some(b => b.pid === pid) && (e[3] === -1 || e[3] > now + 6e4)) L.push({pid, name:'', until:e[3], why:e[4] || ''}); });
   if (!L.length) return; Promise.all(L.map(b => fetch(REP_BASE + '/r/admin', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({key:repKey(), op:'ban', pid:b.pid, name:b.name || 'PLAYER', ms:b.until === -1 ? -1 : b.until - now, why:b.why || 'banned by the owner'})}).catch(() => {})))
     .then(() => { REP.busy = false; REP.restored = true; setTimeout(() => { REP.busy = false; repLoad(); }, 400); ui.msg = 'Put ' + L.length + ' ban' + (L.length > 1 ? 's' : '') + ' saved on this device back on the server.'; }); }
+/* ---------- the banned list every mod and owner sees: from the server, plus (for the owner) bans saved on this device ---------- */
+const BANL = {l:[], at:0, busy:false};
+const banLenLeft = u => { const ms = u - Date.now(); return ms <= 0 ? 'ENDING' : ms > 864e5 ? Math.ceil(ms/864e5) + 'D LEFT' : ms > 36e5 ? Math.ceil(ms/36e5) + 'H LEFT' : Math.ceil(ms/6e4) + 'M LEFT'; };
+async function banlLoad(){ if (BANL.busy) return; BANL.busy = true; BANL.at = Date.now(); try { const r = await fetch(REP_BASE + '/r/bans', {cache:'no-store'}); const d = await r.json(); if (Array.isArray(d.bans)) BANL.l = d.bans; } catch(e){} BANL.busy = false; OP.dirty = true; }
+function banlAll(){ const m = new Map(); BANL.l.forEach(b => m.set(b.pid || 'n:' + b.name, b)); if (isOwner) banAll().forEach(b => { const k = b.pid || 'n:' + b.name; if (!m.has(k)) m.set(k, b); }); return [...m.values()].filter(b => b.until === -1 || b.until > Date.now()).sort((a, b) => (b.at || 0) - (a.at || 0)); }
+function banlUse(id){ if (id === '@'){ BANL.at = 0; banlLoad(); return; }
+  const b = banlAll().find(x => (x.pid || 'n:' + x.name) === id), nm = b ? String(b.name || 'them') : 'them';
+  if (isOwner){ if (id === '*') ownerUnban({all:1}); else if (id.indexOf('n:') === 0) ownerUnban({nk:hbKey(id.slice(2)), n:id.slice(2)}); else ownerUnban({pid:id, n:nm, nk:b && b.name ? hbKey(b.name) : ''}); }
+  else if (amMod() && id !== '*'){ fetch(REP_BASE + '/r/modunban', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({me:myPid, pid:id.indexOf('n:') === 0 ? '' : id, name:b ? b.name : id.slice(2)})}).then(r => r.json()).then(d => { if (d && d.ok){ say('Unbanned ' + nm + '.', 2); } else deny((d && d.err) || 'Could not unban.'); BANL.at = 0; banlLoad(); }).catch(() => deny('Could not reach the server.')); }
+  else return deny('Only mods and the owner can unban.');
+  BANL.l = BANL.l.filter(x => (x.pid || 'n:' + x.name) !== id); if (id === '*') BANL.l = []; playS('ui_conf', {vol:.5}); if (isOwner) say(id === '*' ? 'Everyone is unbanned.' : 'Unbanned ' + nm + '.', 2); setTimeout(() => { BANL.at = 0; banlLoad(); }, 1500); OP.dirty = true; }
 /* the server's list and this device's list together, newest first, expired ones left out */
 function banAll(){ const m = new Map(); (REP.bans || []).forEach(b => m.set(b.pid || 'n:' + b.name, Object.assign({srv:1}, b))); BANBOOK.l.forEach(b => { const k = b.pid || 'n:' + b.name; if (!m.has(k)) m.set(k, b); });
   return [...m.values()].filter(b => b.until === -1 || b.until > Date.now()).sort((a, b) => (b.at || 0) - (a.at || 0)); }
@@ -1171,6 +1182,8 @@ try { banned = localStorage.getItem('s09Ban') === '1' || +(localStorage.getItem(
 /* names banned forever: banned on this device as soon as the name is used (it stays after a rename), and on the server by player id the moment the owner is in the same room */
 const HARDBAN = {};
 try { banPend = banned && !!localStorage.getItem('s09BanPend'); } catch(e){}
+/* Dec 23: the owner unbanned everyone. Every device drops its saved ban once; owner devices also forget the bans they saved */
+try { if (!localStorage.getItem('s09UnbanAll3')){ localStorage.setItem('s09UnbanAll3', '1'); const had = localStorage.getItem('s09Ban') || localStorage.getItem('s09BanUntil') || localStorage.getItem('s09BanPend'); ['s09Ban', 's09BanUntil', 's09BanWhy', 's09BanR', 's09BanHB', 's09BanTest', 's09KickUntil', 's09BanAt', 's09BanPend', 's09BanBook', 's09BFin', 's09BanDropped'].forEach(k => localStorage.removeItem(k)); if (had) localStorage.setItem('s09Unbanned', '1'); banned = false; banPend = false; BANBOOK.l = []; window.__s09UnbanAll3 = true; } } catch(e){}
 /* Dec 3: everyone was unbanned once, Ostra included */
 try { if (!localStorage.getItem('s09UnbanAll2')){ localStorage.setItem('s09UnbanAll2', '1'); const had = localStorage.getItem('s09Ban') || localStorage.getItem('s09BanUntil'); ['s09Ban', 's09BanUntil', 's09BanWhy', 's09BanR', 's09BanHB', 's09BanTest', 's09KickUntil', 's09BanAt'].forEach(k => localStorage.removeItem(k)); if (had) localStorage.setItem('s09Unbanned', '1'); banned = false; } } catch(e){}
 const hbKey = n => String(n || '').toLowerCase().replace(/[^a-z]/g, '');
@@ -2693,7 +2706,7 @@ async function initNet(){
   try { roomCap = window.S09Net || null; } catch(e){ roomCap = null; }
   try { localStorage.removeItem('s09Owner'); const k = localStorage.getItem('s09OwnerKey'); if (k && await ownerCheck(k)) isOwner = true; } catch(e){}
   try { if (localStorage.getItem('s09Unbanned')){ localStorage.removeItem('s09Unbanned'); setTimeout(() => say('Everyone has been unbanned. Have fun!', 8), 4000); } } catch(e){}
-  ownerCheckDone = true; payClaim(); vipCheck(); grantsCheck(); setInterval(grantsCheck, 90000); modsFetch(); setInterval(modsFetch, 120000); setInterval(() => { if (banned && !isOwner) modsFetch(); }, 30000); if (isOwner){ repLoad(); owoLoad(); setInterval(() => { if (isOwner && state === 'lobby' && Date.now() - REP.at > 60000){ repLoad(); owoLoad(); } }, 15000); }
+  ownerCheckDone = true; if (isOwner && window.__s09UnbanAll3){ window.__s09UnbanAll3 = false; setTimeout(() => { try { ownerUnban({all:1}); } catch(e){} }, 3000); } payClaim(); vipCheck(); grantsCheck(); setInterval(grantsCheck, 90000); modsFetch(); setInterval(modsFetch, 120000); setInterval(() => { if (banned && !isOwner) modsFetch(); }, 30000); if (isOwner){ repLoad(); owoLoad(); setInterval(() => { if (isOwner && state === 'lobby' && Date.now() - REP.at > 60000){ repLoad(); owoLoad(); } }, 15000); }
   setInterval(() => { try {
     if (!isOwner && staffPid() && isModName(myName) && !modClaim){ modClaim = nmKey(myName); try { localStorage.setItem('s09ModClaim', modClaim); } catch(e){} }
     if (!isOwner && !nameAuto && !modNameOK(myName)){ myName = 'Subject ' + pad4(Math.random()*10000|0); nameAuto = true; try { localStorage.removeItem('s09Name'); } catch(e){} pub(); say('That name belongs to a moderator. You got a new name.', 6); drawTerm(); }
@@ -8136,7 +8149,7 @@ function opCells(){
   return [{k:'pk:', n:'RANDOM', st:ownerPickId ? 'PICK' : 'NEXT', on:!ownerPickId}].concat(pickRows().slice(0, 14).map(r => ({k:'pk:' + r.id, n:r.n.replace('  (YOU)', ' (YOU)'), st:ownerPickId === r.id ? 'NEXT MONSTER' : 'PICK', on:ownerPickId === r.id})));
 }
 const opTitle = () => amAdmin() ? amTitle() : opIsMe() ? 'YOUR POWERS' : 'PICK THE NEXT MONSTER';
-function opCellUse(c){ if (!c) return; if (c.k.indexOf('pg:') === 0){ AM.page = c.k.slice(3); AM.sub = 0; if (!playS('ui_conf', {vol:.5})) uiClick(); } else if (c.k.indexOf('am:') === 0) amUse(c.k.slice(3)); else if (c.k.indexOf('pk:') === 0) ownerSetPick(c.k.slice(3)); else opUse(c.k); OP.dirty = true; }
+function opCellUse(c){ if (!c) return; if (c.k.indexOf('pg:') === 0){ AM.page = c.k.slice(3); AM.sub = 0; if (!playS('ui_conf', {vol:.5})) uiClick(); } else if (c.k.indexOf('am:') === 0) amUse(c.k.slice(3)); else if (c.k.indexOf('pk:') === 0) ownerSetPick(c.k.slice(3)); else if (c.k.indexOf('ubl:') === 0) banlUse(c.k.slice(4)); else opUse(c.k); OP.dirty = true; }
 const opRH = n => n > 15 ? Math.max(64, Math.floor(588/Math.ceil(n/3))) : 118;
 function drawCells(cells){
   const g = OPG; g.clearRect(0, 0, 512, 640); rrect(g, 2, 2, 508, 636, 18); g.fillStyle = 'rgba(6,0,0,.92)'; g.fill(); g.strokeStyle = '#ff2a1a'; g.lineWidth = 3; g.stroke();
@@ -8206,7 +8219,9 @@ function amTgtName(){ return opTgtName(); }
 function amTargets(){ const id = OP.tgt; return zonePeers().filter(p => !p.isMe && p.peer !== myId() && p.presence && (id === '*' || p.peer === id)); }
 function amCells(){
   const pg = AM.page, back = {k:'pg:', n:'< BACK', st:'', on:false};
-  if (!pg){ const L = Object.keys(AMC).filter(k => isOwner || (!AMC[k].own && k !== 'rare' && (amFull() || AMC[k].c.some(q => q[0] !== 'tg' && amMayUse(q[0]))))).map(k => ({k:'pg:' + k, n:AMC[k].n, st:'OPEN', on:false})); if (opIsMe()) L.unshift({k:'pg:pow', n:'MONSTER POWERS', st:'OPEN', on:true}); if (isOwner && banned) L.unshift({k:'am:unban', n:'UNBAN ME', st:'GO', on:true}); if (isOwner) L.push({k:'pg:pick', n:'NEXT MONSTER', st:ownerPickId ? 'PICKED' : 'RANDOM', on:false}); return amPaged([], L, [{k:'am:close', n:'CLOSE MENU', st:'', on:false}]); }
+  if (!pg){ const L = Object.keys(AMC).filter(k => isOwner || (!AMC[k].own && k !== 'rare' && (amFull() || AMC[k].c.some(q => q[0] !== 'tg' && amMayUse(q[0]))))).map(k => ({k:'pg:' + k, n:AMC[k].n, st:'OPEN', on:false})); if (opIsMe()) L.unshift({k:'pg:pow', n:'MONSTER POWERS', st:'OPEN', on:true}); if (isOwner && banned) L.unshift({k:'am:unban', n:'UNBAN ME', st:'GO', on:true}); if (isOwner) L.push({k:'pg:pick', n:'NEXT MONSTER', st:ownerPickId ? 'PICKED' : 'RANDOM', on:false}); if (isOwner || amMod()) L.push({k:'pg:banl', n:'BANNED PLAYERS', st:'OPEN', on:false}); return amPaged([], L, [{k:'am:close', n:'CLOSE MENU', st:'', on:false}]); }
+  if (pg === 'banl'){ if (Date.now() - BANL.at > 20000) banlLoad(); const L = banlAll(), top = [back, {k:'ubl:@', n:'REFRESH LIST', st:BANL.busy ? '...' : L.length + ' BANNED', on:false}]; if (isOwner) top.push({k:'ubl:*', n:'UNBAN EVERYONE', st:'GO', on:true});
+    return amPaged(top, L.map(b => ({k:'ubl:' + (b.pid || 'n:' + b.name), n:String(b.name || 'PLAYER').toUpperCase().slice(0, 14) + ' ' + (b.until === -1 ? 'FOREVER' : banLenLeft(b.until)), st:'UNBAN', on:false}))); }
   if (pg === 'pow') return amPaged([back], POW.filter(P => !(isHS() && 'giw'.indexOf(P.k) >= 0)).map(P => { const st = opState(P), on = st === 'ON' || st === 'ACTIVE'; return {k:P.k, n:P.n, st:st, on:on, dim:false}; }));
   if (pg === 'pick') return amPaged([back, {k:'pk:', n:'RANDOM', st:ownerPickId ? 'PICK' : 'NEXT', on:!ownerPickId}], pickRows().map(r => ({k:'pk:' + r.id, n:r.n.replace('  (YOU)', ' (YOU)'), st:ownerPickId === r.id ? 'NEXT MONSTER' : 'PICK', on:ownerPickId === r.id})));
   const C = AMC[pg]; if (!C) { AM.page = ''; return amCells(); }
