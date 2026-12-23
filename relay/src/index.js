@@ -9,15 +9,14 @@ export default {
     const origin = req.headers.get('Origin') || '';
     if (url.pathname === '/ice') return ice(env, origin);
     if (url.pathname.startsWith('/r/')) {
-      const ok = !origin || ORIGINS.includes(origin) || origin.startsWith('https://appassets.androidplatform.net');
-      const cors = { 'Access-Control-Allow-Origin': ok && origin ? origin : 'https://subject09.app', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin' };
+      const ok = true; /* the game runs from many places (site, Quest app, desktop window, a local file); owner-only actions still need the owner code */
+      const cors = { 'Access-Control-Allow-Origin': origin && origin !== 'null' ? origin : '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin' };
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
       if (!ok) return new Response('{}', { status: 403, headers: cors });
       const r = await env.ROOMS.get(env.ROOMS.idFromName('__reports__')).fetch(req);
       const h = new Headers(r.headers); for (const k in cors) h.set(k, cors[k]); return new Response(r.body, { status: r.status, headers: h });
     }
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Subject 09 relay', { status: 200 });
-    if (origin && !ORIGINS.includes(origin) && !origin.startsWith('https://appassets.androidplatform.net')) return new Response('forbidden', { status: 403 });
     const room = (url.searchParams.get('room') || 'lobby').slice(0, 64);
     return env.ROOMS.get(env.ROOMS.idFromName(room)).fetch(req);
   }
@@ -25,8 +24,8 @@ export default {
 
 // Short-lived TURN credentials for voice chat. Voice only ever flows through Cloudflare's TURN relay.
 async function ice(env, origin) {
-  const ok = !origin || ORIGINS.includes(origin) || origin.startsWith('https://appassets.androidplatform.net');
-  const h = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': ok && origin ? origin : 'https://subject09.app', 'Vary': 'Origin' };
+  const ok = true; /* the game runs from many places (site, Quest app, desktop window, a local file); owner-only actions still need the owner code */
+  const h = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': origin && origin !== 'null' ? origin : '*', 'Vary': 'Origin' };
   if (!ok) return new Response('{}', { status: 403, headers: h });
   if (!env.TURN_KEY_ID || !env.TURN_TOKEN) return new Response('{"iceServers":[]}', { status: 503, headers: h });
   const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + String(env.TURN_KEY_ID).trim() + '/credentials/generate-ice-servers', {
