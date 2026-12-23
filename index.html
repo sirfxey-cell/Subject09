@@ -3103,7 +3103,11 @@ let stickMove = false, turned = false, smoothTurn = true; try { smoothTurn = loc
 function stick(side){ for (let i=0;i<2;i++) if (conn[i] && hnd[i] === side && gps[i] && gps[i].axes) return gps[i].axes; return null; }
 function sticks(dt){
   const rs = stick('right'), ls = stick('left');
-  let lp = false; for (let i=0;i<2;i++) if (conn[i] && hnd[i] === 'left' && gps[i] && gps[i].buttons && gps[i].buttons[3] && gps[i].buttons[3].pressed) lp = true; if (lp && !lsPrev) setSprint(!sprintOn); lsPrev = lp;
+  /* joystick fly: left stick up and down, right stick moves you where you look */
+  if (typeof AM !== 'undefined' && AM.on.jfly && amAdmin()){ const sp = 5*(typeof amSpd === 'function' ? amSpd() : 1)*(sprintOn ? 2 : 1), dz = v => Math.abs(v) < .15 ? 0 : v; camera.getWorldDirection(fxV1); fxV1.y = 0; fxV1.normalize(); const rx = -fxV1.z, rz = fxV1.x;
+    const AX = (a, k) => a ? (a.length > 3 ? a[2 + k] : a[k]) || 0 : 0, lsy = AX(ls, 1), rsx = AX(rs, 0), rsy = AX(rs, 1);
+    rig.position.y += -dz(lsy)*sp*dt; rig.position.x += (fxV1.x*-dz(rsy) + rx*dz(rsx))*sp*dt; rig.position.z += (fxV1.z*-dz(rsy) + rz*dz(rsx))*sp*dt; vel.set(0, 0, 0); hist.length = 0; return; }
+  let lp = false; for (let i=0;i<2;i++) if (conn[i] && hnd[i] === 'left' && gps[i] && gps[i].buttons && gps[i].buttons[3] && gps[i].buttons[3].pressed) lp = true; if (lp && !lsPrev && isOwner && AM.sbBind){ lsPrev = lp; amUse(AM.sbBind); } else if (lp && !lsPrev) setSprint(!sprintOn); lsPrev = lp;
   if (rs && typeof droneSteer === 'function' && droneSteer()){}
   else if (rs && smoothTurn){ const x = rs[2] || 0; if (Math.abs(x) > .3){ const before = headW(), k = (Math.abs(x) - .3)/.7; rig.rotation.y -= Math.sign(x)*k*k*3.2*dt; rig.position.add(before.sub(headW())); } }
   else if (rs){ const x = rs[2] || 0; if (Math.abs(x) > .7 && !turned){ turned = true; const before = headW(); rig.rotation.y -= Math.sign(x)*Math.PI/6; rig.position.add(before.sub(headW())); } else if (Math.abs(x) < .3) turned = false; }
@@ -8136,7 +8140,7 @@ function domMenu(cells){
 opMenu.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('button'); if (!b) return; e.preventDefault(); e.stopPropagation(); initAudio(); opCellUse(opCells()[+b.dataset.i]); });
 let opXPrev = false;
 /* ======================= ADMIN MOD MENU: for the owner and moderators, anywhere. a gorilla-tag style menu with categories and no cooldowns ======================= */
-const AM = {gun:'', hold:{g:false, i:false}, page:'', on:{}, seq:0, ev:[], seen:new Set(), ghost:null, pl:[null, null], plM:[null, null], fy:0, fling:null, spinEnd:0, blindEnd:0, banEnd:0, hemi0:null, esp:[], tr:null, gp:[false, false], tpP:false};
+const AM = {sbBind:(() => { try { return localStorage.getItem('s09SbBind') || ''; } catch(e){ return ''; } })(), sbLast:'', gun:'', hold:{g:false, i:false}, page:'', on:{}, seq:0, ev:[], seen:new Set(), ghost:null, pl:[null, null], plM:[null, null], fy:0, fling:null, spinEnd:0, blindEnd:0, banEnd:0, hemi0:null, esp:[], tr:null, gp:[false, false], tpP:false};
 /* in Be the Monster and Hide and Seek rounds only the owner and the people he allows get the menu */
 const amRoundLock = () => state === 'level' && (isBM() || isHS());
 const amAdmin = () => isOwner || powerUser() || (amMod() && !amRoundLock());
@@ -8151,10 +8155,10 @@ const SBRD = {t:[['scream', 'SCREAM'], ['screech', 'SCREECH'], ['rarescream', 'D
   f:[['whisper', 'WHISPER'], ['breath', 'BREATHING'], ['rarebreath', 'HEAVY BREATH'], ['heart', 'HEARTBEAT'], ['knock', 'KNOCK'], ['tap', 'TAPPING'], ['scrape', 'SCRAPE'], ['rattle', 'RATTLE'], ['groan', 'GROAN'], ['chains', 'CHAINS'], ['phonering', 'PHONE RING'], ['doorclose', 'DOOR SLAM'], ['run', 'FOOTSTEPS']],
   s:[['strings', 'SAD STRINGS'], ['lose', 'YOU LOSE'], ['win', 'YOU WIN'], ['hurt', 'HURT'], ['ghurt', 'CRY OUT'], ['grunt', 'GRUNT'], ['mouth', 'MOUTH'], ['squish', 'SQUISH'], ['poweroff', 'POWER OFF'], ['glass', 'GLASS'], ['gunshot', 'GUNSHOT'], ['ding', 'DING'], ['coin', 'COIN']]};
 const AMUS = [['lobby', 'LOBBY SONG'], ['menu', 'MENU SONG'], ['wait', 'WAITING SONG'], ['intro', 'DEATH PENALTY'], ['betw', 'BETWEEN GAMES'], ['mbox', 'MUSIC BOX'], ['drone', 'DREAD DRONE'], ['hbeat', 'HEARTBEAT LOOP'], ['sad', 'SAD PIANO'], ['chasem', 'CHASE MUSIC']];
-const OWNK = new Set(['bots', 'bot_add', 'bot_clear', 'bot_ghost', 'bot_vanish', 'bot_tp', 'bot_scream', 'bot_whisper', 'bot_js', 'bot_name', 'bot_me', 'schizo', 'szo_clear', 'sz_clear', 'dv_stop', 'csb_dev_s', 'csb_dev_m', 'csb_del', 'csb_add_s', 'csb_add_m', 'mysb', 'mysong', 'aura', 'god', 'abuse', 'self', 'guns', 'scare', 'ruin', 'sb1', 'sb2', 'sb3', 'music', 'binds', 'ghostb', 'invisb'].concat(GUNS.map(q => 'gun_' + q[0])));
+const OWNK = new Set(['jfly', 'bot_sel', 'bot_ren', 'bot_col', 'bot_del', 'bot_sb', 'sb_bind', 'bots', 'bot_add', 'bot_clear', 'bot_ghost', 'bot_vanish', 'bot_tp', 'bot_scream', 'bot_whisper', 'bot_js', 'bot_name', 'bot_me', 'schizo', 'szo_clear', 'sz_clear', 'dv_stop', 'csb_dev_s', 'csb_dev_m', 'csb_del', 'csb_add_s', 'csb_add_m', 'mysb', 'mysong', 'aura', 'god', 'abuse', 'self', 'guns', 'scare', 'ruin', 'sb1', 'sb2', 'sb3', 'music', 'binds', 'ghostb', 'invisb'].concat(GUNS.map(q => 'gun_' + q[0])));
 const AMC = {
   room:{n:'ROOM', c:[['tg', 'TARGET'], ['kick', 'KICK'], ['ban1', 'BAN 1 DAY', 0, 1], ['banf', 'BAN FOREVER', 0, 1], ['mute', 'MUTE'], ['goto', 'GO TO'], ['bring', 'BRING'], ['bringall', 'BRING ALL'], ['freezeall', 'FREEZE ALL'], ['pz', 'FREEZE']]},
-  mov:{n:'MOVEMENT', c:[['plat', 'PLATFORMS', 1], ['fly', 'FLY', 1], ['speed', 'SPEED BOOST', 1], ['long', 'LONG ARMS', 1], ['lowg', 'LOW GRAVITY', 1], ['zerog', 'ZERO GRAVITY', 1]]},
+  mov:{n:'MOVEMENT', c:[['plat', 'PLATFORMS', 1], ['fly', 'FLY', 1], ['jfly', 'JOYSTICK FLY', 1], ['speed', 'SPEED BOOST', 1], ['long', 'LONG ARMS', 1], ['lowg', 'LOW GRAVITY', 1], ['zerog', 'ZERO GRAVITY', 1]]},
   rig:{n:'RIG', c:[['ghost', 'GHOST MONKE', 1], ['invis', 'INVIS MONKE', 1], ['spaz', 'SPAZ RIG', 1], ['heli', 'HELICOPTER', 1], ['head', 'SPIN HEAD', 1], ['rgb', 'RAINBOW', 1]]},
   vis:{n:'VISUAL', c:[['esp', 'ESP', 1], ['tracers', 'TRACERS', 1], ['bright', 'FULLBRIGHT', 1]]},
   troll:{n:'TROLL', c:[['tg', 'TARGET'], ['js', 'JUMP SCARE'], ['gm', 'GHOST MONKEY'], ['ns', 'NOISES'], ['bh', 'BEHIND YOU'], ['fl', 'FLING'], ['sp', 'SPIN THEM'], ['bl', 'BLIND'], ['fb', 'FAKE BAN'], ['pz', 'FREEZE'], ['bo', 'BLACKOUT'], ['st', 'STROBE']]},
@@ -8170,8 +8174,9 @@ const AMC = {
   sb3:{n:'SOUNDS: SAD + FUN', own:1, c:[['tg', 'TARGET']].concat(SBRD.s.map(q => ['sb_s_' + q[0], q[1]]))},
   music:{n:'MUSIC', own:1, c:[['tg', 'TARGET']].concat(AMUS.map(q => ['mu_' + q[0], q[1]]), [['mu_', 'STOP MUSIC']])},
   mysb:{n:'MY SOUNDS', own:1, c:[['tg', 'TARGET']]},
+  sbkey:{n:'SOUND BUTTON', own:1, c:[['sb_bind', 'BIND LAST SOUND TO BUTTON']]},
   mysong:{n:'MY SONGS', own:1, c:[['tg', 'TARGET']]},
-  bots:{n:'BOTS', own:1, c:[['tg', 'TARGET'], ['bot_add', 'SPAWN BOT'], ['bot_clear', 'REMOVE ALL BOTS'], ['bot_m_wander', 'WANDER'], ['bot_m_stalk', 'STALK TARGET'], ['bot_m_stare', 'STARE AT TARGET'], ['bot_m_follow', 'FOLLOW TARGET'], ['bot_m_circle', 'CIRCLE TARGET'], ['bot_m_mimic', 'COPY ME'], ['bot_m_freeze', 'FREEZE'], ['bot_ghost', 'GHOST FLICKER', 1], ['bot_vanish', 'VANISH / APPEAR'], ['bot_tp', 'TELEPORT TO TARGET'], ['bot_scream', 'BOT SCREAMS'], ['bot_whisper', 'BOT WHISPERS'], ['bot_js', 'BOT JUMPSCARE'], ['bot_name', 'NEW NAMES'], ['bot_me', 'NAME THEM BADGORILLA', 1]]},
+  bots:{n:'BOTS', own:1, c:[['tg', 'TARGET'], ['bot_add', 'SPAWN BOT'], ['bot_sel', 'EDITING: ALL BOTS'], ['bot_ren', 'RENAME'], ['bot_col', 'NEW COLOUR'], ['bot_del', 'DELETE THIS BOT'], ['bot_sb', 'SOUNDBOARD FROM BOT', 1], ['bot_clear', 'REMOVE ALL BOTS'], ['bot_m_wander', 'WANDER'], ['bot_m_stalk', 'STALK TARGET'], ['bot_m_stare', 'STARE AT TARGET'], ['bot_m_follow', 'FOLLOW TARGET'], ['bot_m_circle', 'CIRCLE TARGET'], ['bot_m_mimic', 'COPY ME'], ['bot_m_freeze', 'FREEZE'], ['bot_ghost', 'GHOST FLICKER', 1], ['bot_vanish', 'VANISH / APPEAR'], ['bot_tp', 'TELEPORT TO TARGET'], ['bot_scream', 'BOT SCREAMS'], ['bot_whisper', 'BOT WHISPERS'], ['bot_js', 'BOT JUMPSCARE'], ['bot_name', 'NEW NAMES'], ['bot_me', 'NAME THEM BADGORILLA', 1]]},
   schizo:{n:'SCHIZO', own:1, c:[['gun_sz', 'SCHIZO GUN (YOU)'], ['gun_szo', 'SCHIZO OTHERS GUN'], ['szo_clear', 'CLEAR SCHIZO OTHERS'], ['sz_clear', 'CLEAR MY SCHIZO']]},
   binds:{n:'BUTTON MODS', own:1, c:[['ghost', 'GHOST MONKE (B)', 1], ['invisb', 'INVIS ON BUTTON', 1], ['invis', 'INVIS MONKE', 1], ['fly', 'FLY', 1], ['noclip', 'NOCLIP', 1], ['plat', 'PLATFORMS', 1], ['tpgun', 'TELEPORT GUN', 1], ['esp', 'ESP', 1], ['sspeed', 'SUPER SPEED', 1]]}};
 /* mods only get the basics; the owner gets everything, and people he gave monster access keep the old menu */
@@ -8181,7 +8186,7 @@ const amFull = () => isOwner || powerUser();
 const amGhostOn = () => !!(AM.on.ghost && AM.gAct);
 const amMayUse = k => isOwner || (powerUser() && !OWNK.has(k)) || MODOK.indexOf(k) >= 0;
 const amSpd = () => AM.on.sspeed ? 2.2 : AM.on.speed ? 1.4 : 1;
-const amGrav = () => AM.on.zerog || AM.on.fly ? 0 : AM.on.lowg ? .35 : 1;
+const amGrav = () => AM.on.zerog || AM.on.fly || AM.on.jfly ? 0 : AM.on.lowg ? .35 : 1;
 function amLong(v){ if (!AM.on.long) return; const h = headW(); v.sub(h).multiplyScalar(1.45).add(h); }
 function amTgtName(){ return opTgtName(); }
 function amTargets(){ const id = OP.tgt; return zonePeers().filter(p => !p.isMe && p.peer !== myId() && p.presence && (id === '*' || p.peer === id)); }
@@ -8392,26 +8397,36 @@ function ownInvis(o){ const on = !!(o && o.iv); if (!on){ if (OWN.invAv){ scene.
   try { if (!OWN.invAv){ const a = makeAvatar(); a.g.traverse(m => { if (m.material){ const L = Array.isArray(m.material) ? m.material : [m.material]; const C = L.map(x => { const c = x.clone(); c.transparent = true; c.opacity = .28; c.depthWrite = false; if (c.color) c.color.lerp(new THREE.Color(0x8ab4ff), .4); return c; }); m.material = Array.isArray(m.material) ? C : C[0]; m.renderOrder = 4; } }); if (a.g.parent !== scene) scene.add(a.g); OWN.invAv = a; }
     const pr = Object.assign({}, o, {iv:null}); setAv(OWN.invAv, pr, false); OWN.invAv.g.visible = true; } catch(e){ console.error('[S09] invisible body', e); } }
 /* ======================= BOTS: fake players the owner puts in the game. Everyone nearby sees them; they are driven from the owner's game ======================= */
-const BOT = {l:[], av:new Map(), n:0, t:0};
+const BOT = {l:[], av:new Map(), n:0, t:0, sel:0};
 const BOT_NAMES = ['Subject_07', 'jake', 'NoName', 'help', 'lilmonke', 'xX_dark_Xx', 'ghost', 'Player', 'mom?', 'IM_BEHIND_YOU', 'tyler2014', 'Unknown', 'cant leave', 'Watcher', '???', 'its me'];
 const BOT_COLS = ['#5a1a1a', '#1a1a1a', '#3a3a5a', '#2a4a2a', '#6a6a6a', '#8a2a2a', '#202830', '#4a3a2a'];
 function botWire(){ return BOT.l.slice(0, 6).map(b => [b.id, b.name, b.col, +b.p.x.toFixed(2), +b.p.y.toFixed(2), +b.p.z.toFixed(2), +b.r.toFixed(2), (b.ghost ? 1 : 0) | (b.hide ? 2 : 0)]); }
 function botTgt(){ const ps = zonePeers().filter(p => !p.isMe && p.peer !== myId() && p.presence && Array.isArray(p.presence.p)); if (OP.tgt && OP.tgt !== '*'){ const t = ps.find(p => p.peer === OP.tgt); if (t) return t; } return ps[0] || null; }
+const botSet = () => BOT.sel ? BOT.l.filter(b => b.id === BOT.sel) : BOT.l;
 function botUse(k){ const hw = headW(); camera.getWorldDirection(fxV1); fxV1.y = 0; fxV1.normalize();
   if (k === 'bot_add'){ if (BOT.l.length >= 6) return deny('Six bots is the limit.') || true; const b = {id:++BOT.n, name:AM.on.bot_me ? 'BADGORILLA' : BOT_NAMES[(Math.random()*BOT_NAMES.length)|0], col:BOT_COLS[(Math.random()*BOT_COLS.length)|0], p:V(hw.x + fxV1.x*2.5 + (BOT.l.length - 1)*fxV1.z*1.1*(BOT.l.length % 2 ? 1 : -1), hw.y, hw.z + fxV1.z*2.5 - (BOT.l.length - 1)*fxV1.x*1.1*(BOT.l.length % 2 ? 1 : -1)), r:Math.atan2(fxV1.x, fxV1.z), mode:'wander', ghost:!!AM.on.bot_ghost, hide:false, wt:0, wd:Math.random()*6.3, ang:Math.random()*6.3};
     BOT.l.push(b); playS('ui_conf', {vol:.6}); say('Bot "' + b.name + '" is in the game. Pick what the bots do on this page.', 2.5); pub(); return true; }
   if (!BOT.l.length) return deny('Spawn a bot first.') || true;
-  if (k === 'bot_clear'){ BOT.l = []; pub(); say('All bots gone.', 1.5); return true; }
-  if (k.indexOf('bot_m_') === 0){ const m = k.slice(6); BOT.l.forEach(b => { b.mode = m; b.hide = false; }); playS('ui_conf', {vol:.5}); say('Bots: ' + (AMC.bots.c.find(q => q[0] === k) || [0, m])[1].toLowerCase() + '.', 1.6); pub(); return true; }
+  if (k === 'bot_clear'){ BOT.l = []; BOT.sel = 0; pub(); say('All bots gone.', 1.5); return true; }
+  if (k === 'bot_sel'){ const ids = [0].concat(BOT.l.map(b => b.id)); BOT.sel = ids[(Math.max(0, ids.indexOf(BOT.sel || 0)) + 1) % ids.length]; const b = BOT.l.find(x => x.id === BOT.sel); AMC.bots.c.find(q => q[0] === 'bot_sel')[1] = 'EDITING: ' + (b ? b.name.toUpperCase().slice(0, 12) : 'ALL BOTS'); OP.dirty = true; if (b) abRing([b.p.x, b.p.y + .2, b.p.z]); return true; }
+  if (k === 'bot_ren'){ let n = ''; try { n = prompt('New name for ' + (BOT.sel ? 'this bot' : 'all bots') + ':', '') || ''; } catch(e){} n = n.trim().slice(0, 16); if (!n) n = BOT_NAMES[(Math.random()*BOT_NAMES.length)|0]; botSet().forEach(b => { b.name = n; }); botSelLbl(); pub(); return true; }
+  if (k === 'bot_col'){ botSet().forEach(b => { b.col = BOT_COLS[(BOT_COLS.indexOf(b.col) + 1) % BOT_COLS.length]; }); pub(); return true; }
+  if (k === 'bot_del'){ if (!BOT.sel) return deny('Pick a bot with EDITING first.') || true; BOT.l = BOT.l.filter(b => b.id !== BOT.sel); BOT.sel = 0; botSelLbl(); pub(); return true; }
+  if (k === 'bot_sb'){ AM.on.bot_sb = !AM.on.bot_sb; say(AM.on.bot_sb ? 'Your soundboard now plays out of ' + (BOT.sel ? 'the bot you picked' : 'the first bot') + '.' : 'Soundboard plays normally again.', 2.2); OP.dirty = true; return true; }
+  if (k.indexOf('bot_m_') === 0){ const m = k.slice(6); botSet().forEach(b => { b.mode = m; b.hide = false; }); playS('ui_conf', {vol:.5}); say('Bots: ' + (AMC.bots.c.find(q => q[0] === k) || [0, m])[1].toLowerCase() + '.', 1.6); pub(); return true; }
   if (k === 'bot_ghost'){ AM.on.bot_ghost = !AM.on.bot_ghost; BOT.l.forEach(b => { b.ghost = AM.on.bot_ghost; }); pub(); OP.dirty = true; return true; }
   if (k === 'bot_me'){ AM.on.bot_me = !AM.on.bot_me; BOT.l.forEach((b, i) => { b.name = AM.on.bot_me ? 'BADGORILLA' : BOT_NAMES[(i*5 + 3) % BOT_NAMES.length]; }); pub(); OP.dirty = true; return true; }
-  if (k === 'bot_name'){ BOT.l.forEach(b => { b.name = BOT_NAMES[(Math.random()*BOT_NAMES.length)|0]; }); pub(); return true; }
-  if (k === 'bot_vanish'){ const h = !BOT.l[0].hide; BOT.l.forEach(b => { b.hide = h; }); pub(); say(h ? 'Bots vanished.' : 'Bots are back.', 1.4); return true; }
+  if (k === 'bot_name'){ botSet().forEach(b => { b.name = BOT_NAMES[(Math.random()*BOT_NAMES.length)|0]; }); pub(); return true; }
+  if (k === 'bot_vanish'){ const S = botSet(), h = !(S[0] || BOT.l[0]).hide; S.forEach(b => { b.hide = h; }); pub(); say(h ? 'Bots vanished.' : 'Bots are back.', 1.4); return true; }
   const t = botTgt(); if (!t && (k === 'bot_tp' || k === 'bot_js')) return deny('Nobody to target.') || true;
   if (k === 'bot_tp'){ const q = t.presence.p, r = +t.presence.r || 0; BOT.l.forEach((b, i) => { const a = r + Math.PI + (i - (BOT.l.length - 1)/2)*.6; b.p.set(q[0] + Math.sin(a)*2.2, q[1], q[2] + Math.cos(a)*2.2); }); pub(); return true; }
-  if (k === 'bot_scream' || k === 'bot_whisper'){ BOT.l.forEach(b => amSend('bs', '*', [b.id, k === 'bot_scream' ? (Math.random() < .5 ? 'scream' : 'rarescream') : 'whisper'])); BOT.l.forEach(b => playS(k === 'bot_scream' ? 'scream' : 'whisper', {at:[b.p.x, b.p.y, b.p.z], vol:1.6})); return true; }
+  if (k === 'bot_scream' || k === 'bot_whisper'){ botSet().forEach(b => amSend('bs', '*', [b.id, k === 'bot_scream' ? (Math.random() < .5 ? 'scream' : 'rarescream') : 'whisper'])); BOT.l.forEach(b => playS(k === 'bot_scream' ? 'scream' : 'whisper', {at:[b.p.x, b.p.y, b.p.z], vol:1.6})); return true; }
   if (k === 'bot_js'){ const q = t.presence.p, r = +t.presence.r || 0, b = BOT.l[0]; b.p.set(q[0] - Math.sin(r)*.55, q[1], q[2] - Math.cos(r)*.55); b.r = r + Math.PI; b.hide = false; b.mode = 'freeze'; pub(); amSend('bs', t.peer, [b.id, 'screech']); amSend('js', t.peer); return true; }
   return true; }
+function botSelLbl(){ const b = BOT.l.find(x => x.id === BOT.sel); if (!b) BOT.sel = 0; AMC.bots.c.find(q => q[0] === 'bot_sel')[1] = 'EDITING: ' + (b ? b.name.toUpperCase().slice(0, 12) : 'ALL BOTS'); OP.dirty = true; }
+/* the soundboard out of a bot: the sound comes from where the bot stands */
+function botSound(spec){ const b = BOT.l.find(x => x.id === BOT.sel) || BOT.l[0]; if (!b) return false; amSend('bs', '*', [b.id, spec]); botPlayAt(spec, [b.p.x, b.p.y, b.p.z], .7); return true; }
+function botPlayAt(spec, at, vol){ spec = String(spec); if (spec.indexOf('c:') === 0) csbPlay(spec.slice(2), 2*vol, at); else if (spec.indexOf('u:') === 0){ const u = spec.slice(2); if (!csbUrlOK(u) || !ac) return; try { const el = new Audio(); el.crossOrigin = 'anonymous'; el.src = u; const src = ac.createMediaElementSource(el), pn = ac.createPanner(); pn.panningModel = 'HRTF'; pn.refDistance = 2.5; pn.setPosition(at[0], at[1], at[2]); const g = ac.createGain(); g.gain.value = Math.min(1.5, vol*1.4); src.connect(g); g.connect(pn); pn.connect(auMaster()); el.play().catch(() => { el.crossOrigin = null; }); } catch(e){ csbUrlPlay(u, vol); } } else playS(spec, {at, vol:2.2*vol}); }
 /* what the bots do, every frame on the owner's game */
 function botTick(dt){ if (!isOwner || !BOT.l.length) return; const t = botTgt(), now = performance.now(); let moved = false;
   BOT.l.forEach((b, i) => { const p0 = b.p.clone(), tp = t && t.presence.p, tr = t ? (+t.presence.r || 0) : 0;
@@ -8529,7 +8544,7 @@ function amOwnerRecv(k, ev, pr){ const now = performance.now(), x = ev[4];
   if (k === 'sb' && Array.isArray(x) && String(x[0]).indexOf('c:') === 0){ csbPlay(String(x[0]).slice(2), 1.8); return true; }
   if (k === 'sb' && Array.isArray(x)){ const hw = headW(); camera.getWorldDirection(fxV1); const b = x[1] === 'f' ? 2.2 : .5; playS(String(x[0]), {at:[hw.x - fxV1.x*b, hw.y, hw.z - fxV1.z*b], vol:x[1] === 't' ? 2.2 : 1.8, rv:.1}); return true; }
   if (k === 'mu'){ amuPlay(String(x || '')); return true; }
-  if (k === 'bs' && Array.isArray(x)){ const A = BOT.av.get(ev.peerKey || '') || [...BOT.av.values()].find(v => v.bid === x[0]); const at = A ? [A.a.head.position.x, A.a.head.position.y, A.a.head.position.z] : null; playS(String(x[1]), at ? {at, vol:2.2, rate:x[1] === 'whisper' ? .85 : .95} : {vol:1.6}); return true; }
+  if (k === 'bs' && Array.isArray(x)){ const A = BOT.av.get(ev.peerKey || '') || [...BOT.av.values()].find(v => v.bid === x[0]); const at = A ? [A.a.head.position.x, A.a.head.position.y, A.a.head.position.z] : null; if (/^[uc]:/.test(String(x[1]))) botPlayAt(x[1], at || [headW().x, headW().y, headW().z], 1); else playS(String(x[1]), at ? {at, vol:2.2, rate:x[1] === 'whisper' ? .85 : .95} : {vol:1.6}); return true; }
   if (k === 'fzm'){ OWN.fzm = x ? now + 120000 : 0; if (!x) OP.pzEnd = 0; window.__s09mute = !!(OWN.fzm || OWN.gst); micApply(); if (x){ say('An admin froze and muted you.', 3); [0, 1].forEach(i => pulse(i, .8, 300)); } else say('You can move and talk again.', 2); return true; }
   if (k === 'gst'){ OWN.gst = x ? now + 120000 : 0; OWN.gstSnap = null; window.__s09mute = !!(OWN.fzm || OWN.gst); micApply(); pub(); return true; }
   if (k === 'startle'){ playS('screech', {vol:2.4}); playS('bigroar', {vol:1.6, rate:1.2}); thud(1); flash.material.color.setHex(0xff2010); flash.material.opacity = .75; [0, 1].forEach(i => pulse(i, 1, 450)); return true; }
@@ -8557,6 +8572,9 @@ function amOwnerUse(k){ if (!isOwner) return false;
   if (k.indexOf('dv_') === 0){ const id = k.slice(3), q = CSBD.l.find(c => c.id === id); if (!q) return true; if (AM.on.csb_del){ csbDevDrop(id); say('Removed ' + q.n.toLowerCase() + '.', 1.6); return true; } csbDevPlay(id); say('Playing ' + q.n.toLowerCase() + ' through your mic.', 2); return true; }
   if (k === 'csb_add_s' || k === 'csb_add_m'){ OP.menu = false; setTimeout(() => csbAdd(k.slice(-1)), 50); return true; }
   if (AM.on.csb_del && (k.indexOf('sb_u_') === 0 || k.indexOf('mu_u:') === 0)){ const song = k[0] === 'm', L = song ? CSBL.songs : CSBL.sounds, i = +k.slice(5), q = L[i]; if (q){ L.splice(i, 1); csbSave(); say('Removed ' + q.n.toLowerCase() + '.', 1.6); } return true; }
+  if (/^(sb_|mu_u:|mu_c:)/.test(k) && k !== 'sb_bind') AM.sbLast = k;
+  if (AM.on.bot_sb && BOT.l.length && /^(sb_|mu_u:|mu_c:)/.test(k) && k !== 'sb_bind'){ const spec = k.indexOf('sb_c_') === 0 ? 'c:' + k.slice(5) : k.indexOf('sb_u_') === 0 ? (CSBL.sounds[+k.slice(5)] ? 'u:' + CSBL.sounds[+k.slice(5)].u : '') : k.indexOf('mu_u:') === 0 ? (CSBL.songs[+k.slice(5)] ? 'u:' + CSBL.songs[+k.slice(5)].u : '') : k.indexOf('mu_c:') === 0 ? 'c:' + k.slice(5) : k.slice(5); if (spec && botSound(spec)) return true; }
+  if (k === 'sb_bind'){ if (!AM.sbLast) return deny('Play a sound from the soundboard first, then press this.') || true; AM.sbBind = AM.sbLast; try { localStorage.setItem('s09SbBind', AM.sbBind); } catch(e){} say('Bound. Click the left stick (K on a computer) to play it.', 3); return true; }
   if (k.indexOf('sb_u_') === 0){ const q = CSBL.sounds[+k.slice(5)]; if (!q) return true; amSend('sb', OP.tgt, ['u:' + q.u, 'c']); csbUrlPlay(q.u, .5); return true; }
   if (k.indexOf('mu_u:') === 0){ const q = CSBL.songs[+k.slice(5)]; if (!q) return true; amSend('mu', OP.tgt, 'u:' + q.u); if (OP.tgt === '*') amuPlay('u:' + q.u); say('Playing ' + q.n.toLowerCase() + ' for ' + amTgtName().toLowerCase() + '.', 1.8); return true; }
   if (k.indexOf('sb_c_') === 0){ const f = k.slice(5); amSend('sb', OP.tgt, ['c:' + f, 'c']); csbPlay(f, .5); return true; }
@@ -8657,6 +8675,7 @@ function amOwnerTick(dt){
   if (now < OWN.heartEnd && now > OWN.heartNext){ const left = (OWN.heartEnd - now)/9000; OWN.heartNext = now + 450 + left*500; playS('heart', {vol:1.4 + (1 - left)*1.2}); }
   if (OWN.knock && now > OWN.knockT){ OWN.knock--; OWN.knockT = now + 900 + Math.random()*700; const hw = headW(), a = Math.random()*Math.PI*2; playS('knock', {at:[hw.x + Math.cos(a)*3, hw.y, hw.z + Math.sin(a)*3], vol:2.2}); }
   if (OWN.chasers.length) amChaseTick(dt);
+  { const kk = !vr && !!keys.KeyK; if (kk && !OWN.kP && isOwner && AM.sbBind) amUse(AM.sbBind); OWN.kP = kk; }
   try { botTick(dt); botDraw(); } catch(e){ console.error('[S09] bots', e); }
   ownInvis(amAdmin() && (AM.on.invis || (AM.on.invisb && AM.hold.i)) ? Object.assign(ownPose(), {iv:1}) : null);
   { const out = vr && (amGhostOn() || AM.on.invis || (AM.on.invisb && AM.hold.i)) && amAdmin();
