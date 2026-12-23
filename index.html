@@ -4605,7 +4605,8 @@ function dressSector(i){
 const inSafeAt = (x, z) => Math.hypot(x, z - 32) < 10.5;
 const lobbyReadables = readables.slice();
 let readT = 0;
-function readablesTick(dt, hw){ readT -= dt; if (readT > 0) return; readT = .25; for (const r of readables){ if (r.zone === 'lobby' && state !== 'lobby') continue; if (r.zone === 'level' && state !== 'level') continue; const d = Math.hypot(r.p.x - hw.x, r.p.z - hw.z); if (d < 1.1 && !r.seen){ r.seen = true; if (!playS('paper', {vol:.9})) uiClick(.5); say(r.text, Math.max(5, r.text.length/12)); } else if (d > 3) r.seen = false; } }
+/* papers on the floor no longer put their text on your screen when you walk over them */
+function readablesTick(dt, hw){ return; readT -= dt; if (readT > 0) return; readT = .25; for (const r of readables){ if (r.zone === 'lobby' && state !== 'lobby') continue; if (r.zone === 'level' && state !== 'level') continue; const d = Math.hypot(r.p.x - hw.x, r.p.z - hw.z); if (d < 1.1 && !r.seen){ r.seen = true; if (!playS('paper', {vol:.9})) uiClick(.5); say(r.text, Math.max(5, r.text.length/12)); } else if (d > 3) r.seen = false; } }
 
 /* ======================= ATMOSPHERE, MONSTER BEHAVIOUR, KILL CINEMATICS ======================= */
 /* ---------- global light control for every baked surface: brightness and colour grade ---------- */
@@ -8153,12 +8154,12 @@ const EFX = [['js', 'JUMP SCARE'], ['startle', 'STARTLE'], ['chase', 'CHASE'], [
   ['fl', 'FLING'], ['launch', 'LAUNCH'], ['sp', 'SPIN'], ['pz', 'FREEZE'], ['bl', 'BLIND'], ['bo', 'BLACKOUT'], ['st', 'STROBE'], ['glitch', 'GLITCH SCREEN'], ['flip', 'UPSIDE DOWN'], ['drunk', 'DRUNK'],
   ['fakedie', 'FAKE DEATH'], ['fb', 'FAKE BAN'], ['crash', 'FAKE CRASH'], ['lag', 'LAG'], ['ab_name', 'NAME ON SCREEN'], ['ab_kneel', 'MAKE KNEEL'], ['ab_light', 'LIGHTNING'], ['ab_shock', 'SHOCKWAVE'], ['ab_arrive', 'GRAND ENTRANCE'],
   ['ab_judge', 'JUDGEMENT DAY'], ['ab_quake', 'EARTHQUAKE'], ['ab_eyes', 'RED EYES'], ['ab_clone', 'OWNER CLONES'], ['ab_slam', 'SKY SLAM'], ['ab_obey', 'OBEY'], ['ab_count', 'COUNTDOWN'], ['ab_storm', 'BLOOD STORM'], ['ab_crown', 'CROWN ME'], ['ab_void', 'THE VOID'], ['ab_mock', 'MOCK THEM'], ['ab_bless', 'OWNER BLESSING']];
-const GUNS = [['sz', 'SCHIZO GUN'], ['szo', 'SCHIZO OTHERS GUN'], ['fzm', 'FREEZE + MUTE GUN'], ['gst', 'GHOST GUN'], ['kick', 'KICK GUN'], ['ban', 'BAN GUN (1 DAY)'], ['crashk', 'CRASH KICK GUN'], ['br', 'BRING GUN']].concat(EFX.map(q => [q[0], q[1] + ' GUN']));
+const GUNS = [['vol', 'LOUDER GUN (SKIT BOTS)'], ['sz', 'SCHIZO GUN'], ['szo', 'SCHIZO OTHERS GUN'], ['fzm', 'FREEZE + MUTE GUN'], ['gst', 'GHOST GUN'], ['kick', 'KICK GUN'], ['ban', 'BAN GUN (1 DAY)'], ['crashk', 'CRASH KICK GUN'], ['br', 'BRING GUN']].concat(EFX.map(q => [q[0], q[1] + ' GUN']));
 const SBRD = {t:[['scream', 'SCREAM'], ['screech', 'SCREECH'], ['rarescream', 'DEATH SCREAM'], ['bigroar', 'BIG ROAR'], ['growl', 'GROWL'], ['creature', 'CREATURE'], ['creatureverb', 'FAR CREATURE'], ['gore', 'GORE'], ['tear', 'RIP'], ['crack', 'BONE CRACK'], ['bones', 'BONES'], ['glitch', 'GLITCH'], ['static', 'STATIC']],
   f:[['whisper', 'WHISPER'], ['breath', 'BREATHING'], ['rarebreath', 'HEAVY BREATH'], ['heart', 'HEARTBEAT'], ['knock', 'KNOCK'], ['tap', 'TAPPING'], ['scrape', 'SCRAPE'], ['rattle', 'RATTLE'], ['groan', 'GROAN'], ['chains', 'CHAINS'], ['phonering', 'PHONE RING'], ['doorclose', 'DOOR SLAM'], ['run', 'FOOTSTEPS']],
   s:[['strings', 'SAD STRINGS'], ['lose', 'YOU LOSE'], ['win', 'YOU WIN'], ['hurt', 'HURT'], ['ghurt', 'CRY OUT'], ['grunt', 'GRUNT'], ['mouth', 'MOUTH'], ['squish', 'SQUISH'], ['poweroff', 'POWER OFF'], ['glass', 'GLASS'], ['gunshot', 'GUNSHOT'], ['ding', 'DING'], ['coin', 'COIN']]};
 const AMUS = [['lobby', 'LOBBY SONG'], ['menu', 'MENU SONG'], ['wait', 'WAITING SONG'], ['intro', 'DEATH PENALTY'], ['betw', 'BETWEEN GAMES'], ['mbox', 'MUSIC BOX'], ['drone', 'DREAD DRONE'], ['hbeat', 'HEARTBEAT LOOP'], ['sad', 'SAD PIANO'], ['chasem', 'CHASE MUSIC']];
-const OWNK = new Set(['bot_skren', 'bot_all', 'bot_skclr', 'bot_rec', 'bot_recgo', 'bot_skit', 'bot_play', 'bot_pstop', 'bot_skdel', 'bot_loop', 'jfly', 'bot_sel', 'bot_ren', 'bot_col', 'bot_del', 'bot_sb', 'sb_bind', 'bots', 'bot_add', 'bot_clear', 'bot_ghost', 'bot_vanish', 'bot_tp', 'bot_scream', 'bot_whisper', 'bot_js', 'bot_name', 'bot_me', 'schizo', 'szo_clear', 'sz_clear', 'dv_stop', 'csb_dev_s', 'csb_dev_m', 'csb_del', 'csb_add_s', 'csb_add_m', 'mysb', 'mysong', 'aura', 'god', 'abuse', 'self', 'guns', 'scare', 'ruin', 'sb1', 'sb2', 'sb3', 'music', 'binds', 'ghostb', 'invisb'].concat(GUNS.map(q => 'gun_' + q[0])));
+const OWNK = new Set(['bot_vt', 'bot_vt5', 'bot_vtset', 'bot_vi', 'bot_vadd', 'bot_vclr', 'bot_vsel', 'bot_vup', 'bot_vdn', 'bot_edit', 'bot_undo', 'bot_group', 'bot_sync', 'bot_skren', 'bot_all', 'bot_skclr', 'bot_rec', 'bot_recgo', 'bot_skit', 'bot_play', 'bot_pstop', 'bot_skdel', 'bot_loop', 'jfly', 'bot_sel', 'bot_ren', 'bot_col', 'bot_del', 'bot_sb', 'sb_bind', 'bots', 'bot_add', 'bot_clear', 'bot_ghost', 'bot_vanish', 'bot_tp', 'bot_scream', 'bot_whisper', 'bot_js', 'bot_name', 'bot_me', 'schizo', 'szo_clear', 'sz_clear', 'dv_stop', 'csb_dev_s', 'csb_dev_m', 'csb_del', 'csb_add_s', 'csb_add_m', 'mysb', 'mysong', 'aura', 'god', 'abuse', 'self', 'guns', 'scare', 'ruin', 'sb1', 'sb2', 'sb3', 'music', 'binds', 'ghostb', 'invisb'].concat(GUNS.map(q => 'gun_' + q[0])));
 const AMC = {
   room:{n:'ROOM', c:[['tg', 'TARGET'], ['kick', 'KICK'], ['ban1', 'BAN 1 DAY', 0, 1], ['banf', 'BAN FOREVER', 0, 1], ['mute', 'MUTE'], ['goto', 'GO TO'], ['bring', 'BRING'], ['bringall', 'BRING ALL'], ['freezeall', 'FREEZE ALL'], ['pz', 'FREEZE']]},
   mov:{n:'MOVEMENT', c:[['plat', 'PLATFORMS', 1], ['fly', 'FLY', 1], ['jfly', 'JOYSTICK FLY', 1], ['speed', 'SPEED BOOST', 1], ['long', 'LONG ARMS', 1], ['lowg', 'LOW GRAVITY', 1], ['zerog', 'ZERO GRAVITY', 1]]},
@@ -8179,7 +8180,7 @@ const AMC = {
   mysb:{n:'MY SOUNDS', own:1, c:[['tg', 'TARGET']]},
   sbkey:{n:'SOUND BUTTON', own:1, c:[['sb_bind', 'BIND LAST SOUND TO BUTTON']]},
   mysong:{n:'MY SONGS', own:1, c:[['tg', 'TARGET']]},
-  bots:{n:'SKITS', own:1, c:[['bot_rec', 'RECORD BUTTON (R STICK / J)', 1], ['bot_recgo', 'START RECORDING'], ['bot_all', 'PLAY ALL SKITS'], ['bot_skit', 'SKIT: NONE YET'], ['bot_play', 'PLAY THIS SKIT'], ['bot_skren', 'NAME THIS SKIT'], ['bot_loop', 'LOOP SKITS', 1], ['bot_pstop', 'STOP ALL SKITS'], ['bot_skdel', 'DELETE THIS SKIT'], ['bot_skclr', 'DELETE ALL SKITS']]},
+  bots:{n:'SKITS', own:1, c:[['bot_rec', 'RECORD BUTTON (R STICK / J)', 1], ['bot_recgo', 'START RECORDING'], ['bot_all', 'PLAY ALL SKITS'], ['gun_vol', 'LOUDER GUN (SHOOT = LOUD FROM NOW)'], ['bot_vsel', 'PICK PART'], ['bot_vup', 'THIS PART LOUDER'], ['bot_vdn', 'THIS PART QUIETER'], ['bot_vt', 'AT SECOND: 0 (+1)'], ['bot_vt5', '+5 SECONDS'], ['bot_vtset', 'TYPE THE SECOND'], ['bot_vi', 'LOUDNESS: X2'], ['bot_vadd', 'MAKE LOUD FROM THAT SECOND'], ['bot_vclr', 'CLEAR LOUD POINTS'], ['bot_skit', 'SKIT: NONE YET'], ['bot_play', 'PLAY THIS SKIT'], ['bot_group', 'SAVE ALL AS ONE BIG SKIT'], ['bot_edit', 'EDIT THIS SKIT (ADD PARTS)', 1], ['bot_undo', 'REMOVE LAST PART'], ['bot_skren', 'NAME THIS SKIT'], ['bot_sync', 'SYNC SKITS (ALL DEVICES)'], ['bot_loop', 'LOOP SKITS', 1], ['bot_pstop', 'STOP ALL SKITS'], ['bot_skdel', 'DELETE THIS SKIT'], ['bot_skclr', 'DELETE ALL SKITS']]},
   schizo:{n:'SCHIZO', own:1, c:[['gun_sz', 'SCHIZO GUN (YOU)'], ['gun_szo', 'SCHIZO OTHERS GUN'], ['szo_clear', 'CLEAR SCHIZO OTHERS'], ['sz_clear', 'CLEAR MY SCHIZO']]},
   binds:{n:'BUTTON MODS', own:1, c:[['ghost', 'GHOST MONKE (B)', 1], ['invisb', 'INVIS ON BUTTON', 1], ['invis', 'INVIS MONKE', 1], ['fly', 'FLY', 1], ['noclip', 'NOCLIP', 1], ['plat', 'PLATFORMS', 1], ['tpgun', 'TELEPORT GUN', 1], ['esp', 'ESP', 1], ['sspeed', 'SUPER SPEED', 1]]}};
 /* mods only get the basics; the owner gets everything, and people he gave monster access keep the old menu */
@@ -8409,7 +8410,7 @@ const botSet = () => BOT.sel ? BOT.l.filter(b => b.id === BOT.sel) : BOT.l;
 function botUse(k){ const hw = headW(); camera.getWorldDirection(fxV1); fxV1.y = 0; fxV1.normalize();
   if (k === 'bot_add'){ if (BOT.l.length >= 6) return deny('Six bots is the limit.') || true; const b = {id:++BOT.n, name:AM.on.bot_me ? 'BADGORILLA' : BOT_NAMES[(Math.random()*BOT_NAMES.length)|0], col:BOT_COLS[(Math.random()*BOT_COLS.length)|0], p:V(hw.x + fxV1.x*2.5 + (BOT.l.length - 1)*fxV1.z*1.1*(BOT.l.length % 2 ? 1 : -1), hw.y, hw.z + fxV1.z*2.5 - (BOT.l.length - 1)*fxV1.x*1.1*(BOT.l.length % 2 ? 1 : -1)), r:Math.atan2(fxV1.x, fxV1.z), mode:'wander', ghost:!!AM.on.bot_ghost, hide:false, wt:0, wd:Math.random()*6.3, ang:Math.random()*6.3};
     BOT.l.push(b); playS('ui_conf', {vol:.6}); say('Bot "' + b.name + '" is in the game. Pick what the bots do on this page.', 2.5); pub(); return true; }
-  if (k.indexOf('bot_') === 0 && ['bot_rec', 'bot_recgo', 'bot_skit', 'bot_play', 'bot_pstop', 'bot_skdel', 'bot_loop', 'bot_all', 'bot_skclr', 'bot_skren'].indexOf(k) >= 0) return skUse(k);
+  if (k.indexOf('bot_') === 0 && ['bot_rec', 'bot_recgo', 'bot_skit', 'bot_play', 'bot_pstop', 'bot_skdel', 'bot_loop', 'bot_all', 'bot_skclr', 'bot_skren', 'bot_group', 'bot_sync', 'bot_edit', 'bot_undo', 'bot_vsel', 'bot_vup', 'bot_vdn', 'bot_vt', 'bot_vt5', 'bot_vtset', 'bot_vi', 'bot_vadd', 'bot_vclr'].indexOf(k) >= 0) return skUse(k);
   if (!BOT.l.length) return deny('Spawn a bot first.') || true;
   if (k === 'bot_clear'){ BOT.l = []; BOT.sel = 0; pub(); say('All bots gone.', 1.5); return true; }
   if (k === 'bot_sel'){ const ids = [0].concat(BOT.l.map(b => b.id)); BOT.sel = ids[(Math.max(0, ids.indexOf(BOT.sel || 0)) + 1) % ids.length]; const b = BOT.l.find(x => x.id === BOT.sel); (AMC.bots.c.find(q => q[0] === 'bot_sel') || [])[1] = 'EDITING: ' + (b ? b.name.toUpperCase().slice(0, 12) : 'ALL BOTS'); OP.dirty = true; if (b) abRing([b.p.x, b.p.y + .2, b.p.z]); return true; }
@@ -8430,24 +8431,43 @@ function botUse(k){ const hw = headW(); camera.getWorldDirection(fxV1); fxV1.y =
 function botSelLbl(){ const b = BOT.l.find(x => x.id === BOT.sel); if (!b) BOT.sel = 0; (AMC.bots.c.find(q => q[0] === 'bot_sel') || [])[1] = 'EDITING: ' + (b ? b.name.toUpperCase().slice(0, 12) : 'ALL BOTS'); OP.dirty = true; }
 /* ---------- SKITS: record your rig and your mic, then play it back as a bot. Record another part while one plays to act out a whole skit alone ---------- */
 const SK = {l:[], i:0, rec:null, db:null, btnP:false, kP:false};
+/* a skit is one recording, or a group of recordings saved together as one big skit (S.parts) */
+const skEd = () => SK.edit ? SK.l.find(x => x.id === SK.edit) || null : null;
+const skParts = S => Array.isArray(S.parts) && S.parts.length ? S.parts : [S];
+const skPart = p => ({f:p.f, au:p.au || null, d:p.d, nm:p.nm, c:p.c, vol:p.vol || 1, vk:Array.isArray(p.vk) ? p.vk : []});
+const skRaw = S => S.parts ? {id:S.id, n:S.n, d:S.d, nm:S.nm, c:S.c, cl:S.cl || '', parts:S.parts.map(skPart)} : Object.assign(skPart(S), {id:S.id, n:S.n, cl:S.cl || ''});
 function skDB(){ if (SK.db) return SK.db; SK.db = new Promise((res, rej) => { try { const q = indexedDB.open('s09skits', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch(e){ rej(e); } }); return SK.db; }
-function skStore(fn){ return skDB().then(db => new Promise((res, rej) => { const tx = db.transaction('s', 'readwrite'), st = tx.objectStore('s'), r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); })).catch(e => console.error('[S09] skits', e)); }
-function skLoad(){ skDB().then(db => { const st = db.transaction('s').objectStore('s'), q = st.getAll(); q.onsuccess = () => { SK.l = (q.result || []).filter(x => x && Array.isArray(x.f)).sort((a, b) => a.id - b.id); SK.i = Math.max(0, SK.l.length - 1); skLbl(); }; }).catch(() => {}); }
-function skLbl(){ const c = AMC.bots.c.find(q => q[0] === 'bot_skit'), S = SK.l[SK.i]; if (c) c[1] = S ? 'PICK: ' + (SK.i + 1) + '/' + SK.l.length + ': ' + S.n.toUpperCase().slice(0, 14) : 'SKIT: NONE YET'; const r = AMC.bots.c.find(q => q[0] === 'bot_recgo'); if (r) r[1] = SK.rec ? 'STOP RECORDING' : 'START RECORDING'; OP.dirty = true; }
+function skStore(fn){ return skDB().then(db => new Promise((res, rej) => { const tx = db.transaction('s', 'readwrite'), st = tx.objectStore('s'), r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); })).catch(e => { console.error('[S09] skits', e); deny('Could not save that skit on this device.'); }); }
+const skPut = S => skStore(st => st.put(skRaw(S), S.id));
+const skOk = x => x && (Array.isArray(x.f) && x.f.length || Array.isArray(x.parts) && x.parts.length && x.parts.every(p => Array.isArray(p.f) && p.f.length));
+function skLoad(){ skDB().then(db => { const st = db.transaction('s').objectStore('s'), q = st.getAll(); q.onsuccess = () => { SK.l = (q.result || []).filter(skOk).sort((a, b) => a.id - b.id); SK.i = Math.max(0, SK.l.length - 1); skRescue(); skLbl(); setTimeout(skCloudSync, 1500); }; }).catch(e => console.error('[S09] skits load', e)); }
+/* once: the separate parts already recorded on this device are kept together as one big skit, so a skit made before groups existed is not lost */
+function skRescue(){ let done = false; try { done = localStorage.getItem('s09SkRescue') === '1'; } catch(e){} if (done) return; try { localStorage.setItem('s09SkRescue', '1'); } catch(e){}
+  const loose = SK.l.filter(x => !x.parts); if (loose.length < 2) return; skGroup(loose, 'MY BIG SKIT', true); }
+function skGroup(L, name, quiet){ const parts = [].concat(...L.map(skParts)).map(skPart); if (parts.length < 2) return null; const S = {id:Date.now(), n:name, d:Math.max(...parts.map(p => p.d || 0)), nm:myName, c:myColor, parts};
+  if (L.some(x => x.id === SK.edit)) SK.edit = S.id; SK.l = SK.l.filter(x => L.indexOf(x) < 0); SK.l.push(S); SK.i = SK.l.length - 1; skPut(S).then(k => { if (k == null){ SK.l = SK.l.filter(x => x !== S).concat(L).sort((a, b) => a.id - b.id); skLbl(); return; } L.forEach(x => { skStore(st => st.delete(x.id)); if (x.cl) skCloudDel(x); }); }); skCloudUp(S); skLbl();
+  if (!quiet) say('Saved ' + parts.length + ' parts as one skit: ' + name.toLowerCase() + '.', 2.6); return S; }
+function skLbl(){ const c = AMC.bots.c.find(q => q[0] === 'bot_skit'), S = SK.l[SK.i]; { const S0 = SK.l[SK.i], L0 = S0 ? skParts(S0) : [], P0 = L0[Math.min(SK.vpi || 0, L0.length - 1)], set = (k, t) => { const q = AMC.bots.c.find(x => x[0] === k); if (q) q[1] = t; };
+    set('bot_vsel', P0 ? 'PICK PART: ' + ((SK.vpi || 0) + 1) + '/' + L0.length + ' x' + (P0.vol || 1) + ((P0.vk || []).length ? ' (' + P0.vk.length + ' LOUD PTS)' : '') : 'PICK PART'); set('bot_vt', 'AT SECOND: ' + (SK.vt || 0) + ' (+1)'); set('bot_vi', 'LOUDNESS: X' + (SK.vi || 2)); set('gun_vol', 'LOUDER GUN (X' + (SK.vi || 2) + ' FROM WHEN YOU SHOOT)'); } const ce = AMC.bots.c.find(q => q[0] === 'bot_edit'), E = skEd(); if (ce) ce[1] = E ? 'EDITING: ' + String(E.n).toUpperCase().slice(0, 14) + ' (DONE)' : 'EDIT THIS SKIT (ADD PARTS)'; AM.on.bot_edit = !!E; if (c) c[1] = S ? 'PICK: ' + (SK.i + 1) + '/' + SK.l.length + ': ' + String(S.n).toUpperCase().slice(0, 14) + (S.parts ? ' (' + S.parts.length + ')' : '') : 'SKIT: NONE YET'; const r = AMC.bots.c.find(q => q[0] === 'bot_recgo'); if (r) r[1] = SK.rec ? 'STOP RECORDING' : 'START RECORDING'; OP.dirty = true; }
 function skStart(){ if (SK.rec) return; if (!mic) askMic(); const R0 = {f:[], t0:performance.now(), next:0, chunks:[], mr:null};
   try { if (mic && typeof MediaRecorder !== 'undefined'){ const mr = new MediaRecorder(mic); mr.ondataavailable = e => { if (e.data && e.data.size) R0.chunks.push(e.data); }; mr.start(250); R0.mr = mr; } } catch(e){ console.error('[S09] skit mic', e); }
-  skStopAll(); if (SK.l.length) skPlayAll(true);
-  SK.rec = R0; playS('ding', {vol:.8, rate:1.4}); say((SK.l.length ? 'Your ' + SK.l.length + ' other skit' + (SK.l.length > 1 ? 's are' : ' is') + ' playing. ' : '') + (R0.mr ? 'Recording your rig and mic. Press again to stop (2 min max).' : 'Recording your rig (no mic found, so no voice). Press again to stop.'), 2.6); skLbl(); }
+  skStopAll(); const E = skEd(); if (E){ skPlay(E, performance.now()); pub(); } else if (SK.l.length) skPlayAll(true);
+  SK.rec = R0; playS('ding', {vol:.8, rate:1.4}); say((E ? 'Editing ' + E.n + ': it plays while you record a new part for it. ' : SK.l.length ? 'Your other skits are playing. ' : '') + (R0.mr ? 'Recording your rig and mic. Press again to stop (3 min max).' : 'Recording your rig (no mic found, so no voice). Press again to stop.'), 2.6); skLbl(); }
+/* the movement is saved the moment you stop; the voice is added a moment later, so a stuck microphone can never lose the whole take */
 function skStop(){ const R0 = SK.rec; if (!R0) return; SK.rec = null; skLbl(); const dur = (performance.now() - R0.t0)/1000; playS('ding', {vol:.8, rate:.8});
   skStopAll();
   if (R0.f.length < 5){ say('Too short, nothing saved.', 1.6); try { R0.mr && R0.mr.stop(); } catch(e){} return; }
-  const fin = blob => { const S = {id:Date.now(), n:'skit ' + (SK.l.reduce((m, x) => Math.max(m, +(String(x.n).match(/^skit (\d+)$/) || [0, 0])[1]), 0) + 1), d:+dur.toFixed(2), f:R0.f, au:blob || null, nm:myName, c:myColor}; SK.l.push(S); SK.i = SK.l.length - 1; skLbl(); skStore(st => st.put(Object.assign({}, S, {buf:undefined}), S.id)); say('Saved ' + S.n + ' (' + Math.round(dur) + ' s). ' + SK.l.length + ' skit' + (SK.l.length > 1 ? 's' : '') + ' now. Record again and they all play while you act the next part.', 3); };
-  if (R0.mr && R0.mr.state !== 'inactive'){ R0.mr.onstop = () => fin(R0.chunks.length ? new Blob(R0.chunks, {type:R0.chunks[0].type || 'audio/webm'}) : null); try { R0.mr.stop(); } catch(e){ fin(null); } } else fin(null); }
+  const S = {id:Date.now(), n:'skit ' + (SK.l.reduce((m, x) => Math.max(m, +(String(x.n).match(/^skit (\d+)$/) || [0, 0])[1]), 0) + 1), d:+dur.toFixed(2), f:R0.f, au:null, nm:myName, c:myColor};
+  const E = skEd(); let T = S;
+  if (E){ if (!E.parts){ E.parts = [skPart(E)]; delete E.f; delete E.au; delete E.buf; } E.parts.push(S); E.d = Math.max(E.d || 0, S.d); T = E; SK.i = SK.l.indexOf(E); skLbl(); skPut(E); say('Added part ' + E.parts.length + ' to ' + E.n + '. Record again to add another.', 3); }
+  else { SK.l.push(S); SK.i = SK.l.length - 1; skLbl(); skPut(S); say('Saved ' + S.n + ' (' + Math.round(dur) + ' s). Record again and every skit plays while you act the next part.', 3); }
+  let fin = false; const addAudio = () => { if (fin) return; fin = true; if (R0.chunks.length){ S.au = new Blob(R0.chunks, {type:R0.chunks[0].type || 'audio/webm'}); skPut(T); } skCloudUp(T); };
+  if (R0.mr && R0.mr.state !== 'inactive'){ R0.mr.onstop = addAudio; try { R0.mr.stop(); } catch(e){ addAudio(); } setTimeout(addAudio, 3000); } else addAudio(); }
 function skTick(){ if (!isOwner) return; const vr = renderer.xr.isPresenting, now = performance.now();
-  /* the button: right stick click in VR, J on a keyboard, while SKIT RECORDER is on */
+  /* the button: right stick click in VR, J on a keyboard, while the record button is on */
   if (AM.on.bot_rec){ let st = false; if (vr){ const g = gps[1 - HL()]; st = !!(g && g.buttons && g.buttons[3] && g.buttons[3].pressed) && !(typeof PCAM !== 'undefined' && PCAM.on); } if (st && !SK.btnP){ SK.rec ? skStop() : skStart(); } SK.btnP = st;
     const kj = !vr && !!keys.KeyJ; if (kj && !SK.kP){ SK.rec ? skStop() : skStart(); } SK.kP = kj; }
-  const R0 = SK.rec; if (!R0) return; const t = (now - R0.t0)/1000; if (t >= 120){ skStop(); return; }
+  const R0 = SK.rec; if (!R0) return; const t = (now - R0.t0)/1000; if (t >= 180){ skStop(); return; }
   if (t >= R0.next){ R0.next = t + 1/20; const o = ownPose(), hv = renderer.xr.isPresenting && hands[0].has && hands[1].has; R0.f.push([+t.toFixed(3), o.p, hv ? o.a : null, hv ? o.b : null, o.r]); }
   if (vr && Math.floor(t*2) !== R0.bl){ R0.bl = Math.floor(t*2); if (R0.bl % 2 === 0) say('REC ' + Math.floor(t) + 's', .6); } }
 function skUse(k){
@@ -8455,28 +8475,71 @@ function skUse(k){
   if (k === 'bot_recgo'){ SK.rec ? skStop() : skStart(); return true; }
   if (k === 'bot_loop'){ AM.on.bot_loop = !AM.on.bot_loop; OP.dirty = true; return true; }
   if (k === 'bot_pstop'){ skStopAll(); say('Skits stopped.', 1.4); return true; }
+  if (['bot_vsel', 'bot_vup', 'bot_vdn', 'bot_vt', 'bot_vt5', 'bot_vtset', 'bot_vi', 'bot_vadd', 'bot_vclr'].indexOf(k) >= 0){ if (!SK.l.length) return deny('Record a skit first.') || true;
+    const S = SK.l[SK.i], L = skParts(S); SK.vpi = Math.min(SK.vpi || 0, L.length - 1); let P = L[SK.vpi];
+    if (k === 'bot_vsel'){ SK.vpi = (SK.vpi + 1) % L.length; P = L[SK.vpi]; const b = BOT.l.find(x => x.sk === P); if (b) abRing([b.p.x, b.p.y + .2, b.p.z]); }
+    else if (k === 'bot_vup' || k === 'bot_vdn'){ const b = BOT.l.find(x => x.sk === P); if (b) skVol(b, k === 'bot_vup' ? 1 : -1); else { const v = P.vol || 1, ix = SK_VOL.indexOf(v); P.vol = SK_VOL[k === 'bot_vup' ? Math.min(SK_VOL.length - 1, ix + 1) : Math.max(0, ix - 1)]; skPut(S); skCloudUp(S); } }
+    else if (k === 'bot_vt' || k === 'bot_vt5'){ const d = Math.max(1, Math.ceil(P.d || 1)); SK.vt = ((SK.vt || 0) + (k === 'bot_vt' ? 1 : 5)) % d; }
+    else if (k === 'bot_vtset'){ let v = ''; try { v = prompt('From what second? (0 to ' + Math.floor(P.d || 0) + ')', String(SK.vt || 0)) || ''; } catch(e){} const n = parseFloat(v); if (isFinite(n)) SK.vt = Math.max(0, Math.min(P.d || 0, Math.round(n*10)/10)); }
+    else if (k === 'bot_vi'){ const ix = SK_VI.indexOf(SK.vi || 2); SK.vi = SK_VI[(ix + 1) % SK_VI.length]; }
+    else if (k === 'bot_vadd'){ skVk(P, SK.vt || 0, SK.vi || 2); skPut(S); skCloudUp(S); say('Part ' + (SK.vpi + 1) + ' is x' + (SK.vi || 2) + ' loud from ' + (SK.vt || 0) + 's. Add a x1 point later to go back to normal.', 2.8); }
+    else if (k === 'bot_vclr'){ P.vk = []; skPut(S); skCloudUp(S); say('Loud points cleared for part ' + (SK.vpi + 1) + '.', 1.6); }
+    skLbl(); return true; }
+  if (k === 'bot_sync'){ if (!repKey()) return deny('Type your owner code on this device first, then sync.') || true; SK.syncMsg = true; skCloudSync(); say('Syncing your skits with your other devices...', 2); return true; }
   if (!SK.l.length) return deny('Record a skit first.') || true;
-  if (k === 'bot_skit'){ SK.i = (SK.i + 1) % SK.l.length; skLbl(); return true; }
-  if (k === 'bot_skdel'){ const S = SK.l.splice(SK.i, 1)[0]; if (S){ skStore(st => st.delete(S.id)); BOT.l = BOT.l.filter(b => b.sk !== S); pub(); } SK.i = Math.max(0, Math.min(SK.i, SK.l.length - 1)); skLbl(); say('Skit deleted.', 1.4); return true; }
-  if (k === 'bot_skren'){ const S = SK.l[SK.i]; let n = ''; try { n = prompt('Name this skit:', S.n) || ''; } catch(e){} n = n.trim().slice(0, 24); if (n){ S.n = n; skStore(st => st.put(Object.assign({}, S, {buf:undefined}), S.id)); skLbl(); } return true; }
-  if (k === 'bot_skclr'){ skStopAll(); SK.l.forEach(S => skStore(st => st.delete(S.id))); SK.l = []; SK.i = 0; skLbl(); say('All skits deleted.', 1.6); return true; }
-  if (k === 'bot_all'){ skStopAll(); skPlayAll(); say('Playing all ' + SK.l.length + ' skits together.', 1.6); return true; }
-  if (k === 'bot_play'){ const S = SK.l[SK.i]; BOT.l = BOT.l.filter(b => b.sk !== S); skPlay(S, performance.now()); pub(); say('Playing ' + S.n + '.', 1.4); return true; }
+  if (k === 'bot_group'){ if (SK.rec) return deny('Stop recording first.') || true; let n = ''; try { n = prompt('Name the big skit:', 'big skit ' + (SK.l.filter(x => x.parts).length + 1)) || ''; } catch(e){} n = (n.trim() || 'big skit').slice(0, 24); if (!skGroup(SK.l.slice(), n)) deny('You need at least two parts to make one big skit.'); return true; }
+  if (k === 'bot_skit'){ SK.i = (SK.i + 1) % SK.l.length; if (SK.edit){ SK.edit = SK.l[SK.i].id; AM.on.bot_edit = true; } skLbl(); return true; }
+  if (k === 'bot_edit'){ if (SK.rec) return deny('Stop recording first.') || true; if (SK.edit){ SK.edit = 0; AM.on.bot_edit = false; say('Done editing. New recordings are saved as their own skits again.', 2.4); } else { const S = SK.l[SK.i]; SK.edit = S.id; AM.on.bot_edit = true; say('Editing ' + S.n + '. Every recording now plays it and adds a new part to it. PICK changes which skit you edit.', 3); } skLbl(); return true; }
+  if (k === 'bot_undo'){ const S = skEd() || SK.l[SK.i]; if (!S.parts || S.parts.length < 2) return deny('That skit only has one part. Use DELETE THIS SKIT instead.') || true; S.parts.pop(); S.d = Math.max(...S.parts.map(p => p.d || 0)); BOT.l = BOT.l.filter(b => b.grp !== S); pub(); skPut(S); skCloudUp(S); skLbl(); say('Removed the last part. ' + S.n + ' has ' + S.parts.length + ' parts now.', 2.2); return true; }
+  if (k === 'bot_skdel'){ const S = SK.l.splice(SK.i, 1)[0]; if (S && S.id === SK.edit) SK.edit = 0; if (S){ skStore(st => st.delete(S.id)); skCloudDel(S); BOT.l = BOT.l.filter(b => b.grp !== S); pub(); } SK.i = Math.max(0, Math.min(SK.i, SK.l.length - 1)); skLbl(); say('Skit deleted.', 1.4); return true; }
+  if (k === 'bot_skren'){ const S = SK.l[SK.i]; let n = ''; try { n = prompt('Name this skit:', S.n) || ''; } catch(e){} n = n.trim().slice(0, 24); if (n){ S.n = n; skPut(S); skCloudUp(S); skLbl(); } return true; }
+  if (k === 'bot_skclr'){ skStopAll(); SK.l.forEach(S => { skStore(st => st.delete(S.id)); skCloudDel(S); }); SK.l = []; SK.i = 0; SK.edit = 0; skLbl(); say('All skits deleted.', 1.6); return true; }
+  if (k === 'bot_all'){ skStopAll(); skPlayAll(); say('Playing all your skits together.', 1.6); return true; }
+  if (k === 'bot_play'){ const S = SK.l[SK.i]; BOT.l = BOT.l.filter(b => b.grp !== S); skPlay(S, performance.now()); pub(); say('Playing ' + S.n + '.', 1.4); return true; }
   return true; }
-function skPlay(S, t0){ if (BOT.l.length >= 16){ deny('Sixteen bots at once is the limit.'); return; } const f0 = S.f[0];
-  const b = {id:++BOT.n, name:AM.on.bot_me ? 'BADGORILLA' : String(S.nm || myName), col:typeof S.c === 'string' ? S.c : BOT_COLS[0], p:V(f0[1][0], f0[1][1], f0[1][2]), r:f0[4], mode:'replay', sk:S, st:t0, fi:0, ghost:false, hide:false, wt:0, wd:0, ang:0};
-  BOT.l.push(b); skAudio(S, b); }
+function skPlay(S, t0){ skParts(S).forEach(P => { if (BOT.l.length >= 16) return; const f0 = P.f[0];
+  const b = {id:++BOT.n, name:AM.on.bot_me ? 'BADGORILLA' : String(P.nm || S.nm || myName), col:typeof P.c === 'string' ? P.c : BOT_COLS[0], p:V(f0[1][0], f0[1][1], f0[1][2]), r:f0[4], mode:'replay', sk:P, grp:S, st:t0, fi:0, ghost:false, hide:false, wt:0, wd:0, ang:0};
+  BOT.l.push(b); skAudio(P, b); }); }
 function skPlayAll(){ const t0 = performance.now(); SK.l.forEach(S => skPlay(S, t0)); pub(); }
 function skStopAll(){ BOT.l.filter(b => b.mode === 'replay' || b.sk).forEach(b => { if (b.src) try { b.src.stop(); } catch(e){} }); BOT.l = BOT.l.filter(b => !b.sk); skMixEnd(); pub(); }
+/* how loud each part of a skit is; saved with the part */
+const SK_VOL = [.5, 1, 1.6, 2.5, 4], SK_VI = [1, 1.5, 2, 3, 4, 6, .5, .25];
+/* loud points: from second t the part plays at loudness v, until the next point */
+function skVk(P, t, v){ const L = (P.vk || []).filter(q => Math.abs(q[0] - t) > .05); L.push([+(+t).toFixed(2), v]); L.sort((a, b) => a[0] - b[0]); P.vk = L; }
+const skEnv = (P, t) => { let v = 1; for (const q of P.vk || []){ if (q[0] <= t) v = q[1]; else break; } return v; };
+function skBotPeer(b){ const i = skParts(b.grp).indexOf(b.sk); return {peer:'bot:' + b.id, bot:b, presence:{p:[b.p.x, b.p.y, b.p.z], n:'PART ' + (i + 1) + ' ' + String(b.name).slice(0, 10) + ' x' + (b.sk.vol || 1), id:''}}; }
+function skGunVol(b){ const t = Math.max(0, (performance.now() - b.st)/1000), v = SK.vi || 2; skVk(b.sk, Math.min(t, b.sk.d || t), v); abRing([b.p.x, b.p.y + .2, b.p.z]); say('Part ' + (skParts(b.grp).indexOf(b.sk) + 1) + ': x' + v + ' loud from ' + t.toFixed(1) + 's.', 1.8); skPut(b.grp); skCloudUp(b.grp); skLbl(); }
+function skVol(b, dir){ const P = b.sk, v = P.vol || 1, i = SK_VOL.indexOf(v), j = dir > 0 ? (i + 1) % SK_VOL.length : Math.max(0, (i < 0 ? 1 : i) - 1); P.vol = SK_VOL[j]; if (b.g) b.g.gain.value = .9*P.vol; if (b.gm) b.gm.gain.value = P.vol;
+  BOT.l.filter(x => x.sk === P && x !== b).forEach(x => { if (x.g) x.g.gain.value = .9*P.vol; if (x.gm) x.gm.gain.value = P.vol; }); abRing([b.p.x, b.p.y + .2, b.p.z]); say('Part ' + (skParts(b.grp).indexOf(P) + 1) + ' volume: x' + P.vol + (dir > 0 && j === 0 ? ' (back to quiet)' : ''), 1.6); skPut(b.grp); skCloudUp(b.grp); skLbl(); }
+const skPlaying = () => BOT.l.filter(b => b.sk);
 /* every playing skit's voice is mixed with your live mic into one stream, so everyone hears all the parts at once */
 function skMix(){ if (SK.mix) return SK.mix; const dest = ac.createMediaStreamDestination(); let ms = null; if (mic){ ms = ac.createMediaStreamSource(mic); ms.connect(dest); } SK.mix = {dest, ms, n:0}; csbDevStop(); if (R && R.voice) R.voice.send(dest.stream); return SK.mix; }
 function skMixEnd(){ const M = SK.mix; if (!M) return; SK.mix = null; try { M.ms && M.ms.disconnect(); } catch(e){} if (R && R.voice) R.voice.send(mic || null); }
 function skAudio(S, b){ if (!S.au || !ac) return; if (ac.state === 'suspended') ac.resume().catch(() => {}); const sk = S.buf ? Promise.resolve(S.buf) : S.au.arrayBuffer().then(ab => new Promise((res, rej) => ac.decodeAudioData(ab, res, rej))).then(x => (S.buf = x));
-  sk.then(buf => { if (BOT.l.indexOf(b) < 0) return; const M = skMix(), src = ac.createBufferSource(); src.buffer = buf; src.connect(M.dest); const pn = ac.createPanner(), g = ac.createGain(); pn.panningModel = 'HRTF'; pn.refDistance = 2; g.gain.value = .9; src.connect(g); g.connect(pn); pn.connect(auMaster());
-    b.pn = pn; b.src = src; M.n++; const off = Math.max(0, (performance.now() - b.st)/1000); src.onended = () => { if (SK.mix === M && --M.n <= 0 && !BOT.l.some(x => x.src && x.src !== src && x.mode === 'replay')) skMixEnd(); }; src.start(0, Math.min(off, buf.duration)); }).catch(e => console.error('[S09] skit audio', e)); }
+  sk.then(buf => { if (BOT.l.indexOf(b) < 0) return; const M = skMix(), src = ac.createBufferSource(); src.buffer = buf; const gm = ac.createGain(); gm.gain.value = S.vol || 1; src.connect(gm); gm.connect(M.dest); const pn = ac.createPanner(), g = ac.createGain(); pn.panningModel = 'HRTF'; pn.refDistance = 2; g.gain.value = .9*(S.vol || 1); src.connect(g); g.connect(pn); pn.connect(auMaster());
+    b.pn = pn; b.src = src; b.g = g; b.gm = gm; M.n++; const off = Math.max(0, (performance.now() - b.st)/1000); src.onended = () => { if (SK.mix === M && --M.n <= 0 && !BOT.l.some(x => x.src && x.src !== src && x.mode === 'replay')) skMixEnd(); }; src.start(0, Math.min(off, buf.duration)); }).catch(e => console.error('[S09] skit audio', e)); }
 function skStep(b){ const S = b.sk, F = S.f, t = (performance.now() - b.st)/1000; if (t >= S.d){ if (AM.on.bot_loop){ b.st = performance.now(); b.fi = 0; skAudio(S, b); } else { b.mode = 'freeze'; b.ha = null; b.hb = null; } return; }
   while (b.fi < F.length - 2 && F[b.fi + 1][0] <= t) b.fi++; const A = F[b.fi], B = F[Math.min(F.length - 1, b.fi + 1)], u = B[0] > A[0] ? Math.max(0, Math.min(1, (t - A[0])/(B[0] - A[0]))) : 0, L = (x, y) => [+(x[0] + (y[0] - x[0])*u).toFixed(2), +(x[1] + (y[1] - x[1])*u).toFixed(2), +(x[2] + (y[2] - x[2])*u).toFixed(2)];
-  const p = L(A[1], B[1]); b.p.set(p[0], p[1], p[2]); if (A[2] && B[2] && A[3] && B[3]){ b.ha = L(A[2], B[2]); b.hb = L(A[3], B[3]); } else { b.ha = null; b.hb = null; } let dr = B[4] - A[4]; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); b.r = A[4] + dr*u; if (b.pn) b.pn.setPosition(p[0], p[1], p[2]); }
+  const p = L(A[1], B[1]); b.p.set(p[0], p[1], p[2]); if (A[2] && B[2] && A[3] && B[3]){ b.ha = L(A[2], B[2]); b.hb = L(A[3], B[3]); } else { b.ha = null; b.hb = null; } let dr = B[4] - A[4]; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); b.r = A[4] + dr*u; if (b.pn) b.pn.setPosition(p[0], p[1], p[2]);
+  const ev = (S.vol || 1)*skEnv(S, t); if (b.g && b.ev !== ev){ b.ev = ev; try { b.g.gain.setTargetAtTime(.9*ev, ac.currentTime, .05); b.gm.gain.setTargetAtTime(ev, ac.currentTime, .05); } catch(e){} } }
+/* ---------- skits in the owner's cloud: saved from one device, there on every device the owner signs in on ---------- */
+const skB64 = b => b ? new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(b); }) : Promise.resolve(null);
+async function skPack(S){ const R0 = skRaw(S), P = R0.parts || [R0]; const parts = await Promise.all(P.map(async p => ({f:p.f, d:p.d, nm:p.nm, c:p.c, vol:p.vol || 1, vk:p.vk || [], au:await skB64(p.au)}))); return new Blob([JSON.stringify({v:1, id:S.id, n:S.n, d:S.d, nm:S.nm, c:S.c, g:!!S.parts, parts})], {type:'application/json'}); }
+async function skUnpack(o, cl){ const parts = await Promise.all((o.parts || []).map(async p => ({f:p.f, d:+p.d || 0, nm:p.nm, c:p.c, vol:SK_VOL.indexOf(+p.vol) >= 0 ? +p.vol : 1, vk:Array.isArray(p.vk) ? p.vk.filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1])).map(q => [+q[0], Math.max(0, Math.min(6, +q[1]))]) : [], au:p.au ? await (await fetch(p.au)).blob() : null}))); if (!parts.length) return null;
+  return o.g || parts.length > 1 ? {id:+o.id || Date.now(), n:String(o.n || 'skit').slice(0, 24), d:+o.d || Math.max(...parts.map(p => p.d)), nm:o.nm, c:o.c, parts, cl} : Object.assign(parts[0], {id:+o.id || Date.now(), n:String(o.n || 'skit').slice(0, 24), cl}); }
+function skCloudUp(S){ if (!isOwner || !repKey() || !S) return; skPack(S).then(b => fetch(REP_BASE + '/r/sk/up?key=' + encodeURIComponent(repKey()) + '&cid=' + S.id + '&n=' + encodeURIComponent(S.n), {method:'POST', headers:{'Content-Type':'application/json'}, body:b}))
+  .then(r => r.json()).then(d => { if (d && d.id){ S.cl = d.id; skPut(S); } else if (d && d.err) console.warn('[S09] skit cloud', d.err); }).catch(e => console.warn('[S09] skit cloud save failed', e)); }
+function skCloudDel(S){ if (!isOwner || !repKey() || !S) return; repApi('/r/sk/del', {key:repKey(), id:S.cl || '', cid:String(S.id)}).catch(() => {}); }
+async function skCloudSync(){ if (!isOwner || !repKey() || SK.syncing) return; SK.syncing = true; let got = 0, up = 0;
+  try { const d = await repApi('/r/sk/list', {key:repKey()}); if (!d || !Array.isArray(d.list)) throw new Error((d && d.err) || 'no list');
+    const ids = new Set(SK.l.map(x => String(x.id)));
+    for (const c of d.list){ if (ids.has(String(c.cid))) { const S = SK.l.find(x => String(x.id) === String(c.cid)); if (S && S.cl !== c.id){ S.cl = c.id; skPut(S); } continue; }
+      try { const r = await fetch(REP_BASE + '/r/sk/f?key=' + encodeURIComponent(repKey()) + '&id=' + encodeURIComponent(c.id)); if (!r.ok) continue; const S = await skUnpack(await r.json(), c.id); if (S && skOk(S)){ SK.l.push(S); skPut(S); got++; } } catch(e){ console.warn('[S09] skit download', e); } }
+    const on = new Set(d.list.map(c => c.id)); SK.l = SK.l.filter(S => { if (S.cl && !on.has(S.cl)){ skStore(st => st.delete(S.id)); return false; } return true; });
+    SK.l.filter(S => !S.cl).forEach(S => { skCloudUp(S); up++; }); SK.l.sort((a, b) => a.id - b.id); SK.i = Math.max(0, Math.min(SK.i, SK.l.length - 1)); skLbl();
+    if (SK.syncMsg) say('Skits synced: ' + got + ' downloaded, ' + up + ' uploaded.', 2.6); }
+  catch(e){ console.warn('[S09] skit sync', e); if (SK.syncMsg) deny('Could not reach the skit cloud. Your skits are still saved on this device.'); }
+  SK.syncing = false; SK.syncMsg = false; }
 setTimeout(skLoad, 2000);
 /* the soundboard out of a bot: the sound comes from where the bot stands */
 function botSound(spec){ const b = BOT.l.find(x => x.id === BOT.sel) || BOT.l[0]; if (!b) return false; amSend('bs', '*', [b.id, spec]); botPlayAt(spec, [b.p.x, b.p.y, b.p.z], .7); return true; }
@@ -8673,11 +8736,11 @@ function amOwnerUse(k){ if (!isOwner) return false;
     playS('magic', {vol:.4, rate:.7}); if (k.indexOf('ab_') === 0) abFx(k, selfPr(1)); say(((AMC.scare.c.find(q => q[0] === k) || [0, k])[1] || k).toLowerCase() + ' on ' + amTgtName().toLowerCase() + '.', 1.6); return true; }
   return false; }
 /* guns: whoever is closest to where you point */
-function amGunAim(o, d, wide){ wide = wide || 1; let best = null, bs = 1e9; zonePeers().forEach(p => { if (p.isMe || p.peer === myId() || !p.presence || !Array.isArray(p.presence.p)) return; const q = p.presence.p;
+function amGunAim(o, d, wide){ wide = wide || 1; let best = null, bs = 1e9; if (AM.gun === 'vol'){ BOT.l.forEach(b => { if (!b.sk || b.hide) return; const v = V(b.p.x - o.x, b.p.y - .4 - o.y, b.p.z - o.z), t = v.dot(d); if (t < .3 || t > 90) return; const off = v.addScaledVector(d, -t).length(); if (off < (.6 + t*.035)*wide && off/t < bs){ bs = off/t; best = skBotPeer(b); } }); return best; } zonePeers().forEach(p => { if (p.isMe || p.peer === myId() || !p.presence || !Array.isArray(p.presence.p)) return; const q = p.presence.p;
   [0, -.6, -1.1].forEach(dy => { const v = V(q[0] - o.x, q[1] + dy - o.y, q[2] - o.z), t = v.dot(d); if (t < .3 || t > 90) return; const off = v.addScaledVector(d, -t).length(); if (off < (.55 + t*.035)*wide && off/t < bs){ bs = off/t; best = p; } }); }); return best; }
 function szoMode(){ AM.szoM = (AM.szoM || 'only') === 'only' ? 'except' : 'only'; const L = AM.szo || [], q = L[L.length - 1]; if (q){ q.m = AM.szoM; pub(); } playS('ui_conf', {vol:.6});
   say(AM.szoM === 'only' ? 'Mode: only the viewer sees them' + (q ? ' (' + q.vn + ' sees ' + q.an + ')' : '') + '.' : 'Mode: everyone but the viewer sees them' + (q ? ' (' + q.vn + ' cannot see ' + q.an + ')' : '') + '.', 2.5); }
-function amGunFire(p){ const g = AM.gun, id = p.peer, nm = String(p.presence.n || 'them');
+function amGunFire(p){ if (p && p.bot){ skGunVol(p.bot); return; } const g = AM.gun, id = p.peer, nm = String(p.presence.n || 'them');
   if (g === 'fzm' || g === 'gst'){ const S = g === 'fzm' ? (OWN.fzS || (OWN.fzS = new Set())) : (OWN.gsS || (OWN.gsS = new Set())), on = !S.has(id); if (on) S.add(id); else S.delete(id); amSend(g, id, on ? 1 : 0);
     say(on ? (g === 'fzm' ? nm + ' is frozen and muted. Shoot again to let go.' : nm + ' is ghosted: frozen and silent for everyone else, but not to them. Shoot again to undo.') : nm + ' is back to normal.', 2.5); return; }
   if (g === 'szo'){ AM.szo = AM.szo || []; const ex = AM.szo.findIndex(q => q.a === id);
@@ -8734,7 +8797,7 @@ function amOwnerTick(dt){
   if (armed){ let o, d;
     if (vr){ LZX.multiplyMatrices(rig.matrixWorld, renderer.xr.getController(ri).matrix); o = V().setFromMatrixPosition(LZX); d = V(0, 0, -1).transformDirection(LZX); }
     else { o = camera.getWorldPosition(V()); d = camera.getWorldDirection(V()); }
-    const p = (isTouch && !vr) ? zonePeers().find(q => q.peer === OWN.tsel) : amGunAim(o, d), name = GUNS.find(q => q[0] === AM.gun)[1]; let end = o.clone().addScaledVector(d, 30); if (p){ const q = p.presence.p; end = V(q[0], q[1] - .5, q[2]); }
+    const p = (isTouch && !vr && AM.gun !== 'vol') ? zonePeers().find(q => q.peer === OWN.tsel) : amGunAim(o, d), name = GUNS.find(q => q[0] === AM.gun)[1]; let end = o.clone().addScaledVector(d, 30); if (p){ const q = p.presence.p; end = V(q[0], q[1] - .5, q[2]); }
     const st = vr ? o : camera.localToWorld(V(.16, -.14, -.4)); const mid = st.clone().add(end).multiplyScalar(.5), len = st.distanceTo(end); OWN.laser.position.copy(mid); OWN.laser.scale.set(1, len, 1); OWN.laser.quaternion.setFromUnitVectors(V(0, 1, 0), end.clone().sub(st).normalize());
     const col = p ? 0x40ff60 : 0xff2a1a; OWN.laser.material.color.setHex(col); OWN.dot.material.color.setHex(col); OWN.dot.position.copy(end);
     OWN.aimLbl.textContent = (AM.gun === 'szo' ? 'SCHIZO OTHERS [' + ((AM.szoM || 'only') === 'only' ? 'ONLY VIEWER SEES' : 'ALL BUT VIEWER SEE') + ', B] ' + (OWN.szoA ? 'NOW SHOOT THE VIEWER (' + OWN.szoA.nm.toUpperCase() + ')' : 'SHOOT WHO TO HIDE') : AM.gun === 'sz' ? 'SCHIZO [' + ((AM.szM || 'only') === 'only' ? 'ONLY THEM' : 'ALL BUT THEM') + ', B]' + (AM.sz ? ' ON ' + String(AM.szN || '').toUpperCase() : '') : name) + (p ? '  >  ' + String(p.presence.n || 'PLAYER').toUpperCase() + ' ' + pidTag(p.presence.id) : '') + (isTouch ? '' : gripHeld ? '   [CLICK / F]' : '   [HOLD RIGHT-CLICK]');
