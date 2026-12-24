@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Subject 09",
   "short_name": "Subject 09",
-  "description": "Gorilla-style VR horror. Climb, run and survive the monsters with your friends.",
+  "description": "Multiplayer VR horror. Get the radio at Wren Hollow working and find out what happened to Subject 09.",
   "start_url": "./?pwa=1",
   "scope": "./",
   "display": "standalone",

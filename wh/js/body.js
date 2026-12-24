@@ -1,7 +1,7 @@
 /* Characters: one skin per body, moved by bones. Faces are painted on, 64 pixels wide. */
 'use strict';
 N.models = {};
-N.loadModels = () => Promise.all(['player', 'owner', 'visitor'].map(k => fetch('models/' + k + '.json?v=1').then(r => r.json()).then(d => { N.models[k] = d; })));
+N.loadModels = () => Promise.all(['player', 'owner', 'visitor'].map(k => fetch('wh/models/' + k + '.json?v=1').then(r => r.json()).then(d => { N.models[k] = d; })));
 N.COLORS = ['#7f8f86', '#8d6a5a', '#6c7896', '#8f8450', '#70586f', '#5d7a58', '#94908a', '#7a4a48'];
 const px = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 /* left half: the face. right half: skin / smock */
@@ -36,8 +36,8 @@ class Body { constructor(kind, o){ o = o || {}; const D = N.models[kind], g = ne
     /* the sack swings behind the movement like a wet bag */
     const want = V3(clamp(-this.vel.x*.075, -.2, .2), clamp(-this.vel.y*.02, -.05, .05), clamp(-this.vel.z*.075, -.2, .2)); this.sv = this.sv || V3(); this.sv.addScaledVector(want.sub(this.lean), dt*95).multiplyScalar(Math.max(0, 1 - dt*5)); this.lean.addScaledVector(this.sv, dt); if (this.lean.length() > .24) this.lean.setLength(.24);
     const waist = chT.clone().add(R(V3(0, -.245, .05))).addScaledVector(this.lean, .45), hip = waist.clone().add(R(V3(Math.sin(this.t*1.3)*.008, -.235, .03))).add(this.lean); if (hip.y < floor + .05) hip.y = floor + .05; this.aim('chest', waist, chT, face); this.aim('hips', hip, waist, face);
-    const mv = V3(this.vel.x, 0, this.vel.z), near = P.y - floor < 1.35; for (const s of [-1, 1]){ const k = s < 0 ? 'L' : 'R', S = chT.clone().add(R(V3(s*.185, -.045, 0))); let T; const H = hands && hands[s < 0 ? 0 : 1]; if (H) T = H.clone(); else { const ph = this.phase + (s < 0 ? 0 : Math.PI), st = Math.min(1, sp/1.4); T = near ? V3(S.x, floor + .13 + Math.max(0, Math.cos(ph))*.2*st, S.z).add(R(V3(s*.13, 0, -.1))).addScaledVector(mv, -Math.sin(ph)*.1*st) : S.clone().add(R(V3(s*.2, -.5 + Math.sin(this.t*6 + s)*.05, -.1))); }
-      const e = this.limb(k + 'up', k + 'lo', S, T, R(V3(s*.8, -.1, .7)), face), fl = !H && near ? R(V3(s*.2, -.75, -.7)) : e.E.clone().sub(e.J).normalize().lerp(R(V3(0, -.5, -.5)), .3); this.aim(k + 'ha', e.E, e.E.clone().add(fl.normalize().multiplyScalar(.2)), face); }
+    const mv = V3(this.vel.x, 0, this.vel.z), near = P.y - floor < 1.35; for (const s of [-1, 1]){ const k = s < 0 ? 'L' : 'R', S = chT.clone().add(R(V3(s*.185, -.045, 0))); let T, dr = null; const hi = s < 0 ? 0 : 1, H = hands && hands[hi]; if (H){ /* the palm sits where the hand is, not the wrist, and points where the controller points */ dr = this.dirs && this.dirs[hi] ? this.dirs[hi].clone() : H.clone().sub(S).normalize().multiplyScalar(.6).add(R(V3(0, -.15, -.6))).normalize(); T = H.clone().addScaledVector(dr, -.12); } else { const ph = this.phase + (s < 0 ? 0 : Math.PI), st = Math.min(1, sp/1.4); T = near ? V3(S.x, floor + .13 + Math.max(0, Math.cos(ph))*.2*st, S.z).add(R(V3(s*.13, 0, -.1))).addScaledVector(mv, -Math.sin(ph)*.1*st) : S.clone().add(R(V3(s*.2, -.5 + Math.sin(this.t*6 + s)*.05, -.1))); }
+      const e = this.limb(k + 'up', k + 'lo', S, T, R(V3(s*.8, -.1, .7)), face), fl = dr ? dr : near ? R(V3(s*.2, -.75, -.7)) : e.E.clone().sub(e.J).normalize().lerp(R(V3(0, -.5, -.5)), .3); this.aim(k + 'ha', e.E, e.E.clone().add(fl.normalize().multiplyScalar(.2)), face); }
     this.head = hc; }
   /* the visitor: J = {hip, yaw, stoop, look(world), walk, tilt, reach, jaw} */
   visit(o, dt){ this.t += dt; const face = new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), o.yaw), R = (x, y, z) => V3(x, y, z).applyQuaternion(face), t = this.t, br = Math.sin(t*1.1)*.012, tw = Math.random() < .02 ? (Math.random() - .5)*.12 : 0, st = o.stoop; this.phase += dt*o.walk*2.3; const ph = this.phase, w = Math.min(1, o.walk);
