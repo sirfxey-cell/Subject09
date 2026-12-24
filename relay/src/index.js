@@ -63,14 +63,21 @@ export class Room {
         const b = await r.json(); if (b && b.until) { this.send(ws, { t: 'banned', until: b.until, why: b.why || '' }); try { ws.close(4003, 'banned'); } catch (e) {} return; } } catch (e) {} }
       /* coming back after a dropped connection or a server restart: keep the same id if nobody else has it */
       if (typeof d.prev === 'string' && /^[a-f0-9-]{6,16}$/.test(d.prev) && ![...this.peers()].some(o => o !== ws && this.info(o).id === d.prev)) { this.pres.delete(me.id); me.id = d.prev; }
-      me.joined = true; me.pid = typeof d.pid === 'string' ? d.pid.slice(0, 40) : ''; ws.serializeAttachment(me);
+      me.joined = true; me.pid = typeof d.pid === 'string' ? d.pid.slice(0, 40) : '';
+      /* the owner look can only be switched on here: the code is checked on the server and the stamp (_o) is added by the server */
+      me.own = 0; if (typeof d.ok === 'string' && d.ok.length > 2 && d.ok.length < 65) { try { const r = await this.env.ROOMS.get(this.env.ROOMS.idFromName('__reports__')).fetch('https://relay/r/own', { method: 'POST', body: JSON.stringify({ key: d.ok }) }); me.own = (await r.json()).ok === 1 ? 1 : 0; } catch (e) {} }
+      if (me.own) this.pres.set(me.id, Object.assign(this.pres.get(me.id) || {}, { _o: 1 }));
+      ws.serializeAttachment(me);
       const peers = [];
       for (const o of this.peers()) { if (o === ws) continue; const i = this.info(o); if (i.joined) peers.push({ peer: i.id, presence: this.pres.get(i.id) || {} }); }
       this.send(ws, { t: 'hello', id: me.id, peers });
       this.broadcast({ t: 'join', peer: me.id }, ws);
+      if (me.own) { this.send(ws, { t: 'own' }); this.broadcast({ t: 'p', peer: me.id, patch: { _o: 1 } }, ws); }
     } else if (d.t === 'p' && me.joined && d.patch && typeof d.patch === 'object') {
       // presence lives in memory (socket attachments are limited to 2 KB, which big updates overflowed)
       let pr = this.pres.get(me.id); if (!pr) { pr = {}; this.pres.set(me.id, pr); }
+      for (const k of Object.keys(d.patch)) if (k[0] === '_') delete d.patch[k]; // names starting with _ belong to the server
+      if (me.own) { pr._o = 1; d.patch._o = 1; }
       for (const k of Object.keys(d.patch)) { if (d.patch[k] === null) delete pr[k]; else pr[k] = d.patch[k]; }
       // forward the raw text: no re-encoding per message
       const out = '{"t":"p","peer":' + JSON.stringify(me.id) + ',"patch":' + JSON.stringify(d.patch) + '}';
@@ -107,6 +114,7 @@ async function dropVideo(st, r) { if (r && r.vid) { const ks = []; for (let i = 
 async function reports(room, req) {
   const st = room.state.storage, url = new URL(req.url), path = url.pathname;
   if (BANS_OFF && !(await st.get('bansCleared2'))) { const bl = await st.list({ prefix: 'ban:' }); const ks = [...bl.keys()]; for (let i = 0; i < ks.length; i += 100) await st.delete(ks.slice(i, i + 100)); await st.put('bansCleared2', Date.now()); }
+  if (path === '/r/own' && req.method === 'POST') { if (url.hostname !== 'relay') return J({ err: 'not found' }, 404); let d; try { d = await req.json(); } catch (e) { return J({}); } return J({ ok: (await isOwner(st, d.key)) ? 1 : 0 }); }
   if (path === '/r/banned') { const b = await banOf(st, clip(url.searchParams.get('pid'), 40)); return J(b ? { until: b.until, why: b.why } : {}); }
   // ---------- purchases: Stripe checkout sessions are verified here (secret STRIPE_KEY lives only on the relay) ----------
   if (path === '/r/claim' && req.method === 'POST') {
