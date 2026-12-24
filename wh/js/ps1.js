@@ -71,4 +71,3 @@ N.T = {
   white: N.paint(4, 4, (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, 4, 4); })
 };
 /* a picture or a line of text on a small canvas */
-N.words = (lines, o) => { o = Object.assign({w:128, h:64, bg:'#0b0d0a', fg:'#b9c7a0', size:10, lh:12}, o); return N.paint(o.w, o.h, (g, w, h) => { if (o.bg){ g.fillStyle = o.bg; g.fillRect(0, 0, w, h); } g.font = 'bold ' + o.size + 'px "Courier New", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = o.fg; lines.forEach((l, i) => g.fillText(l, w/2, h/2 + (i - (lines.length - 1)/2)*o.lh)); if (o.dirt) grime(g, w, h, 3, 60, .3); }, false); };

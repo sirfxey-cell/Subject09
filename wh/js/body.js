@@ -50,4 +50,3 @@ class Body { constructor(kind, o){ o = o || {}; const D = N.models[kind], g = ne
 }
 N.Body = Body;
 /* the title over the owner's head. Only drawn when the relay itself says who the owner is */
-N.nameTag = (txt, owner) => { const t = N.paint(owner ? 96 : 128, 24, (g, w, h) => { g.font = 'bold ' + (owner ? 22 : 13) + 'px "Courier New", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = owner ? '#d1281a' : '#9aa08c'; g.fillText(txt, w/2, h/2 + 1); const d = g.getImageData(0, 0, w, h); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0; g.putImageData(d, 0, 0); }, false); const m = new THREE.Mesh(new THREE.PlaneGeometry(owner ? .62 : .5, owner ? .155 : .094), N.mat(t, {glow:owner ? 0xffffff : 0x555555, two:1})); const c = new Float32Array(12); m.geometry.setAttribute('col', new THREE.BufferAttribute(c, 3)); m.renderOrder = 5; return m; };
