@@ -3,7 +3,7 @@
 const N = window.N = {};
 N.isTouch = matchMedia('(pointer: coarse)').matches && !/OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
 N.headset = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
-N.opt = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('s09nOpt') || '{}'); } catch(e){} let nm = ''; try { nm = (localStorage.getItem('s09Name') || '').slice(0, 14); } catch(e){} return Object.assign({flash:matchMedia('(prefers-reduced-motion: reduce)').matches, snapTurn:true, vol:.9, name:nm}, o); })();
+N.opt = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('s09nOpt') || '{}'); } catch(e){} let nm = ''; try { nm = (localStorage.getItem('s09Name') || '').slice(0, 14); } catch(e){} return Object.assign({flash:matchMedia('(prefers-reduced-motion: reduce)').matches, turn:0, vol:.9, voice:1, look:1, lefty:false, name:nm}, o); })();
 N.saveOpt = () => { try { localStorage.setItem('s09nOpt', JSON.stringify(N.opt)); } catch(e){} };
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a)*t;
 N.rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; };
@@ -15,11 +15,11 @@ N.size = () => { const h = innerWidth < innerHeight ? 500 : 270, k = h/innerHeig
 addEventListener('resize', () => { if (!N.gl.xr.isPresenting) N.size(); });
 
 /* shared by every material */
-N.U = { snap:{value:new THREE.Vector2(200, 112)}, fogC:{value:new THREE.Color(.020, .024, .022)}, fogD:{value:new THREE.Vector2(1.5, 15)}, circA:{value:new THREE.Vector4()}, circB:{value:new THREE.Vector4()},
+N.U = { snap:{value:new THREE.Vector2(200, 112)}, fogC:{value:new THREE.Color(.020, .024, .022)}, fogD:{value:new THREE.Vector2(1.5, 15)}, circA:{value:new THREE.Vector4()}, circB:{value:new THREE.Vector4()}, circC:{value:new THREE.Vector4()},
   tP:{value:[V3(), V3(), V3()]}, tD:{value:[V3(0, 0, -1), V3(0, 0, -1), V3(0, 0, -1)]}, tI:{value:V3()}, dith:{value:1}, time:{value:0} };
 const VS = `
-uniform vec2 snap; uniform vec4 circA, circB; uniform vec3 amb;
-attribute vec4 la, lb; attribute vec3 col; varying vec2 vUv; varying vec3 vL, vW, vN, vC; varying float vZ;
+uniform vec2 snap; uniform vec4 circA, circB, circC; uniform vec3 amb;
+attribute vec4 la, lb, lc; attribute vec3 col; varying vec2 vUv; varying vec3 vL, vW, vN, vC; varying float vZ;
 #include <skinning_pars_vertex>
 void main(){ vUv = uv; vC = min(col, vec3(1.25)); vec3 objectNormal = normal; vec3 transformed = position;
 #include <skinbase_vertex>
@@ -33,7 +33,7 @@ void main(){ vUv = uv; vC = min(col, vec3(1.25)); vec3 objectNormal = normal; ve
  vec4 w = mm*vec4(transformed, 1.); vW = w.xyz; vN = normalize(mat3(mm)*objectNormal); vec4 v = viewMatrix*w; vZ = -v.z; gl_Position = projectionMatrix*v;
  if (gl_Position.w > .3) gl_Position.xy = floor(gl_Position.xy/gl_Position.w*snap + .5)/snap*gl_Position.w;
 #ifdef BAKED
- float s = dot(la, circA) + dot(lb, circB); vL = col*(vec3(.030, .036, .036) + s*vec3(1., .93, .74));
+ float s = dot(la, circA) + dot(lb, circB) + dot(lc, circC); vL = col*(vec3(.030, .036, .036) + s*vec3(1., .93, .74));
 #else
  vL = col*(amb*(.62 + .38*vN.y) + vec3(.012));
 #endif
