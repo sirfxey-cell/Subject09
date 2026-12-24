@@ -46,7 +46,12 @@ void main(){ vUv = uv; vC = min(col, vec3(1.25)); vec3 objectNormal = normal; ve
  mat4 mm = modelMatrix;
 #endif
  vec4 w = mm*vec4(transformed, 1.); if (warp > 0.){ float far = smoothstep(1.4, 7., distance(w.xyz, cameraPosition)); w.x += sin(w.y*2.1 + w.z*.55 + time*.45)*.2*warp*far; w.y += (sin(w.z*.8 + time*.38)*.13 + sin(w.x*1.3 - time*.3)*.06)*warp*far; } vW = w.xyz; vN = normalize(mat3(mm)*objectNormal); vec4 v = viewMatrix*w; vZ = -v.z; gl_Position = projectionMatrix*v;
- if (gl_Position.w > .3) gl_Position.xy = floor(gl_Position.xy/gl_Position.w*snap + .5)/snap*gl_Position.w;
+#ifdef BAKED
+ vec2 sn = snap*3.; /* walls and floors hold still; things that move may tremble */
+#else
+ vec2 sn = snap;
+#endif
+ if (gl_Position.w > .3) gl_Position.xy = floor(gl_Position.xy/gl_Position.w*sn + .5)/sn*gl_Position.w;
 #ifdef BAKED
  float s = dot(la, circA) + dot(lb, circB) + dot(lc, circC); vL = col*(vec3(.030, .036, .036) + s*vec3(1., .93, .74));
 #else

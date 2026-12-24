@@ -28,6 +28,9 @@ hum, and the hand taps on the floor and walls (`tap*`, `gunshot*`, `dryfire*`, `
 (https://filmcow.itch.io/filmcow-sfx), cut, layered and converted to mono MP3 for this game. The gunshots are new mixes of
 FilmCow recordings (a pop and a heavy body fall, pitched down, with echo).
 
+The voices of the monsters and figures (`v_*`) are new mixes made for this game from the recordings credited above: slowed, bent,
+ring-modulated and layered. The tool that makes them is `wh/tools/voices.py`.
+
 ## Music
 
 "Level Up" and "Waiting Room" were made for this game with Suno (Pro plan).
