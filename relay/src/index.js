@@ -44,6 +44,10 @@ export class Room {
   info(ws) { try { return ws.deserializeAttachment() || {}; } catch (e) { return {}; } }
   send(ws, obj) { try { ws.send(typeof obj === 'string' ? obj : JSON.stringify(obj)); } catch (e) {} }
   broadcast(obj, except) { const s = JSON.stringify(obj); for (const ws of this.peers()) if (ws !== except && this.info(ws).joined) this.send(ws, s); }
+  /* things that may happen once for everybody in a room, however many ask, whoever leaves and comes back. Kept in storage, so a restart does not forget them. A room that has stood empty for ten minutes is a new session */
+  onceMap() { return this.onceP || (this.onceP = this.state.storage.get('once').then(o => o || {})); }
+  async claim(k) { const o = await this.onceMap(); if (o[k]) return false; o[k] = Date.now(); await this.state.storage.put('once', o); return true; }
+  async sessionStart(alone) { const o = await this.onceMap(); if (alone && o._empty && Date.now() - o._empty > 600000) { for (const k in o) delete o[k]; await this.state.storage.put('once', o); } else if (o._empty) { delete o._empty; await this.state.storage.put('once', o); } return Object.keys(o).filter(k => k[0] !== '_'); }
   async fetch(req) {
     if (new URL(req.url).pathname.startsWith('/r/')) return reports(this, req);
     if (this.peers().length >= MAX_PEERS) return new Response('room full', { status: 429 });
@@ -70,7 +74,8 @@ export class Room {
       ws.serializeAttachment(me);
       const peers = [];
       for (const o of this.peers()) { if (o === ws) continue; const i = this.info(o); if (i.joined) peers.push({ peer: i.id, presence: this.pres.get(i.id) || {} }); }
-      this.send(ws, { t: 'hello', id: me.id, peers });
+      const once = await this.sessionStart(!peers.length);
+      this.send(ws, { t: 'hello', id: me.id, peers, once });
       this.broadcast({ t: 'join', peer: me.id }, ws);
       if (me.own) { this.send(ws, { t: 'own' }); this.broadcast({ t: 'p', peer: me.id, patch: { _o: 1 } }, ws); }
     } else if (d.t === 'p' && me.joined && d.patch && typeof d.patch === 'object') {
@@ -84,9 +89,11 @@ export class Room {
       for (const o of this.peers()) if (o !== ws && this.info(o).joined) this.send(o, out);
     } else if (d.t === 'sig' && me.joined && typeof d.to === 'string' && d.d) {
       for (const o of this.peers()) { if (this.info(o).id === d.to) { this.send(o, { t: 'sig', from: me.id, d: d.d }); break; } }
+    } else if (d.t === 'once' && me.joined && typeof d.k === 'string' && /^[a-z]{1,8}$/.test(d.k)) {
+      const ok = await this.claim(d.k); this.send(ws, { t: 'once', k: d.k, ok }); if (ok) this.broadcast({ t: 'once', k: d.k, ok: false }, ws);
     } else if (d.t === 'ping') this.send(ws, { t: 'pong' });
   }
-  async webSocketClose(ws) { const me = this.info(ws); this.pres.delete(me.id); if (me.joined) this.broadcast({ t: 'left', peer: me.id }, ws); try { ws.close(); } catch (e) {} }
+  async webSocketClose(ws) { const me = this.info(ws); this.pres.delete(me.id); if (me.joined) this.broadcast({ t: 'left', peer: me.id }, ws); try { ws.close(); } catch (e) {} if (me.joined && ![...this.peers()].some(o => o !== ws && this.info(o).joined)) { const o = await this.onceMap(); if (Object.keys(o).length) { o._empty = Date.now(); await this.state.storage.put('once', o); } } }
   async webSocketError(ws) { return this.webSocketClose(ws); }
 }
 

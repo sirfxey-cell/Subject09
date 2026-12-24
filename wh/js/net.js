@@ -58,23 +58,27 @@
         var tr = local.getAudioTracks()[0], snd = e.pc.getSenders().find(function(s){ return s.track && s.track.kind === 'audio'; });
         if (snd) snd.replaceTrack(tr); else e.pc.addTrack(tr, local); }); }); },
       onStream:function(h){ onStream = h; }, onGone:function(h){ onGone = h; } };
+    var onceS = null, onceW = {};
     var room = { name:name, peers:list, voice:voice,
       // only changed fields are sent; every 4s everything is re-sent so late joiners and a restarted relay catch up
       presence:function(patch){ merge(mine, patch); var full = performance.now() - keyT > 4000; if (full){ keyT = performance.now(); patch = Object.assign({}, mine, patch); }
         Object.keys(patch).forEach(function(k){ var v = patch[k] === undefined ? null : patch[k], j = JSON.stringify(v); if (full || sent[k] !== j || (pend && k in pend)){ sent[k] = j; pend = pend || {}; pend[k] = v; } });
         if (pend && !timer) timer = setTimeout(flush, 66); return Promise.resolve(); },
       pose:pose,
+      // things that may happen once per session: the server remembers. null means this server cannot say
+      onceSeen:function(k){ return onceS ? onceS.indexOf(k) >= 0 : null; }, once:function(k){ if (!onceS || !ws || ws.readyState !== 1) return Promise.resolve(null); return new Promise(function(y){ var t = setTimeout(function(){ onceW[k] = null; y(null); }, 4000); onceW[k] = function(ok){ clearTimeout(t); onceW[k] = null; y(ok); }; ws.send(JSON.stringify({t:'once', k:k})); }); },
       live:{ sig:function(to, lv){ sig(to, {lv:lv}); }, on:function(h){ onLive = h; }, ice:function(){ return getIce(); }, me:function(){ return me; } },
       onPeers:function(h){ hs.add(h); return function(){ hs.delete(h); }; },
       leave:function(){ closedByMe = true; clearTimeout(rtimer); clearInterval(ping); pcs.forEach(function(e, id){ drop(id); }); try { ws.close(); } catch(e){} return Promise.resolve(); } };
     function connect(){ ws = new WebSocket(url + (url.indexOf('?') < 0 ? '?' : '&') + 'room=' + encodeURIComponent(name));
     ws.onopen = function(){ tries = 0; ws.send(JSON.stringify({t:'join', room:name, prev:me || '', pid:typeof window.S09_PID === 'function' ? window.S09_PID() : '', ok:typeof window.S09_OKEY === 'function' ? window.S09_OKEY() : ''})); ping = setInterval(function(){ if (ws.readyState === 1) ws.send('{"t":"ping"}'); }, 25000); };
     ws.onmessage = function(ev){ var d; try { d = JSON.parse(ev.data); } catch(e){ return; }
-      if (d.t === 'hello'){ me = d.id; peers.clear(); d.peers.forEach(function(p){ peers.set(p.peer, p.presence || {}); lastAt.set(p.peer, performance.now()); }); var first = !done; done = true; if (first) resolve(room); fire(); keyT = -1e9; if (Object.keys(mine).length) room.presence(mine); }
+      if (d.t === 'hello'){ me = d.id; onceS = Array.isArray(d.once) ? d.once : null; peers.clear(); d.peers.forEach(function(p){ peers.set(p.peer, p.presence || {}); lastAt.set(p.peer, performance.now()); }); var first = !done; done = true; if (first) resolve(room); fire(); keyT = -1e9; if (Object.keys(mine).length) room.presence(mine); }
       else if (d.t === 'join'){ peers.set(d.peer, {}); lastAt.set(d.peer, performance.now()); fire(); if (local) voice.send(local === null ? null : (function(x){ local = null; return x; })(local)); }
       else if (d.t === 'p'){ lastAt.set(d.peer, performance.now()); var p = peers.get(d.peer) || {}; merge(p, d.patch); peers.set(d.peer, p); addSample(d.peer, d.patch); var only = true; for (var k in d.patch) if (POSE.indexOf(k) < 0 && k !== 'q' && k !== 'hq' && k !== 'hf' && k !== 't') { only = false; break; } if (!only) fire(); }
       else if (d.t === 'left'){ if (onLive) try { onLive(d.peer, {bye:1}); } catch(x){} peers.delete(d.peer); lastAt.delete(d.peer); bufs.delete(d.peer); offs.delete(d.peer); drop(d.peer); fire(); }
       else if (d.t === 'sig' && d.from && d.d){ if (d.d.lv){ if (onLive) try { onLive(d.from, d.d.lv); } catch(x){} } else onSig(d.from, d.d); }
+      else if (d.t === 'once'){ if (onceS && onceS.indexOf(d.k) < 0) onceS.push(d.k); if (onceW[d.k]) onceW[d.k](!!d.ok); }
       else if (d.t === 'own'){ window.S09_IS_OWNER = true; }
       else if (d.t === 'banned'){ done = true; reject(new Error('banned')); try { if (window.S09OnBanned) window.S09OnBanned(d); } catch(x){} } };
     ws.onerror = function(){ if (!done) reject(new Error('relay')); };

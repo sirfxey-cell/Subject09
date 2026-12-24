@@ -1,7 +1,7 @@
 /* Characters: one skin per body, moved by bones. Faces are painted on, 64 pixels wide. */
 'use strict';
 N.models = {};
-N.loadModels = () => Promise.all(['player', 'owner'].map(k => fetch('wh/models/' + k + '.json?v=1').then(r => r.json()).then(d => { N.models[k] = d; })));
+N.loadModels = () => Promise.all([N.loadSkins(), ...['player'].map(k => fetch('wh/models/' + k + '.json?v=1').then(r => r.json()).then(d => { N.models[k] = d; }))]);
 N.COLORS = ['#7f8f86', '#8d6a5a', '#6c7896', '#8f8450', '#70586f', '#5d7a58', '#94908a', '#7a4a48'];
 const px = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 /* left half: the face. right half: skin / smock */
