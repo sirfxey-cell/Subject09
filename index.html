@@ -8466,7 +8466,7 @@ const SK = {l:[], i:0, rec:null, db:null, btnP:false, kP:false};
 /* a skit is one recording, or a group of recordings saved together as one big skit (S.parts) */
 const skEd = () => SK.edit ? SK.l.find(x => x.id === SK.edit) || null : null;
 const skParts = S => Array.isArray(S.parts) && S.parts.length ? S.parts : [S];
-const skPart = p => ({f:p.f, au:p.au || null, d:p.d, nm:p.nm, c:p.c, vol:p.vol || 1, vk:Array.isArray(p.vk) ? p.vk : []});
+const skPart = p => ({f:p.f, au:p.au || null, d:p.d, nm:p.nm, c:p.c, vol:p.vol || 1, vk:Array.isArray(p.vk) ? p.vk : [], ev:Array.isArray(p.ev) ? p.ev : []});
 const skRaw = S => S.parts ? {id:S.id, n:S.n, d:S.d, nm:S.nm, c:S.c, cl:S.cl || '', parts:S.parts.map(skPart)} : Object.assign(skPart(S), {id:S.id, n:S.n, cl:S.cl || ''});
 function skDB(){ if (SK.db) return SK.db; SK.db = new Promise((res, rej) => { try { const q = indexedDB.open('s09skits', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch(e){ rej(e); } }); return SK.db; }
 function skStore(fn){ return skDB().then(db => new Promise((res, rej) => { const tx = db.transaction('s', 'readwrite'), st = tx.objectStore('s'), r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); })).catch(e => { console.error('[S09] skits', e); deny('Could not save that skit on this device.'); }); }
@@ -8489,7 +8489,7 @@ function skStart(){ if (SK.rec) return; if (!mic) askMic(); const R0 = {f:[], t0
 function skStop(){ const R0 = SK.rec; if (!R0) return; SK.rec = null; skLbl(); const dur = (performance.now() - R0.t0)/1000; playS('ding', {vol:.8, rate:.8});
   skStopAll();
   if (R0.f.length < 5){ say('Too short, nothing saved.', 1.6); try { R0.mr && R0.mr.stop(); } catch(e){} return; }
-  const S = {id:Date.now(), n:'skit ' + (SK.l.reduce((m, x) => Math.max(m, +(String(x.n).match(/^skit (\d+)$/) || [0, 0])[1]), 0) + 1), d:+dur.toFixed(2), f:R0.f, au:null, nm:myName, c:myColor};
+  const S = {ev:(R0.ev || []).slice(0, 400), id:Date.now(), n:'skit ' + (SK.l.reduce((m, x) => Math.max(m, +(String(x.n).match(/^skit (\d+)$/) || [0, 0])[1]), 0) + 1), d:+dur.toFixed(2), f:R0.f, au:null, nm:myName, c:myColor};
   const E = skEd(); let T = S;
   if (E){ if (!E.parts){ E.parts = [skPart(E)]; delete E.f; delete E.au; delete E.buf; } E.parts.push(S); E.d = Math.max(E.d || 0, S.d); T = E; SK.i = SK.l.indexOf(E); skLbl(); skPut(E); say('Added part ' + E.parts.length + ' to ' + E.n + '. Record again to add another.', 3); }
   else { SK.l.push(S); SK.i = SK.l.length - 1; skLbl(); skPut(S); say('Saved ' + S.n + ' (' + Math.round(dur) + ' s). Record again and every skit plays while you act the next part.', 3); }
@@ -8533,7 +8533,14 @@ function skPlay(S, t0){ skParts(S).forEach(P => { if (BOT.l.length >= 16) return
   const b = {id:++BOT.n, name:AM.on.bot_me ? 'BADGORILLA' : String(P.nm || S.nm || myName), col:typeof P.c === 'string' ? P.c : BOT_COLS[0], p:V(f0[1][0], f0[1][1], f0[1][2]), r:f0[4], mode:'replay', sk:P, grp:S, st:t0, fi:0, ghost:false, hide:false, wt:0, wd:0, ang:0};
   BOT.l.push(b); skAudio(P, b); }); }
 function skPlayAll(){ const t0 = performance.now(); SK.l.forEach(S => skPlay(S, t0)); pub(); }
-function skStopAll(){ BOT.l.filter(b => b.mode === 'replay' || b.sk).forEach(b => { if (b.src) try { b.src.stop(); } catch(e){} }); BOT.l = BOT.l.filter(b => !b.sk); skMixEnd(); pub(); }
+function skStopAll(){ BOT.l.filter(b => b.mode === 'replay' || b.sk).forEach(b => { if (b.src) try { b.src.stop(); } catch(e){} (b.extra || []).forEach(x => { try { x.stop(); } catch(e){} }); }); BOT.l = BOT.l.filter(b => !b.sk); skMixEnd(); pub(); }
+/* soundboard sounds played while recording are saved with the take; when it plays back, the skit's bot plays them at the same moment */
+function skSpec(k){ if (k.indexOf('dv_') === 0) return k === 'dv_stop' ? '' : 'd:' + k.slice(3); if (!/^(sb_|mu_u:|mu_c:)/.test(k) || k === 'sb_bind') return '';
+  return k.indexOf('sb_c_') === 0 ? 'c:' + k.slice(5) : k.indexOf('sb_u_') === 0 ? (CSBL.sounds[+k.slice(5)] ? 'u:' + CSBL.sounds[+k.slice(5)].u : '') : k.indexOf('mu_u:') === 0 ? (CSBL.songs[+k.slice(5)] ? 'u:' + CSBL.songs[+k.slice(5)].u : '') : k.indexOf('mu_c:') === 0 ? 'c:' + k.slice(5) : k.slice(5); }
+function skRecSound(k){ const R0 = SK.rec, sp = skSpec(k); if (!R0 || !sp) return; (R0.ev || (R0.ev = [])).push([+((performance.now() - R0.t0)/1000).toFixed(2), sp]); }
+function skFire(b, sp){ const at = [b.p.x, b.p.y, b.p.z], P = b.sk, v = (P.vol || 1)*skEnv(P, (performance.now() - b.st)/1000);
+  if (sp.indexOf('d:') === 0){ if (!ac || !CSBD.l.some(q => q.id === sp.slice(2))) return; csbDevBuf(sp.slice(2)).then(buf => { if (BOT.l.indexOf(b) < 0) return; const M = skMix(), src = ac.createBufferSource(), gm = ac.createGain(), g = ac.createGain(), pn = ac.createPanner(); src.buffer = buf; gm.gain.value = v; src.connect(gm); gm.connect(M.dest); pn.panningModel = 'HRTF'; pn.refDistance = 2; pn.setPosition(at[0], at[1], at[2]); g.gain.value = .9*v; src.connect(g); g.connect(pn); pn.connect(auMaster()); M.n++; src.onended = () => { if (SK.mix === M && --M.n <= 0 && !BOT.l.some(x => x.src && x.mode === 'replay')) skMixEnd(); }; (b.extra || (b.extra = [])).push(src); src.start(); }).catch(() => {}); return; }
+  amSend('bs', '*', [b.id, sp]); botPlayAt(sp, at, .7*Math.min(2, v)); }
 /* how loud each part of a skit is; saved with the part */
 const SK_VOL = [.5, 1, 1.6, 2.5, 4], SK_VI = [1, 1.5, 2, 3, 4, 6, .5, .25];
 /* loud points: from second t the part plays at loudness v, until the next point */
@@ -8550,14 +8557,15 @@ function skMixEnd(){ const M = SK.mix; if (!M) return; SK.mix = null; try { M.ms
 function skAudio(S, b){ if (!S.au || !ac) return; if (ac.state === 'suspended') ac.resume().catch(() => {}); const sk = S.buf ? Promise.resolve(S.buf) : S.au.arrayBuffer().then(ab => new Promise((res, rej) => ac.decodeAudioData(ab, res, rej))).then(x => (S.buf = x));
   sk.then(buf => { if (BOT.l.indexOf(b) < 0) return; const M = skMix(), src = ac.createBufferSource(); src.buffer = buf; const gm = ac.createGain(); gm.gain.value = S.vol || 1; src.connect(gm); gm.connect(M.dest); const pn = ac.createPanner(), g = ac.createGain(); pn.panningModel = 'HRTF'; pn.refDistance = 2; g.gain.value = .9*(S.vol || 1); src.connect(g); g.connect(pn); pn.connect(auMaster());
     b.pn = pn; b.src = src; b.g = g; b.gm = gm; M.n++; const off = Math.max(0, (performance.now() - b.st)/1000); src.onended = () => { if (SK.mix === M && --M.n <= 0 && !BOT.l.some(x => x.src && x.src !== src && x.mode === 'replay')) skMixEnd(); }; src.start(0, Math.min(off, buf.duration)); }).catch(e => console.error('[S09] skit audio', e)); }
-function skStep(b){ const S = b.sk, F = S.f, t = (performance.now() - b.st)/1000; if (t >= S.d){ if (AM.on.bot_loop){ b.st = performance.now(); b.fi = 0; skAudio(S, b); } else { b.mode = 'freeze'; b.ha = null; b.hb = null; } return; }
+function skStep(b){ const S = b.sk, F = S.f, t = (performance.now() - b.st)/1000; if (S.ev && S.ev.length){ b.ei = b.ei || 0; if (b.ei === 0 && t > .5 && !b.evInit){ while (b.ei < S.ev.length && S.ev[b.ei][0] < t - .3) b.ei++; } b.evInit = true; while (b.ei < S.ev.length && S.ev[b.ei][0] <= t){ try { skFire(b, S.ev[b.ei][1]); } catch(e){} b.ei++; } }
+  if (t >= S.d){ if (AM.on.bot_loop){ b.st = performance.now(); b.fi = 0; b.ei = 0; skAudio(S, b); } else { b.mode = 'freeze'; b.ha = null; b.hb = null; } return; }
   while (b.fi < F.length - 2 && F[b.fi + 1][0] <= t) b.fi++; const A = F[b.fi], B = F[Math.min(F.length - 1, b.fi + 1)], u = B[0] > A[0] ? Math.max(0, Math.min(1, (t - A[0])/(B[0] - A[0]))) : 0, L = (x, y) => [+(x[0] + (y[0] - x[0])*u).toFixed(2), +(x[1] + (y[1] - x[1])*u).toFixed(2), +(x[2] + (y[2] - x[2])*u).toFixed(2)];
   const p = L(A[1], B[1]); b.p.set(p[0], p[1], p[2]); if (A[2] && B[2] && A[3] && B[3]){ b.ha = L(A[2], B[2]); b.hb = L(A[3], B[3]); } else { b.ha = null; b.hb = null; } let dr = B[4] - A[4]; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); b.r = A[4] + dr*u; if (b.pn) b.pn.setPosition(p[0], p[1], p[2]);
   const ev = (S.vol || 1)*skEnv(S, t); if (b.g && b.ev !== ev){ b.ev = ev; try { b.g.gain.setTargetAtTime(.9*ev, ac.currentTime, .05); b.gm.gain.setTargetAtTime(ev, ac.currentTime, .05); } catch(e){} } }
 /* ---------- skits in the owner's cloud: saved from one device, there on every device the owner signs in on ---------- */
 const skB64 = b => b ? new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(b); }) : Promise.resolve(null);
-async function skPack(S){ const R0 = skRaw(S), P = R0.parts || [R0]; const parts = await Promise.all(P.map(async p => ({f:p.f, d:p.d, nm:p.nm, c:p.c, vol:p.vol || 1, vk:p.vk || [], au:await skB64(p.au)}))); return new Blob([JSON.stringify({v:1, id:S.id, n:S.n, d:S.d, nm:S.nm, c:S.c, g:!!S.parts, parts})], {type:'application/json'}); }
-async function skUnpack(o, cl){ const parts = await Promise.all((o.parts || []).map(async p => ({f:p.f, d:+p.d || 0, nm:p.nm, c:p.c, vol:SK_VOL.indexOf(+p.vol) >= 0 ? +p.vol : 1, vk:Array.isArray(p.vk) ? p.vk.filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1])).map(q => [+q[0], Math.max(0, Math.min(6, +q[1]))]) : [], au:p.au ? await (await fetch(p.au)).blob() : null}))); if (!parts.length) return null;
+async function skPack(S){ const R0 = skRaw(S), P = R0.parts || [R0]; const parts = await Promise.all(P.map(async p => ({f:p.f, d:p.d, nm:p.nm, c:p.c, vol:p.vol || 1, vk:p.vk || [], ev:p.ev || [], au:await skB64(p.au)}))); return new Blob([JSON.stringify({v:1, id:S.id, n:S.n, d:S.d, nm:S.nm, c:S.c, g:!!S.parts, parts})], {type:'application/json'}); }
+async function skUnpack(o, cl){ const parts = await Promise.all((o.parts || []).map(async p => ({f:p.f, d:+p.d || 0, nm:p.nm, c:p.c, vol:SK_VOL.indexOf(+p.vol) >= 0 ? +p.vol : 1, ev:Array.isArray(p.ev) ? p.ev.filter(q => Array.isArray(q) && isFinite(q[0]) && typeof q[1] === 'string').map(q => [+q[0], q[1].slice(0, 400)]).slice(0, 400) : [], vk:Array.isArray(p.vk) ? p.vk.filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1])).map(q => [+q[0], Math.max(0, Math.min(6, +q[1]))]) : [], au:p.au ? await (await fetch(p.au)).blob() : null}))); if (!parts.length) return null;
   return o.g || parts.length > 1 ? {id:+o.id || Date.now(), n:String(o.n || 'skit').slice(0, 24), d:+o.d || Math.max(...parts.map(p => p.d)), nm:o.nm, c:o.c, parts, cl} : Object.assign(parts[0], {id:+o.id || Date.now(), n:String(o.n || 'skit').slice(0, 24), cl}); }
 function skCloudUp(S){ if (!isOwner || !repKey() || !S) return; skPack(S).then(b => fetch(REP_BASE + '/r/sk/up?key=' + encodeURIComponent(repKey()) + '&cid=' + S.id + '&n=' + encodeURIComponent(S.n), {method:'POST', headers:{'Content-Type':'application/json'}, body:b}))
   .then(r => r.json()).then(d => { if (d && d.id){ S.cl = d.id; skPut(S); } else if (d && d.err) console.warn('[S09] skit cloud', d.err); }).catch(e => console.warn('[S09] skit cloud save failed', e)); }
@@ -8743,6 +8751,7 @@ function amOwnerUse(k){ if (!isOwner) return false;
   if (k.indexOf('bot_') === 0) return botUse(k);
   if (k === 'szo_clear'){ AM.szo = []; OWN.szoA = null; pub(); say('Everyone can see everyone again.', 2); return true; }
   if (k === 'sz_clear'){ AM.sz = null; pub(); say('Everyone can see you again.', 2); return true; }
+  if (SK.rec && !AM.on.csb_del) skRecSound(k);
   if (k === 'dv_stop'){ csbDevStop(); say('Stopped.', 1); return true; }
   if (k.indexOf('dv_') === 0){ const id = k.slice(3), q = CSBD.l.find(c => c.id === id); if (!q) return true; if (AM.on.csb_del){ csbDevDrop(id); say('Removed ' + q.n.toLowerCase() + '.', 1.6); return true; } csbDevPlay(id); say('Playing ' + q.n.toLowerCase() + ' through your mic.', 2); return true; }
   if (k === 'csb_add_s' || k === 'csb_add_m'){ OP.menu = false; setTimeout(() => csbAdd(k.slice(-1)), 50); return true; }
