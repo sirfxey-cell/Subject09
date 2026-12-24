@@ -21,7 +21,18 @@ const VS = `
 uniform vec2 snap; uniform vec4 circA, circB, circC; uniform vec3 amb;
 attribute vec4 la, lb, lc; attribute vec3 col; varying vec2 vUv; varying vec3 vL, vW, vN, vC; varying float vZ;
 #include <skinning_pars_vertex>
+#ifdef FING
+attribute vec4 fg; uniform vec3 fL, fR, wL, wR;
+/* fingers bend like soft rubber: thumb (x), index (y), the back fingers (z) */
+vec3 finger(vec3 p){ float S = fg.y; vec3 w = S > 0. ? wR : wL, c = S > 0. ? fR : fL, q = p - w; q.x *= S;
+ if (fg.x > 2.5){ float a = c.x*fg.z*1.15; vec2 h = vec2(-.012, -.052), d = q.xz - h; float k = cos(a), s = sin(a); d = vec2(d.x*k + d.y*s, -d.x*s + d.y*k); q.xz = h + d; q.y -= .018*c.x*fg.z; }
+ else if (fg.x > .5){ float cu = (fg.x < 1.5 ? c.y : c.z)*fg.w, s = max(0., -.118 - q.y); if (cu > .01 && s > 0.){ float R = 1./(cu*21.), th = min(s/R, 2.7), u = q.x - .012; q.x = .012 + (R + u)*cos(th) - R; q.y = -.118 - (R + u)*sin(th); } }
+ q.x *= S; return q + w; }
+#endif
 void main(){ vUv = uv; vC = min(col, vec3(1.25)); vec3 objectNormal = normal; vec3 transformed = position;
+#ifdef FING
+ if (fg.x > .5) transformed = finger(transformed);
+#endif
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
 #include <skinning_vertex>
@@ -47,8 +58,8 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard;
  vec3 c = t.rgb*tint*(vL + T*vC) + t.rgb*glow; c = mix(c, fogC, clamp((vZ - fogD.x)/(fogD.y - fogD.x), 0., 1.)*.96);
  float b = 0.; if (dith > .5){ vec2 p = mod(floor(gl_FragCoord.xy), 4.); float m = mod(p.x*2. + p.y*3. + p.x*p.y, 4.)/4.; b = (m - .4)/30.; }
  c = pow(max(c, 0.), vec3(.80)); c = floor((c + b)*30. + .5)/30.; if (fade < 1. && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.99, 78.23)))*43758.5) > fade) discard; gl_FragColor = vec4(c, 1.); }`;
-N.mat = (map, o) => { o = o || {}; const u = {map:{value:map}, tint:{value:new THREE.Color(o.tint == null ? 0xffffff : o.tint)}, glow:{value:new THREE.Color(o.glow || 0)}, amb:{value:V3(0, 0, 0)}, fade:{value:1}}; for (const k in N.U) u[k] = N.U[k];
-  return new THREE.ShaderMaterial({vertexShader:VS, fragmentShader:FS, uniforms:u, defines:o.baked ? {BAKED:1} : {}, skinning:!!o.skin, side:o.two ? THREE.DoubleSide : THREE.FrontSide}); };
+N.mat = (map, o) => { o = o || {}; const u = {map:{value:map}, tint:{value:new THREE.Color(o.tint == null ? 0xffffff : o.tint)}, glow:{value:new THREE.Color(o.glow || 0)}, amb:{value:V3(0, 0, 0)}, fade:{value:1}}; if (o.fing){ u.fL = {value:V3()}; u.fR = {value:V3()}; u.wL = {value:o.fing[0]}; u.wR = {value:o.fing[1]}; } for (const k in N.U) u[k] = N.U[k];
+  return new THREE.ShaderMaterial({vertexShader:VS, fragmentShader:FS, uniforms:u, defines:Object.assign({}, o.baked ? {BAKED:1} : {}, o.fing ? {FING:1} : {}), skinning:!!o.skin, side:o.two ? THREE.DoubleSide : THREE.FrontSide}); };
 
 /* ---------- textures: small, dirty, never smoothed ---------- */
 N.paint = (w, h, f, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); f(g, w, h); const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; if (rep !== false) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
