@@ -3,7 +3,7 @@
 const N = window.N = {};
 N.isTouch = matchMedia('(pointer: coarse)').matches && !/OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
 N.headset = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
-N.opt = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('s09nOpt') || '{}'); } catch(e){} return Object.assign({flash:false, snapTurn:true, vol:.9, name:''}, o); })();
+N.opt = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('s09nOpt') || '{}'); } catch(e){} let nm = ''; try { nm = (localStorage.getItem('s09Name') || '').slice(0, 14); } catch(e){} return Object.assign({flash:matchMedia('(prefers-reduced-motion: reduce)').matches, snapTurn:true, vol:.9, name:nm}, o); })();
 N.saveOpt = () => { try { localStorage.setItem('s09nOpt', JSON.stringify(N.opt)); } catch(e){} };
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a)*t;
 N.rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; };
