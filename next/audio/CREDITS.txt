@@ -1,0 +1,8 @@
+Music in Subject09 (reboot). All of it is people playing and singing, recorded long ago or by hand, then slowed, warped and crushed for this game.
+
+m_lullaby  "Too-Ra-Loo-Ra-Loo-Ral (That's an Irish Lullaby)", sung by Chauncey Olcott, 1913. Public domain. From the Antique Phonograph Music Program, Free Music Archive.
+m_doll     "Poupee valsante" (Waltzing Doll, Poldini), violin by Maud Powell, 1910s. Public domain. From the Antique Phonograph Music Program, Free Music Archive.
+m_toys     "Children's Symphony" by Prince's Orchestra, 1910s. Public domain. From the Antique Phonograph Music Program, Free Music Archive.
+m_box      Real music boxes: "music box plays the mulberry bush" by unclesigmund, "boite a musique detraquee" by davidou, "winding noise music box" by charcrone. CC0, Freesound.
+
+Sound effects: see CREDITS.md in the main folder.
