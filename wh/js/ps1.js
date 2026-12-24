@@ -16,13 +16,16 @@ addEventListener('resize', () => { if (!N.gl.xr.isPresenting) N.size(); });
 
 /* shared by every material */
 N.U = { snap:{value:new THREE.Vector2(200, 112)}, fogC:{value:new THREE.Color(.020, .024, .022)}, fogD:{value:new THREE.Vector2(1.5, 15)}, circA:{value:new THREE.Vector4()}, circB:{value:new THREE.Vector4()}, circC:{value:new THREE.Vector4()},
-  tP:{value:[V3(), V3(), V3()]}, tD:{value:[V3(0, 0, -1), V3(0, 0, -1), V3(0, 0, -1)]}, tI:{value:V3()}, dith:{value:1}, time:{value:0} };
+  tP:{value:[V3(), V3(), V3()]}, tD:{value:[V3(0, 0, -1), V3(0, 0, -1), V3(0, 0, -1)]}, tI:{value:V3()}, dith:{value:1}, time:{value:0}, mono:{value:0}, warp:{value:0} };
 const VS = `
-uniform vec2 snap; uniform vec4 circA, circB, circC; uniform vec3 amb;
+uniform float warp, time; uniform vec2 snap; uniform vec4 circA, circB, circC; uniform vec3 amb;
 attribute vec4 la, lb, lc; attribute vec3 col; varying vec2 vUv; varying vec3 vL, vW, vN, vC; varying float vZ;
 #include <skinning_pars_vertex>
 #ifdef FING
 attribute vec4 fg; uniform vec3 fL, fR, wL, wR;
+attribute float hw; uniform vec4 dis;
+/* a face that is coming off its bones: the jaw runs, one side swells, the brow climbs */
+vec3 melt(vec3 p){ float d = dis.x, s = dis.y, t = dis.z; vec3 c = vec3(0., 1.66, -.01), q = p - c; float j = smoothstep(.03, -.11, q.y), b = smoothstep(.02, .1, q.y); q.x *= 1. - .3*d*j*(1. - s); q.x += (s > .5 ? 1. : -1.)*max(0., q.x*(s > .5 ? 1. : -1.))*.55*d*(1. - b*.4); q.y -= j*d*(.10 + .17*s + .015*sin(t*.9 + s*9.)); q.y += b*d*.085*(1.1 - s); q.x += sin(q.y*17. + t*.6 + s*20.)*.02*d; q.z -= j*d*.045; return c + q; }
 /* fingers bend like soft rubber: thumb (x), index (y), the back fingers (z) */
 vec3 finger(vec3 p){ float S = fg.y; vec3 w = S > 0. ? wR : wL, c = S > 0. ? fR : fL, q = p - w; q.x *= S;
  if (fg.x > 2.5){ float a = c.x*fg.z*1.15; vec2 h = vec2(-.012, -.052), d = q.xz - h; float k = cos(a), s = sin(a); d = vec2(d.x*k + d.y*s, -d.x*s + d.y*k); q.xz = h + d; q.y -= .018*c.x*fg.z; }
@@ -32,6 +35,7 @@ vec3 finger(vec3 p){ float S = fg.y; vec3 w = S > 0. ? wR : wL, c = S > 0. ? fR 
 void main(){ vUv = uv; vC = min(col, vec3(1.25)); vec3 objectNormal = normal; vec3 transformed = position;
 #ifdef FING
  if (fg.x > .5) transformed = finger(transformed);
+ if (hw > 0. && dis.x > 0.) transformed = mix(transformed, melt(transformed), hw);
 #endif
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
@@ -41,7 +45,7 @@ void main(){ vUv = uv; vC = min(col, vec3(1.25)); vec3 objectNormal = normal; ve
 #else
  mat4 mm = modelMatrix;
 #endif
- vec4 w = mm*vec4(transformed, 1.); vW = w.xyz; vN = normalize(mat3(mm)*objectNormal); vec4 v = viewMatrix*w; vZ = -v.z; gl_Position = projectionMatrix*v;
+ vec4 w = mm*vec4(transformed, 1.); if (warp > 0.){ float far = smoothstep(1.4, 7., distance(w.xyz, cameraPosition)); w.x += sin(w.y*2.1 + w.z*.55 + time*.45)*.2*warp*far; w.y += (sin(w.z*.8 + time*.38)*.13 + sin(w.x*1.3 - time*.3)*.06)*warp*far; } vW = w.xyz; vN = normalize(mat3(mm)*objectNormal); vec4 v = viewMatrix*w; vZ = -v.z; gl_Position = projectionMatrix*v;
  if (gl_Position.w > .3) gl_Position.xy = floor(gl_Position.xy/gl_Position.w*snap + .5)/snap*gl_Position.w;
 #ifdef BAKED
  float s = dot(la, circA) + dot(lb, circB) + dot(lc, circC); vL = col*(vec3(.030, .036, .036) + s*vec3(1., .93, .74));
@@ -50,15 +54,15 @@ void main(){ vUv = uv; vC = min(col, vec3(1.25)); vec3 objectNormal = normal; ve
 #endif
 }`;
 const FS = `
-uniform sampler2D map; uniform vec3 fogC, tint, glow; uniform vec2 fogD; uniform vec3 tP[3], tD[3]; uniform vec3 tI; uniform float dith, fade;
+uniform sampler2D map; uniform vec3 fogC, tint, glow; uniform vec2 fogD; uniform vec3 tP[3], tD[3]; uniform vec3 tI; uniform float dith, fade, mono;
 varying vec2 vUv; varying vec3 vL, vW, vN, vC; varying float vZ;
 float torch(vec3 P, vec3 D){ vec3 d = vW - P; float l = length(d); d /= l; float c = dot(d, D); float cone = smoothstep(.80, .97, c)*.85 + smoothstep(.975, .995, c)*.35; return cone*clamp(1. - l/11., 0., 1.)*(.35 + .65*max(0., -dot(normalize(vN), d)))*min(1., 1.6/(l*.42 + .5)); }
 void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard;
  vec3 T = vec3(1., .95, .80)*(torch(tP[0], tD[0])*tI.x + torch(tP[1], tD[1])*tI.y + torch(tP[2], tD[2])*tI.z);
  vec3 c = t.rgb*tint*(vL + T*vC) + t.rgb*glow; c = mix(c, fogC, clamp((vZ - fogD.x)/(fogD.y - fogD.x), 0., 1.)*.96);
  float b = 0.; if (dith > .5){ vec2 p = mod(floor(gl_FragCoord.xy), 4.); float m = mod(p.x*2. + p.y*3. + p.x*p.y, 4.)/4.; b = (m - .4)/30.; }
- c = pow(max(c, 0.), vec3(.80)); c = floor((c + b)*30. + .5)/30.; if (fade < 1. && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.99, 78.23)))*43758.5) > fade) discard; gl_FragColor = vec4(c, 1.); }`;
-N.mat = (map, o) => { o = o || {}; const u = {map:{value:map}, tint:{value:new THREE.Color(o.tint == null ? 0xffffff : o.tint)}, glow:{value:new THREE.Color(o.glow || 0)}, amb:{value:V3(0, 0, 0)}, fade:{value:1}}; if (o.fing){ u.fL = {value:V3()}; u.fR = {value:V3()}; u.wL = {value:o.fing[0]}; u.wR = {value:o.fing[1]}; } for (const k in N.U) u[k] = N.U[k];
+ c = pow(max(c, 0.), vec3(.80)); if (mono > 0.){ float g = dot(c, vec3(.34, .5, .16)); g = smoothstep(.0, .82, g)*.84 + g*.12; c = mix(c, vec3(g), mono); } c = floor((c + b)*30. + .5)/30.; if (fade < 1. && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.99, 78.23)))*43758.5) > fade) discard; gl_FragColor = vec4(c, 1.); }`;
+N.mat = (map, o) => { o = o || {}; const u = {map:{value:map}, tint:{value:new THREE.Color(o.tint == null ? 0xffffff : o.tint)}, glow:{value:new THREE.Color(o.glow || 0)}, amb:{value:V3(0, 0, 0)}, fade:{value:1}}; if (o.fing){ u.dis = {value:new THREE.Vector4()}; u.fL = {value:V3()}; u.fR = {value:V3()}; u.wL = {value:o.fing[0]}; u.wR = {value:o.fing[1]}; } for (const k in N.U) u[k] = N.U[k];
   return new THREE.ShaderMaterial({vertexShader:VS, fragmentShader:FS, uniforms:u, defines:Object.assign({}, o.baked ? {BAKED:1} : {}, o.fing ? {FING:1} : {}), skinning:!!o.skin, side:o.two ? THREE.DoubleSide : THREE.FrontSide}); };
 
 /* ---------- textures: small, dirty, never smoothed ---------- */
