@@ -43,7 +43,7 @@ let title = null; N.loadStage = n => { const def = SL[n]; if (!def) return; cons
   buildStage(def);
   links = null; NAV.g = null; ambMod = null; if (STG.bed) STG.bed.forEach(h => h.stop(.4)); STG.bed = null; N.U.fogC.value.setRGB(...(def.fogC || [.020, .024, .022])); N.gl.setClearColor(new THREE.Color(...(def.fogC || [.020, .024, .022]).map(v => v*.9)), 1); if (N.host()){ const k = [...(S.da || [])]; DR.reset(); if (STG.fresh){ STG.fresh = 0; } else S.da = k; } else { const k = S.da; DR.reset(); if (k) S.da = k; }
   if (def.enter) def.enter(); N.toStart(true); title = {t:now() + .6}; };
-N.toStart = first => { const s = STG.cp || STG.def.start, ids = all().sort(), i = Math.max(0, ids.indexOf(me())), a = s[2] || 0, x = ((i % 3) - 1)*.8, z = (i/3 | 0)*.8; blackout(first ? .9 : .3); Me.teleport(s[0] + x*Math.cos(a) + z*Math.sin(a), 1, s[1] - x*Math.sin(a) + z*Math.cos(a), a); };
+N.toStart = first => { Me.safe = null; const s = STG.cp || STG.def.start, ids = all().sort(), i = Math.max(0, ids.indexOf(me())), a = s[2] || 0, x = ((i % 3) - 1)*.8, z = (i/3 | 0)*.8; blackout(first ? .9 : .3); Me.teleport(s[0] + x*Math.cos(a) + z*Math.sin(a), 1, s[1] - x*Math.sin(a) + z*Math.cos(a), a); };
 /* ---------- the host moves everybody ---------- */
 N.startStage = n => { if (!N.host() || !SL[n]) return; const d = SL[n]; Object.assign(S, {stg:n, clr:0, f:Array(14).fill('h'), d:0, sd:1 + (Math.random()*1e6 | 0)}); vS = null; DIR.m = null; STG.cp = null; STG.fresh = 1; STG.n = 0; S.q = {}; stageSync(); S.q = d.q0 ? d.q0(N.rng(S.sd)) : {}; doorHost(); dirty = true; D.next = now() + rnd(14, 26); D.T = .25; };
 const stageSync = () => { if (S.go && (S.stg !== STG.n || S.sd !== STG.sd)) N.loadStage(S.stg); };
