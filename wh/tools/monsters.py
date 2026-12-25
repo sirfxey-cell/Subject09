@@ -40,6 +40,7 @@ CFG = {
  'long':  dict(torso={0:'back'}, drop=[2], neck=[1], heads=[dict(s=1.05, long=1.3, jaw=.5, teeth=.012, eye=.5)], tone=(1, 1, .98), spread=.05),
  'choir': dict(pile=[0], drop=[6, 7, 8, 9, 10], neck=[1, 2, 3, 4, 5], heads=[dict(s=1.0, jaw=.5+.1*i, teeth=.014, blind=i % 2) for i in range(5)], tone=(1, .9, .85)),
  'lure':  dict(torso={0:'up'}, drop=list(range(2, 3)) + list(range(19, 35)), stalk=[1], heads=[dict(s=1.3, jaw=1.15, teeth=.060, eye=.4, wide=1.15)], tone=(1.05, 1, 1)),
+ 'it':    dict(torso={0:'back'}, drop=[2], neck=[1], heads=[dict(s=1.72, blind=1, long=1.16, wide=.96, jaw=.92, teeth=.044)], tone=(1, .93, .87), tris=11500),
  'drown': dict(torso={0:'up'}, drop=[1], keep=range(22, 44), heads=[dict(s=1.15, jaw=.7, teeth=.016, eye=1.3)], tone=(.86, 1, .95))}
 # ---------- the ones on the cameras. They are not alive and they do not move while you watch, so they have no bones: five people, five ways of being wrong
 def person(tors, legs, arms, head, hq, neck, s=1.0, r=1.0):
