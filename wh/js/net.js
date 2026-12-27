@@ -81,7 +81,7 @@
       else if (d.t === 'sig' && d.from && d.d){ if (d.d.lv){ if (onLive) try { onLive(d.from, d.d.lv); } catch(x){} } else onSig(d.from, d.d); }
       else if (d.t === 'once'){ if (onceS && onceS.indexOf(d.k) < 0) onceS.push(d.k); if (onceW[d.k]) onceW[d.k](!!d.ok); }
       else if (d.t === 'own'){ window.S09_IS_OWNER = true; }
-      else if (d.t === 'gown'){ window.S09_BADGE = d.on === 1; try { if (window.S09OnGown) window.S09OnGown(!!d.on); } catch(x){} }
+      else if (d.t === 'gmod'){ window.S09_IS_MOD = d.on === 1; try { if (window.S09OnMod) window.S09OnMod(!!d.on); } catch(x){} }
       else if (d.t === 'banned'){ done = true; reject(new Error('banned')); try { if (window.S09OnBanned) window.S09OnBanned(d); } catch(x){} } };
     ws.onerror = function(){ if (!done) reject(new Error('relay')); };
     /* the server restarted or the connection dropped: come straight back with the same id, keep everyone on screen meanwhile */

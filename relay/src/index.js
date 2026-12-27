@@ -93,9 +93,10 @@ export class Room {
     } else if (d.t === 'once' && me.joined && typeof d.k === 'string' && /^[a-z]{1,8}$/.test(d.k)) {
       const ok = await this.claim(d.k); this.send(ws, { t: 'once', k: d.k, ok }); if (ok) this.broadcast({ t: 'once', k: d.k, ok: false }, ws);
     } else if (d.t === 'grant' && me.joined && me.code && typeof d.id === 'string' && d.id !== me.id) {
-      const on = d.on !== 0 && d.on !== false; const pr = this.pres.get(d.id) || {}; if (on) pr._o = 1; else delete pr._o; this.pres.set(d.id, pr);
-      for (const o of this.peers()) { const i = this.info(o); if (i.id === d.id && i.joined) { i.own = on ? 1 : 0; o.serializeAttachment(i); this.send(o, { t: 'gown', on: on ? 1 : 0 }); break; } }
-      this.broadcast({ t: 'p', peer: d.id, patch: { _o: on ? 1 : 0 } });
+      // the owner makes someone a moderator for this room: a _m stamp only the server can set (inbound _ keys are stripped)
+      const on = d.on !== 0 && d.on !== false; const pr = this.pres.get(d.id) || {}; if (on) pr._m = 1; else delete pr._m; this.pres.set(d.id, pr);
+      for (const o of this.peers()) { const i = this.info(o); if (i.id === d.id && i.joined) { this.send(o, { t: 'gmod', on: on ? 1 : 0 }); break; } }
+      this.broadcast({ t: 'p', peer: d.id, patch: { _m: on ? 1 : 0 } });
     } else if (d.t === 'ping') this.send(ws, { t: 'pong' });
   }
   async webSocketClose(ws) { const me = this.info(ws); this.pres.delete(me.id); if (me.joined) this.broadcast({ t: 'left', peer: me.id }, ws); try { ws.close(); } catch (e) {} if (me.joined && ![...this.peers()].some(o => o !== ws && this.info(o).joined)) { const o = await this.onceMap(); if (Object.keys(o).length) { o._empty = Date.now(); await this.state.storage.put('once', o); } } }
