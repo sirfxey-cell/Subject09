@@ -11,6 +11,11 @@
   const faceShow = v => { const e = faceEl(); if (v){ e.style.transition = 'opacity .22s linear, transform .45s cubic-bezier(.18,.82,.25,1)'; e.style.opacity = '1'; e.style.transform = 'translate(-50%,-50%) scale(1)'; } else { e.style.opacity = '0'; e.style.transform = 'translate(-50%,-50%) scale(.25)'; } };
   const faceRush = () => { const e = faceEl(); e.style.transition = 'transform .55s ease-in, opacity .55s linear'; e.style.transform = 'translate(-50%,-50%) scale(3.4)'; };
 
+  /* low-quality red Arial "be quiet", lowercase, like the out-of-time screen */
+  let qEl = null;
+  const quietEl = () => { if (!qEl){ const c = document.createElement('canvas'), g = c.getContext('2d'), FNT = '13px Arial, Helvetica, "Liberation Sans", sans-serif'; g.font = FNT; const w = Math.max(16, Math.ceil(g.measureText('be quiet').width) + 4), h = 18; c.width = w; c.height = h; g.font = FNT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ff0c04'; g.fillText('be quiet', w / 2, h / 2 + 1); const d = g.getImageData(0, 0, w, h), cl = (x) => Math.max(0, Math.min(255, x)); for (let k = 0; k < d.data.length; k += 4){ const a = d.data[k + 3], q = Math.round(a / 64) * 64; d.data[k] = cl(225 + (Math.random() - .5) * 70); d.data[k + 1] = Math.random() * 22; d.data[k + 2] = Math.random() * 16; d.data[k + 3] = a ? cl(q + (Math.random() - .5) * 40) : 0; } g.putImageData(d, 0, 0); qEl = document.createElement('div'); qEl.id = 'insquiet'; qEl.style.cssText = 'position:fixed;left:50%;top:63%;transform:translate(-50%,-50%);opacity:0;pointer-events:none;z-index:8;transition:opacity .2s linear'; c.style.cssText = 'image-rendering:pixelated;display:block;width:' + (w * 9) + 'px;height:' + (h * 9) + 'px'; qEl.appendChild(c); (document.body || document.documentElement).appendChild(qEl); } return qEl; };
+  const quietShow = v => { quietEl().style.opacity = v ? '1' : '0'; };
+
   /* ---------- is there a monster to even talk to, and where ---------- */
   const monNear = () => { const L = (N.mon && N.mon.L) || []; let best = null, bd = 1e9; for (const m of L){ if (!m || m.st === 'hide') continue; const d = Math.hypot(m.x - Me.pos.x, m.z - Me.pos.z); if (d < bd){ bd = d; best = m; } } return best && bd < 28 ? [best.x, best.z, best.st, bd] : null; };
 
@@ -46,7 +51,7 @@
   INS.play = (mx, mz) => {
     if (INS.on || E.on || !S.go) return; INS.on = 1; INS.stop();
     try { if (N.menuOn) N.menu(false); } catch(e){}
-    faceShow(1); if (N.hz) N.hz.tags = 0; AU.duck(.4, .25);
+    faceShow(1); quietShow(1); if (N.hz) N.hz.tags = 0; AU.duck(.4, .25);
     /* everyone else stops, turns, and wears it */
     (typeof all === 'function' ? all() : []).forEach(id => { if (id === me() || !bodies.has(id)) return; freezeId(id); if (N.hz){ N.hz.head.set(id, {k:'look', t:0, s:999}); } try { FX.realface && FX.realface(id, 999); } catch(e){} });
     let done = 0; const fin = () => { if (done) return; done = 1; INS.finale(mx, mz); };
@@ -60,7 +65,7 @@
     try { AU.play('rarescream', {at:V3(px, 1.4, pz), vol:.95 * N.loud(), top:1, wet:.12, rate:.9, drive:5}); } catch(e){}
     try { if (typeof runStart === 'function') runStart([px, pz, me(), 9.4, Math.random() * 6 | 0, 0, 1]); } catch(e){}
     faceRush();
-    setTimeout(() => { try { E.kill(); } catch(e){ faceShow(0); INS.on = 0; } }, 780);
+    setTimeout(() => { try { E.kill(); } catch(e){ faceShow(0); quietShow(0); INS.on = 0; } }, 780);
   };
 
   /* a freeze that does not depend on distort's private binding */
