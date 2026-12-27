@@ -7,7 +7,7 @@
 
   /* ---------- the face, up in front of you ---------- */
   let fEl = null;
-  const faceEl = () => { if (!fEl){ fEl = document.createElement('div'); fEl.id = 'insface'; fEl.style.cssText = 'position:fixed;left:50%;top:33%;transform:translate(-50%,-50%) scale(.25);width:54vmin;max-width:540px;opacity:0;pointer-events:none;z-index:7;background:#000;box-shadow:0 0 22vmin 14vmin #000;transition:opacity .22s linear, transform .45s cubic-bezier(.18,.82,.25,1)'; const img = document.createElement('img'); img.src = 'wh/img/insult.png?v=1'; img.alt = ''; img.style.cssText = 'width:100%;display:block;image-rendering:auto'; fEl.appendChild(img); (document.body || document.documentElement).appendChild(fEl); } return fEl; };
+  const faceEl = () => { if (!fEl){ fEl = document.createElement('div'); fEl.id = 'insface'; fEl.style.cssText = 'position:fixed;left:50%;top:31%;transform:translate(-50%,-50%) scale(.25);height:50vh;max-height:430px;width:auto;opacity:0;pointer-events:none;z-index:7;background:#000;box-shadow:0 0 16vmin 11vmin #000;transition:opacity .22s linear, transform .45s cubic-bezier(.18,.82,.25,1)'; const img = document.createElement('img'); img.src = 'wh/img/insult.png?v=1'; img.alt = ''; img.style.cssText = 'height:100%;width:auto;display:block;image-rendering:auto'; fEl.appendChild(img); (document.body || document.documentElement).appendChild(fEl); } return fEl; };
   const faceShow = v => { const e = faceEl(); if (v){ e.style.transition = 'opacity .22s linear, transform .45s cubic-bezier(.18,.82,.25,1)'; e.style.opacity = '1'; e.style.transform = 'translate(-50%,-50%) scale(1)'; } else { e.style.opacity = '0'; e.style.transform = 'translate(-50%,-50%) scale(.25)'; } };
   const faceRush = () => { const e = faceEl(); e.style.transition = 'transform .55s ease-in, opacity .55s linear'; e.style.transform = 'translate(-50%,-50%) scale(3.4)'; };
 
@@ -15,10 +15,27 @@
   const monNear = () => { const L = (N.mon && N.mon.L) || []; let best = null, bd = 1e9; for (const m of L){ if (!m || m.st === 'hide') continue; const d = Math.hypot(m.x - Me.pos.x, m.z - Me.pos.z); if (d < bd){ bd = d; best = m; } } return best && bd < 28 ? [best.x, best.z, best.st, bd] : null; };
 
   /* ---------- did they just say something to it ---------- */
-  const MONW = /\b(monster|monsters|creature|creatures|demon|demons|beast|beasts|freak|freaks|ghost|ghosts|thing|things|zombie|zombies|clown|siren|stilt|crab|sheet|maw|root|usher)\b/;
-  const CURSE = /(f+\s*u+\s*c+\s*k+|sh+i+t+|b+i+t+c+h|bastard|asshole|\bdick\b|\bcunt\b|motherf|screw you|\bpiss)/;
-  const INSULT = /\b(slow|slowpoke|ugly|stupid|dumb|idiot|weak|pathetic|loser|trash|garbage|sucks?|lame|coward|scared|chicken|cant|can.?t|catch me|too slow|get me|die|dead|kill you|hate you|gross|nasty|disgusting|wimp|bum)\b/;
-  const heard = raw => { if (INS.on || E.on || !S.go || Me.frozen > .4) return; const txt = ' ' + String(raw || '').toLowerCase().replace(/[^a-z' ]+/g, ' ') + ' '; const mon = monNear(); if (!mon) return; const strong = MONW.test(txt), curse = CURSE.test(txt), insult = INSULT.test(txt), close = mon[3] < 11 || mon[2] === 'hunt' || mon[2] === 'alert'; if (strong || ((curse || insult) && close) || (curse && mon[3] < 17)) INS.play(mon[0], mon[1]); };
+  /* a scared yelp or a loose curse must NOT set it off. It only fires when the words themselves are aimed at the thing:
+     either the monster is named, or the sentence is a second-person taunt that only makes sense said TO something chasing you.
+     Between the naming words and the taunt patterns below this covers many hundreds of real phrasings. */
+  const MONNOUN = /\b(monster|monsters|creature|creatures|demon|demons|beast|beasts|freak|freaks|ghost|ghosts|zombie|zombies|clown|clowns|siren|devil|devils|stilt|crab|sheet|maw|root|usher)\b/;
+  const THINGREF = /\b(that|this|the|ugly|creepy|scary|gross|nasty|horrible|freaky|dumb|stupid|slow|big|tall|dirty|rotten|little) (thing|creature|freak|guy|fella|fuck|idiot|bastard|clown)\b/;
+  const DIRECT = new RegExp([
+    "\\b(you|u|ya|yer|your) ?('?re|r|are)? ?(so|too|really|very|super|such|a|one|mad|big|real)? ?(slow|ugly|stupid|dumb|weak|pathetic|gross|nasty|hideous|disgusting|lame|trash|garbage|worthless|clumsy|blind|dead|nothing|slowpoke|coward|chicken|scared|ridiculous|joke|loser|wimp|useless|harmless|terrible|awful|baby|washed|done|finished|basic|mid|bum|dumb ?ass|a ?bitch|suck|sucks)\\b",
+    "\\b(can'?t|cannot|can ?not|wo'?nt|will never|could never|never (gonna|going to)|not (gonna|going to)|no way (you|u)|ya can'?t|you'?ll never|aint gonna|ain'?t) (catch|get|reach|touch|find|hurt|have|take|grab|see|hit|stop|caught|catching) (me|us)\\b",
+    "\\b(come|c'?mon|come on|bring it|get|try|catch|come and|get over) (on|and)? ?(get|catch|at|over|here|for)? ?(me|us|it|some|here|closer|then)?\\b",
+    "\\b(is that|that'?s) (all|it)\\b",
+    "\\b(i'?m|im|i am|we'?re|were) (not )?(even )?(scared|afraid|frightened|worried|shook)\\b",
+    "\\b(you|u) (do ?n'?t|cant|can'?t) scare (me|us)\\b",
+    "\\b(leave|get) (me|us)? ?(alone|away)\\b",
+    "\\b(stay|get|back|step) (back|away|off)\\b",
+    "\\b(i|we) (see|know|found|hear|spot) (you|u|ya|where you)\\b",
+    "\\b(nice try|too slow|missed me|you missed|try again|not even close|over here|right here|catch up|keep up|so slow|real slow|slow poke|whiff|get good|git gud|cope|L|ratio|skill issue)\\b",
+    "\\b(fight me|square up|throw hands|one v one|one on one|lets go|let'?s go|come at me|catch these hands)\\b",
+    "\\b(your|yer) (mom|momma|mother|face|breath|mama)\\b",
+    "\\bha(ha)+ (you|u)? ?(cant|can'?t|slow|missed)?\\b"
+  ].join("|"));
+  const heard = raw => { if (INS.on || E.on || !S.go || Me.frozen > .4) return; const txt = ' ' + String(raw || '').toLowerCase().replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ') + ' '; const mon = monNear(); if (!mon) return; const named = MONNOUN.test(txt) || THINGREF.test(txt), directed = DIRECT.test(txt), close = mon[3] < 11 || mon[2] === 'hunt' || mon[2] === 'alert'; if (named && mon[3] < 28) INS.play(mon[0], mon[1]); else if (directed && close) INS.play(mon[0], mon[1]); };
 
   /* ---------- the listener: its own mic tap, nothing to do with voice chat ---------- */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
