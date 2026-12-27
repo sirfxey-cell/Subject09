@@ -69,7 +69,7 @@ export class Room {
       if (typeof d.prev === 'string' && /^[a-f0-9-]{6,16}$/.test(d.prev) && ![...this.peers()].some(o => o !== ws && this.info(o).id === d.prev)) { this.pres.delete(me.id); me.id = d.prev; }
       me.joined = true; me.pid = typeof d.pid === 'string' ? d.pid.slice(0, 40) : '';
       /* the owner look can only be switched on here: the code is checked on the server and the stamp (_o) is added by the server */
-      me.own = 0; if (typeof d.ok === 'string' && d.ok.length > 2 && d.ok.length < 65) { try { const r = await this.env.ROOMS.get(this.env.ROOMS.idFromName('__reports__')).fetch('https://relay/r/own', { method: 'POST', body: JSON.stringify({ key: d.ok }) }); me.own = (await r.json()).ok === 1 ? 1 : 0; } catch (e) {} }
+      me.own = 0; if (typeof d.ok === 'string' && d.ok.length > 2 && d.ok.length < 65) { try { const r = await this.env.ROOMS.get(this.env.ROOMS.idFromName('__reports__')).fetch('https://relay/r/own', { method: 'POST', body: JSON.stringify({ key: d.ok, pid: me.pid }) }); me.own = (await r.json()).ok === 1 ? 1 : 0; } catch (e) {} }
       me.code = me.own ? 1 : 0; // only a code-verified owner may hand the owner badge to others
       if (me.own) this.pres.set(me.id, Object.assign(this.pres.get(me.id) || {}, { _o: 1 }));
       ws.serializeAttachment(me);
@@ -111,13 +111,18 @@ const CHUNK = 1500000, MAX_VIDEO = 60000000, KEEP = 80, MAX_SB = 25000000, MAX_S
 const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
-async function isOwner(st, code) {
+async function isOwnerCode(st, code) {
   if (typeof code !== 'string' || code.length < 3 || code.length > 64) return false;
-  const h = await sha(code + '|s09-reports'), saved = await st.get('okey'); if (saved) return saved === h;
+  const h = await sha(code + '|s09-reports'), saved = await st.get('okey'); if (saved && saved === h) return true; // a cache HIT is a fast yes; a stale cache must fall through, never a false no
   const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('subject09-owner-v1'), iterations: 150000 }, key, 256);
   const hex = [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join(''); if (hex !== OWNER_HASH) return false;
   await st.put('okey', h); return true;
+}
+async function isOwner(st, code, pid) {
+  if (pid && await st.get('owner:' + pid)) return true; // a device that has been owner stays owner even after the code is changed
+  if (await isOwnerCode(st, code)) { if (pid) { try { await st.put('owner:' + pid, 1); } catch (e) {} } return true; }
+  return false;
 }
 async function subUntil(env, sub) { const r = await fetch('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(sub), { headers: { Authorization: 'Bearer ' + String(env.STRIPE_KEY).trim() } }); if (!r.ok) return 0; const s = await r.json();
   return s.status === 'active' || s.status === 'trialing' ? (s.current_period_end || (s.items && s.items.data && s.items.data[0] && s.items.data[0].current_period_end) || 0)*1000 + 864e5 : 0; }
@@ -127,7 +132,7 @@ async function dropVideo(st, r) { if (r && r.vid) { const ks = []; for (let i = 
 async function reports(room, req) {
   const st = room.state.storage, url = new URL(req.url), path = url.pathname;
   if (BANS_OFF && !(await st.get('bansCleared2'))) { const bl = await st.list({ prefix: 'ban:' }); const ks = [...bl.keys()]; for (let i = 0; i < ks.length; i += 100) await st.delete(ks.slice(i, i + 100)); await st.put('bansCleared2', Date.now()); }
-  if (path === '/r/own' && req.method === 'POST') { if (url.hostname !== 'relay') return J({ err: 'not found' }, 404); let d; try { d = await req.json(); } catch (e) { return J({}); } return J({ ok: (await isOwner(st, d.key)) ? 1 : 0 }); }
+  if (path === '/r/own' && req.method === 'POST') { if (url.hostname !== 'relay') return J({ err: 'not found' }, 404); let d; try { d = await req.json(); } catch (e) { return J({}); } return J({ ok: (await isOwner(st, d.key, typeof d.pid === 'string' ? d.pid.slice(0, 40) : 0)) ? 1 : 0 }); }
   if (path === '/r/banned') { const b = await banOf(st, clip(url.searchParams.get('pid'), 40)); return J(b ? { until: b.until, why: b.why } : {}); }
   // ---------- purchases: Stripe checkout sessions are verified here (secret STRIPE_KEY lives only on the relay) ----------
   if (path === '/r/claim' && req.method === 'POST') {
