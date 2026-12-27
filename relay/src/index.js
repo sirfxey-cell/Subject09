@@ -70,6 +70,7 @@ export class Room {
       me.joined = true; me.pid = typeof d.pid === 'string' ? d.pid.slice(0, 40) : '';
       /* the owner look can only be switched on here: the code is checked on the server and the stamp (_o) is added by the server */
       me.own = 0; if (typeof d.ok === 'string' && d.ok.length > 2 && d.ok.length < 65) { try { const r = await this.env.ROOMS.get(this.env.ROOMS.idFromName('__reports__')).fetch('https://relay/r/own', { method: 'POST', body: JSON.stringify({ key: d.ok }) }); me.own = (await r.json()).ok === 1 ? 1 : 0; } catch (e) {} }
+      me.code = me.own ? 1 : 0; // only a code-verified owner may hand the owner badge to others
       if (me.own) this.pres.set(me.id, Object.assign(this.pres.get(me.id) || {}, { _o: 1 }));
       ws.serializeAttachment(me);
       const peers = [];
@@ -91,6 +92,10 @@ export class Room {
       for (const o of this.peers()) { if (this.info(o).id === d.to) { this.send(o, { t: 'sig', from: me.id, d: d.d }); break; } }
     } else if (d.t === 'once' && me.joined && typeof d.k === 'string' && /^[a-z]{1,8}$/.test(d.k)) {
       const ok = await this.claim(d.k); this.send(ws, { t: 'once', k: d.k, ok }); if (ok) this.broadcast({ t: 'once', k: d.k, ok: false }, ws);
+    } else if (d.t === 'grant' && me.joined && me.code && typeof d.id === 'string' && d.id !== me.id) {
+      const on = d.on !== 0 && d.on !== false; const pr = this.pres.get(d.id) || {}; if (on) pr._o = 1; else delete pr._o; this.pres.set(d.id, pr);
+      for (const o of this.peers()) { const i = this.info(o); if (i.id === d.id && i.joined) { i.own = on ? 1 : 0; o.serializeAttachment(i); this.send(o, { t: 'gown', on: on ? 1 : 0 }); break; } }
+      this.broadcast({ t: 'p', peer: d.id, patch: { _o: on ? 1 : 0 } });
     } else if (d.t === 'ping') this.send(ws, { t: 'pong' });
   }
   async webSocketClose(ws) { const me = this.info(ws); this.pres.delete(me.id); if (me.joined) this.broadcast({ t: 'left', peer: me.id }, ws); try { ws.close(); } catch (e) {} if (me.joined && ![...this.peers()].some(o => o !== ws && this.info(o).joined)) { const o = await this.onceMap(); if (Object.keys(o).length) { o._empty = Date.now(); await this.state.storage.put('once', o); } } }
