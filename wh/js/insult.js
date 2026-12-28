@@ -65,7 +65,10 @@
     try { AU.play('rarescream', {at:V3(px, 1.4, pz), vol:.95 * N.loud(), top:1, wet:.12, rate:.9, drive:5}); } catch(e){}
     try { if (typeof runStart === 'function') runStart([px, pz, me(), 9.4, Math.random() * 6 | 0, 0, 1]); } catch(e){}
     faceRush();
-    setTimeout(() => { try { E.kill(); } catch(e){ faceShow(0); quietShow(0); INS.on = 0; } }, 780);
+    const boom = () => { try { E.kill(); } catch(e){ faceShow(0); quietShow(0); INS.on = 0; } };
+    let fired = 0; const crash1 = () => { if (fired) return; fired = 1; boom(); };
+    /* the world warps and comes apart under the jumpscare, then the tab dies */
+    try { if (E && typeof E.rip === 'function'){ E.rip(1.6, crash1); setTimeout(crash1, 2800); } else setTimeout(crash1, 900); } catch(e){ setTimeout(crash1, 900); }
   };
 
   /* a freeze that does not depend on distort's private binding */
