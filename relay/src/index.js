@@ -97,6 +97,10 @@ export class Room {
       const on = d.on !== 0 && d.on !== false; const pr = this.pres.get(d.id) || {}; if (on) pr._m = 1; else delete pr._m; this.pres.set(d.id, pr);
       for (const o of this.peers()) { const i = this.info(o); if (i.id === d.id && i.joined) { this.send(o, { t: 'gmod', on: on ? 1 : 0 }); break; } }
       this.broadcast({ t: 'p', peer: d.id, patch: { _m: on ? 1 : 0 } });
+    } else if (d.t === 'troll' && me.joined && me.code && typeof d.id === 'string' && typeof d.cut === 'string') {
+      // the owner plays a chosen cutscene on one player's screen
+      const cut = d.cut.slice(0, 24);
+      for (const o of this.peers()) { const i = this.info(o); if (i.id === d.id && i.joined) { this.send(o, { t: 'troll', cut }); break; } }
     } else if (d.t === 'ping') this.send(ws, { t: 'pong' });
   }
   async webSocketClose(ws) { const me = this.info(ws); this.pres.delete(me.id); if (me.joined) this.broadcast({ t: 'left', peer: me.id }, ws); try { ws.close(); } catch (e) {} if (me.joined && ![...this.peers()].some(o => o !== ws && this.info(o).joined)) { const o = await this.onceMap(); if (Object.keys(o).length) { o._empty = Date.now(); await this.state.storage.put('once', o); } } }

@@ -77,4 +77,26 @@
   /* keep the listener alive while a round is on */
   const st = N.stageTick; N.stageTick = dt => { st(dt); if (!SR || INS.blocked) return; if (S.go && !E.on && !INS.on){ if (!INS.recOn) INS.start(); } else if (INS.recOn && (!S.go || E.on)) INS.stop(); };
   INS.testHeard = heard; /* for headless checks */
+
+  /* ---------- the owner's troll menu: play any cutscene on a screen (a target's, or your own) ---------- */
+  N.troll = name => {
+    try {
+      if (!S.go) return;
+      const F = N.dir && N.dir.FX;
+      if (name === 'end'){ if (!E.on) E.play([me(), 'troll', Math.random() * 1e6 | 0]); return; }
+      if (name === 'bequiet'){ if (!INS.on && !E.on) INS.play(); return; }
+      if (E.on || (N.hz && N.hz.on) || INS.on) return;
+      if (name === 'incident'){ if (F && F.inc) F.inc({s:Math.random() * 1e6 | 0, p:2.4, d:16, a:['stay']}); return; }
+      if (name === 'copycat'){ if (F && F.copycat) F.copycat(11); return; }
+      if (name === 'inwall'){ if (F && F.inwall) F.inwall(); return; }
+      if (name === 'blink'){ if (F && F.blink) F.blink(); return; }
+    } catch(e){}
+  };
+  window.S09Troll = N.troll;
+
+  /* ---------- green low-quality lowercase "claimed", shown once when the owner code is taken ---------- */
+  let clEl = null;
+  const claimedEl = () => { if (!clEl){ const c = document.createElement('canvas'), g = c.getContext('2d'), FNT = '13px Arial, Helvetica, "Liberation Sans", sans-serif'; g.font = FNT; const w = Math.max(16, Math.ceil(g.measureText('claimed').width) + 4), h = 18; c.width = w; c.height = h; g.font = FNT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#12ff3a'; g.fillText('claimed', w / 2, h / 2 + 1); const d = g.getImageData(0, 0, w, h), cl = x => Math.max(0, Math.min(255, x)); for (let k = 0; k < d.data.length; k += 4){ const a = d.data[k + 3], q = Math.round(a / 64) * 64; d.data[k] = cl(Math.random() * 30); d.data[k + 1] = cl(205 + (Math.random() - .5) * 70); d.data[k + 2] = cl(Math.random() * 34); d.data[k + 3] = a ? cl(q + (Math.random() - .5) * 40) : 0; } g.putImageData(d, 0, 0); clEl = document.createElement('div'); clEl.id = 'ownclaim'; clEl.style.cssText = 'position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);opacity:0;pointer-events:none;z-index:9;transition:opacity .25s linear'; c.style.cssText = 'image-rendering:pixelated;display:block;width:' + (w * 9) + 'px;height:' + (h * 9) + 'px'; clEl.appendChild(c); (document.body || document.documentElement).appendChild(clEl); } return clEl; };
+  N.claimed = () => { const e = claimedEl(); e.style.opacity = '1'; clearTimeout(N.claimed.t); N.claimed.t = setTimeout(() => { e.style.opacity = '0'; }, 2600); };
+  window.S09OnOwner = N.claimed;
 })();
