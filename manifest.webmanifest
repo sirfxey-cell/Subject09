@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Subject 09",
-  "short_name": "Subject 09",
-  "description": "Multiplayer VR horror. Get the radio at Wren Hollow working and find out what happened to Subject 09.",
+  "name": "Ozvyrn",
+  "short_name": "Ozvyrn",
+  "description": "A distorted, infinite horror puzzle game. Play in VR or on a screen, alone or with others.",
   "start_url": "./?pwa=1",
   "scope": "./",
   "display": "standalone",

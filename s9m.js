@@ -1,4 +1,4 @@
-/* Subject 09 creature models: one connected skinned mesh per creature, driven by bones */
+/* Ozvyrn creature models: one connected skinned mesh per creature, driven by bones */
 (function(){
   const cache = {};
   function parse(buf){ const dv = new DataView(buf); const n = dv.getUint32(4, true); const hdr = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))); let o = 8 + n; const nv = hdr.nv, ni = hdr.ni;

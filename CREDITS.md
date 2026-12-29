@@ -1,6 +1,6 @@
 # Credits
 
-**Subject 09 is made by BADGORILLA, owner of Veltrix Studios**: creator, director and lead designer; game design, story and
+**Ozvyrn is made by BADGORILLA, owner of Veltrix Studios**: creator, director and lead designer; game design, story and
 writing; every game mode; monsters, faces and jumpscares; maps and levels; art direction, sound direction and music;
 programming, multiplayer and VR; testing and community.
 

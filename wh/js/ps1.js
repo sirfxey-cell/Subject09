@@ -1,4 +1,4 @@
-/* Subject09: old-console look. Everything is drawn by one small shader: snapped vertices, blurry little textures, light baked per lamp circuit, thick dark. */
+/* Ozvyrn: old-console look. Everything is drawn by one small shader: snapped vertices, blurry little textures, light baked per lamp circuit, thick dark. */
 'use strict';
 const N = window.N = {};
 N.isTouch = matchMedia('(pointer: coarse)').matches && !/OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);

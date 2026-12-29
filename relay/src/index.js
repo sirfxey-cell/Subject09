@@ -1,4 +1,4 @@
-// Subject 09 multiplayer relay. Players connect only to Cloudflare; nobody sees anyone else's IP.
+// Ozvyrn multiplayer relay. Players connect only to Cloudflare; nobody sees anyone else's IP.
 // One Durable Object per room keeps the sockets and forwards presence between players.
 import { EmailMessage } from "cloudflare:email";
 const MAX_PEERS = 40, MAX_MSG = 64000;
@@ -20,8 +20,8 @@ export default {
       if (!items.length) return;
       const total = items.length;
       const run = async (sys, user, max) => { try { const r = await env.AI.run(MODEL, { messages: [{ role: 'system', content: sys }, { role: 'user', content: user }], max_tokens: max }); return (((r && (r.response || r.result)) || '') + '').trim(); } catch (e) { return ''; } };
-      const SYS_MAP = 'You screen player-submitted ideas for a VR horror game called Subject09. From the numbered batch, drop spam, abuse, gibberish and exact duplicates. Keep the useful or interesting ones and compress each kept idea to one short line. Output only a plain bullet list, no preamble. Never invent ideas.';
-      const SYS_FINAL = 'You compile player-submitted ideas for a VR horror game called Subject09 into one email digest the developer can skim fast. Merge duplicates and near-duplicates, rank by how often and how strongly they come up. Output: a one-line summary of the batch, then the best ideas as short bullets grouped under Features, Content, Bugs, and Other (omit empty groups). Keep it tight. Never invent ideas that were not submitted.';
+      const SYS_MAP = 'You screen player-submitted ideas for a VR horror game called Ozvyrn. From the numbered batch, drop spam, abuse, gibberish and exact duplicates. Keep the useful or interesting ones and compress each kept idea to one short line. Output only a plain bullet list, no preamble. Never invent ideas.';
+      const SYS_FINAL = 'You compile player-submitted ideas for a VR horror game called Ozvyrn into one email digest the developer can skim fast. Merge duplicates and near-duplicates, rank by how often and how strongly they come up. Output: a one-line summary of the batch, then the best ideas as short bullets grouped under Features, Content, Bugs, and Other (omit empty groups). Keep it tight. Never invent ideas that were not submitted.';
       let digest = '';
       if (total <= BATCH) {
         digest = await run(SYS_FINAL, 'Player ideas (' + total + '):\n' + items.map((k, i) => (i + 1) + '. ' + k.t).join('\n'), 1200);
@@ -40,8 +40,8 @@ export default {
       let sent = false;
       try {
         const from = 'ideas@subject09.app', to = 'sirfxey@gmail.com';
-        const subj = 'Subject09 \u2014 ' + total + ' player idea' + (total > 1 ? 's' : '') + ' (past hour)';
-        const body = 'From: Subject09 Ideas <' + from + '>\r\nTo: ' + to + '\r\nSubject: ' + subj + '\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n' + digest.replace(/\r?\n/g, '\r\n') + '\r\n';
+        const subj = 'Ozvyrn \u2014 ' + total + ' player idea' + (total > 1 ? 's' : '') + ' (past hour)';
+        const body = 'From: Ozvyrn Ideas <' + from + '>\r\nTo: ' + to + '\r\nSubject: ' + subj + '\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n' + digest.replace(/\r?\n/g, '\r\n') + '\r\n';
         await env.SEND_EMAIL.send(new EmailMessage(from, to, body));
         sent = true;
       } catch (e) { sent = false; }
@@ -66,7 +66,7 @@ export default {
       const r = await env.ROOMS.get(env.ROOMS.idFromName('__reports__')).fetch(req);
       const h = new Headers(r.headers); for (const k in cors) h.set(k, cors[k]); return new Response(r.body, { status: r.status, headers: h });
     }
-    if (req.headers.get('Upgrade') !== 'websocket') return new Response('Subject 09 relay', { status: 200 });
+    if (req.headers.get('Upgrade') !== 'websocket') return new Response('Ozvyrn relay', { status: 200 });
     const room = (url.searchParams.get('room') || 'lobby').slice(0, 64);
     return env.ROOMS.get(env.ROOMS.idFromName(room)).fetch(req);
   }

@@ -1,4 +1,4 @@
-// Multiplayer through the Subject 09 relay (Cloudflare). Players only ever connect to the relay,
+// Multiplayer through the Ozvyrn relay (Cloudflare). Players only ever connect to the relay,
 // so nobody can see another player's IP address. Voice goes through Cloudflare's TURN relay only (relay candidates),
 // so voice never reveals an address either.
 (function(){
