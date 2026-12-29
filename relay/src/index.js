@@ -1,9 +1,53 @@
 // Subject 09 multiplayer relay. Players connect only to Cloudflare; nobody sees anyone else's IP.
 // One Durable Object per room keeps the sockets and forwards presence between players.
+import { EmailMessage } from "cloudflare:email";
 const MAX_PEERS = 40, MAX_MSG = 64000;
 const ORIGINS = ['https://subject09.app', 'https://www.subject09.app', 'https://sirfxey-cell.github.io', 'http://localhost:8765'];
 
 export default {
+  // once an hour: read every pending idea (paged, text kept in KV metadata so no per-idea reads),
+  // let the model curate them in batches and merge into one digest, then email it to the owner.
+  async scheduled(event, env, ctx) {
+    try {
+      if (!env.IDEAS || !env.AI) return;
+      const CAP = 3000, BATCH = 100, MODEL = '@cf/meta/llama-3.1-8b-instruct';
+      let cursor, items = [];
+      for (let p = 0; p < 4 && items.length < CAP; p++) {
+        const r = await env.IDEAS.list({ prefix: 'idea:', limit: 1000, cursor });
+        for (const k of r.keys) { const t = k.metadata && k.metadata.t; if (t) items.push({ name: k.name, t: String(t).slice(0, 400) }); if (items.length >= CAP) break; }
+        if (r.list_complete || !r.cursor) break; cursor = r.cursor;
+      }
+      if (!items.length) return;
+      const total = items.length;
+      const run = async (sys, user, max) => { try { const r = await env.AI.run(MODEL, { messages: [{ role: 'system', content: sys }, { role: 'user', content: user }], max_tokens: max }); return (((r && (r.response || r.result)) || '') + '').trim(); } catch (e) { return ''; } };
+      const SYS_MAP = 'You screen player-submitted ideas for a VR horror game called Subject09. From the numbered batch, drop spam, abuse, gibberish and exact duplicates. Keep the useful or interesting ones and compress each kept idea to one short line. Output only a plain bullet list, no preamble. Never invent ideas.';
+      const SYS_FINAL = 'You compile player-submitted ideas for a VR horror game called Subject09 into one email digest the developer can skim fast. Merge duplicates and near-duplicates, rank by how often and how strongly they come up. Output: a one-line summary of the batch, then the best ideas as short bullets grouped under Features, Content, Bugs, and Other (omit empty groups). Keep it tight. Never invent ideas that were not submitted.';
+      let digest = '';
+      if (total <= BATCH) {
+        digest = await run(SYS_FINAL, 'Player ideas (' + total + '):\n' + items.map((k, i) => (i + 1) + '. ' + k.t).join('\n'), 1200);
+      } else {
+        const partials = [];
+        for (let i = 0; i < items.length; i += BATCH) {
+          const chunk = items.slice(i, i + BATCH);
+          const s = await run(SYS_MAP, 'Batch of player ideas:\n' + chunk.map((k, j) => (j + 1) + '. ' + k.t).join('\n'), 600);
+          if (s) partials.push(s);
+        }
+        const merged = partials.join('\n');
+        digest = await run(SYS_FINAL, 'Pre-screened shortlists drawn from ' + total + ' player submissions this hour. Merge into one final digest:\n' + merged, 1300);
+        if (!digest) digest = merged;
+      }
+      if (!digest) digest = 'Player ideas (' + total + '):\n' + items.slice(0, 150).map((k, i) => (i + 1) + '. ' + k.t).join('\n');
+      let sent = false;
+      try {
+        const from = 'ideas@subject09.app', to = 'sirfxey@gmail.com';
+        const subj = 'Subject09 \u2014 ' + total + ' player idea' + (total > 1 ? 's' : '') + ' (past hour)';
+        const body = 'From: Subject09 Ideas <' + from + '>\r\nTo: ' + to + '\r\nSubject: ' + subj + '\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n' + digest.replace(/\r?\n/g, '\r\n') + '\r\n';
+        await env.SEND_EMAIL.send(new EmailMessage(from, to, body));
+        sent = true;
+      } catch (e) { sent = false; }
+      if (sent) ctx.waitUntil((async () => { for (const k of items) { try { await env.IDEAS.delete(k.name); } catch (e) {} } })());
+    } catch (e) {}
+  },
   async fetch(req, env) {
     const url = new URL(req.url);
     const origin = req.headers.get('Origin') || '';
@@ -12,6 +56,12 @@ export default {
       const ok = true; /* the game runs from many places (site, Quest app, desktop window, a local file); owner-only actions still need the owner code */
       const cors = { 'Access-Control-Allow-Origin': origin && origin !== 'null' ? origin : '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin' };
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+      if (url.pathname === '/r/idea' && req.method === 'POST') {
+        let text = '';
+        try { const b = await req.json(); text = (b && typeof b.text === 'string' ? b.text : '').replace(/\s+/g, ' ').trim().slice(0, 400); } catch (e) {}
+        if (text.length >= 3 && env.IDEAS) { try { await env.IDEAS.put('idea:' + Date.now() + ':' + Math.random().toString(36).slice(2, 8), '1', { metadata: { t: text }, expirationTtl: 2592000 }); } catch (e) {} }
+        return new Response('{"ok":1}', { headers: { ...cors, 'Content-Type': 'application/json' } });
+      }
       if (!ok) return new Response('{}', { status: 403, headers: cors });
       const r = await env.ROOMS.get(env.ROOMS.idFromName('__reports__')).fetch(req);
       const h = new Headers(r.headers); for (const k in cors) h.set(k, cors[k]); return new Response(r.body, { status: r.status, headers: h });
