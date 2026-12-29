@@ -1,4 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Ozvyrn is moving to a new home at ozvyrn.com."><meta name="theme-color" content="#050606"><link rel="manifest" href="manifest.webmanifest"><title>Ozvyrn — Notice</title><link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#050606;color:#b9b49a;font:16px/1.5 "Courier New",monospace;-webkit-user-select:none;user-select:none;overflow:hidden}
@@ -21,9 +22,19 @@ html,body{margin:0;height:100%;background:#050606;color:#b9b49a;font:16px/1.5 "C
 #hint{position:fixed;left:0;right:0;bottom:46px;text-align:center;font-size:11px;letter-spacing:.24em;color:#8f8a70;z-index:3;transition:opacity 1s;animation:pulse 2.6s infinite}
 #snd{position:fixed;right:14px;bottom:14px;z-index:4;background:none;border:1px solid #3a382e;color:#8f8a70;font:11px "Courier New",monospace;letter-spacing:.14em;padding:5px 9px;border-radius:4px;cursor:pointer;display:none}
 .ft{position:fixed;left:0;right:0;bottom:16px;text-align:center;font-size:11px;letter-spacing:.2em;color:#555142;z-index:2}
+/* ending */
+#fin{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:6;background:#050606;text-align:center;padding:24px}
+.bye{font-family:'Great Vibes','Snell Roundhand','Apple Chancery','Segoe Script','Brush Script MT',cursive;font-size:clamp(64px,19vw,160px);line-height:1;color:#e6e0c8;opacity:0;transition:opacity 3s ease;text-shadow:0 0 28px rgba(200,190,150,.45)}
+.hny{font-family:'Great Vibes','Snell Roundhand','Apple Chancery','Segoe Script','Brush Script MT',cursive;font-size:clamp(30px,8vw,62px);line-height:1.1;color:#cfc8a8;opacity:0;transition:opacity 2.6s ease;margin-top:18px;text-shadow:0 0 18px rgba(200,190,150,.3)}
+.show{opacity:1 !important}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;z-index:8;pointer-events:none;display:none}
+body.crash{animation:crash .09s steps(2) infinite}
+body.crash #flash{display:block;animation:flash .18s steps(1) infinite}
+@keyframes crash{0%{transform:translate(0,0);filter:none}20%{transform:translate(-7px,4px);filter:invert(1) hue-rotate(90deg)}40%{transform:translate(8px,-5px);filter:none}60%{transform:translate(-6px,-4px);filter:invert(1)}80%{transform:translate(7px,5px);filter:contrast(1.6)}100%{transform:translate(0,0);filter:none}}
+@keyframes flash{0%,80%{opacity:0}85%{opacity:.5}90%{opacity:0}95%{opacity:.7}}
 @keyframes flk{0%,97%,100%{opacity:1}98%{opacity:.35}99%{opacity:.8}}
 @keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.att{animation:none}#hint{animation:none}}
+@media (prefers-reduced-motion:reduce){.att,#hint{animation:none}body.crash{animation:none}body.crash #flash{animation:none}}
 </style></head><body>
 <div id="wrap">
   <div class="card">
@@ -47,95 +58,117 @@ html,body{margin:0;height:100%;background:#050606;color:#b9b49a;font:16px/1.5 "C
     <div class="msg" style="margin-top:22px"><p>The game is not available here while the move is underway. It will return at ozvyrn.com.</p></div>
   </div>
 </div>
+<div id="fin"><div class="bye" id="bye">goodbye</div><div class="hny" id="hny">Happy New Year</div></div>
+<div id="flash"></div>
 <div id="hint">♪ TAP ANYWHERE FOR SOUND</div>
 <button id="snd" aria-label="Toggle sound">♪ ON</button>
 <div class="ft">From BADGORILLA</div>
 <script>
 if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});}).catch(function(){});}
-
-/* ---------- countdown to New Year's midnight ---------- */
+var PREVIEW=/[?&]bye\b/i.test(location.search);
 var TARGET=new Date('2027-01-01T00:00:00-05:00').getTime();
+var CRASHED=false;try{CRASHED=localStorage.getItem('s09_crashed')==='1';}catch(e){}
+var ended=false,ivl=null;
 function p2(n){return(n<10?'0':'')+n;}
 function set(id,v){var e=document.getElementById(id);if(e)e.textContent=v;}
+
 function tick(){
   var left=TARGET-Date.now();
-  if(left<=0){
-    var cd=document.getElementById('cd');if(cd)cd.style.display='none';
-    set('cdlbl','THIS DOMAIN IS NOW CLOSED');
-  }else{
-    var d=Math.floor(left/864e5);left-=d*864e5;
-    var h=Math.floor(left/36e5);left-=h*36e5;
-    var m=Math.floor(left/6e4);left-=m*6e4;
-    var s=Math.floor(left/1e3);
-    set('cd-d',p2(d));set('cd-h',p2(h));set('cd-m',p2(m));set('cd-s',p2(s));
-  }
+  if(left<=0){ if(!ended)endSequence(); return; }
+  var d=Math.floor(left/864e5);left-=d*864e5;
+  var h=Math.floor(left/36e5);left-=h*36e5;
+  var m=Math.floor(left/6e4);left-=m*6e4;
+  var s=Math.floor(left/1e3);
+  set('cd-d',p2(d));set('cd-h',p2(h));set('cd-m',p2(m));set('cd-s',p2(s));
   if(AC&&!muted)clockTick();
 }
 
-/* ---------- procedural audio: calming pad + clock tick ---------- */
+/* ---------- audio ---------- */
 var AC=null,master=null,padBus=null,delay=null,muted=false,tk=0;
 function startAudio(){
   if(AC)return;
   try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
   master=AC.createGain();master.gain.value=0.0001;master.connect(AC.destination);
-  master.gain.setValueAtTime(0.0001,AC.currentTime);
-  master.gain.exponentialRampToValueAtTime(0.9,AC.currentTime+3);
+  master.gain.setValueAtTime(0.0001,AC.currentTime);master.gain.exponentialRampToValueAtTime(0.9,AC.currentTime+3);
   delay=AC.createDelay(2.0);delay.delayTime.value=0.34;
   var fb=AC.createGain();fb.gain.value=0.34;var wet=AC.createGain();wet.gain.value=0.22;
   delay.connect(fb);fb.connect(delay);delay.connect(wet);wet.connect(master);
   padBus=AC.createGain();padBus.gain.value=0.5;
   var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=850;
   padBus.connect(lp);lp.connect(master);lp.connect(delay);
-  /* soft low drone */
   var dr=AC.createOscillator();dr.type='sine';dr.frequency.value=55;var dg=AC.createGain();dg.gain.value=0.05;dr.connect(dg);dg.connect(master);dr.start();
   chord();bell();
 }
-var chords=[[130.81,164.81,196.00,246.94],[110.00,130.81,164.81,196.00],[87.31,110.00,130.81,164.81],[98.00,123.47,146.83,220.00]];
-var ci=0;
-function chord(){
-  if(!AC)return;
-  var t=AC.currentTime,dur=8.5;
-  var g=AC.createGain();g.gain.value=0.0001;g.connect(padBus);
+var chords=[[130.81,164.81,196.00,246.94],[110.00,130.81,164.81,196.00],[87.31,110.00,130.81,164.81],[98.00,123.47,146.83,220.00]];var ci=0;
+function chord(){ if(!AC)return; var t=AC.currentTime,dur=8.5; var g=AC.createGain();g.gain.value=0.0001;g.connect(padBus);
   g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.15,t+3);g.gain.setValueAtTime(0.15,t+dur-3.2);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   chords[ci].forEach(function(f,i){var o=AC.createOscillator();o.type='sine';o.frequency.value=f;o.detune.value=(i-1.5)*4;o.connect(g);o.start(t);o.stop(t+dur+0.1);});
-  ci=(ci+1)%chords.length;
-  setTimeout(chord,(dur-2.5)*1000);
-}
+  ci=(ci+1)%chords.length;setTimeout(chord,(dur-2.5)*1000); }
 var pent=[523.25,587.33,659.25,783.99,880.00];
-function bell(){
-  if(!AC)return;
-  var t=AC.currentTime,o=AC.createOscillator();o.type='sine';o.frequency.value=pent[Math.floor(Math.random()*pent.length)];
+function bell(){ if(!AC)return; var t=AC.currentTime,o=AC.createOscillator();o.type='sine';o.frequency.value=pent[Math.floor(Math.random()*pent.length)];
   var g=AC.createGain();g.gain.value=0.0001;o.connect(g);g.connect(delay);g.connect(master);
   g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.045,t+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+3.6);
-  o.start(t);o.stop(t+3.7);
-  setTimeout(bell,3200+Math.random()*4200);
-}
-function clockTick(){
-  var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),bp=AC.createBiquadFilter();
-  o.type='triangle';o.frequency.value=(tk%2===0)?1500:1150;
-  bp.type='bandpass';bp.frequency.value=(tk%2===0)?1800:1300;bp.Q.value=1.6;
+  o.start(t);o.stop(t+3.7);setTimeout(bell,3200+Math.random()*4200); }
+function clockTick(){ var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),bp=AC.createBiquadFilter();
+  o.type='triangle';o.frequency.value=(tk%2===0)?1500:1150;bp.type='bandpass';bp.frequency.value=(tk%2===0)?1800:1300;bp.Q.value=1.6;
   o.connect(bp);bp.connect(g);g.connect(master);
   g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.07,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
-  o.start(t);o.stop(t+0.06);tk++;
+  o.start(t);o.stop(t+0.06);tk++; }
+function crashSound(){ if(!AC)return; var t=AC.currentTime;
+  try{master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);}catch(e){}
+  var len=1.1,buf=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),dp=buf.getChannelData(0);
+  for(var i=0;i<dp.length;i++)dp[i]=(Math.random()*2-1)*(1-i/dp.length);
+  var ns=AC.createBufferSource();ns.buffer=buf;var ng=AC.createGain();ng.gain.value=0.5;ns.connect(ng);ng.connect(AC.destination);
+  ng.gain.setValueAtTime(0.5,t);ng.gain.exponentialRampToValueAtTime(0.0001,t+len);ns.start(t);
+  var o=AC.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(38,t+1.0);
+  var og=AC.createGain();og.gain.setValueAtTime(0.28,t);og.gain.exponentialRampToValueAtTime(0.0001,t+1.05);o.connect(og);og.connect(AC.destination);o.start(t);o.stop(t+1.1); }
+
+/* ---------- ending sequence ---------- */
+function endSequence(){
+  if(ended)return;ended=true;
+  if(ivl){clearInterval(ivl);ivl=null;}
+  var w=document.getElementById('wrap');if(w)w.style.display='none';
+  var hint=document.getElementById('hint');if(hint)hint.remove();
+  var snd=document.getElementById('snd');if(snd)snd.style.display='none';
+  var ft=document.querySelector('.ft');if(ft)ft.style.display='none';
+  var fin=document.getElementById('fin');fin.style.display='flex';
+  setTimeout(function(){document.getElementById('bye').classList.add('show');},150);
+  setTimeout(function(){document.getElementById('hny').classList.add('show');},3600);
+  setTimeout(crash,8600);
+}
+function crash(){
+  if(!PREVIEW){try{localStorage.setItem('s09_crashed','1');}catch(e){}}
+  crashSound();
+  document.body.classList.add('crash');
+  setTimeout(goDead,1200);
+}
+function goDead(){
+  document.body.classList.remove('crash');
+  try{if(AC)AC.close();}catch(e){}
+  AC=null;
+  document.documentElement.style.background='#000';
+  document.body.style.cssText='margin:0;height:100%;background:#000;overflow:hidden';
+  document.body.innerHTML='';
 }
 
-var sndBtn=document.getElementById('snd'),hint=document.getElementById('hint');
+/* ---------- audio start gating ---------- */
+var sndBtn=document.getElementById('snd'),startHint=document.getElementById('hint');
 function begin(){
   startAudio();
-  if(hint){hint.style.opacity=0;setTimeout(function(){hint&&hint.remove();},1100);}
-  if(sndBtn)sndBtn.style.display='block';
+  if(startHint){startHint.style.opacity=0;setTimeout(function(){startHint&&startHint.remove();},1100);}
+  if(sndBtn&&!ended)sndBtn.style.display='block';
   ['click','touchstart','keydown'].forEach(function(ev){removeEventListener(ev,begin);});
 }
 ['click','touchstart','keydown'].forEach(function(ev){addEventListener(ev,begin,{passive:true});});
-sndBtn.addEventListener('click',function(e){
-  e.stopPropagation();
+sndBtn.addEventListener('click',function(e){ e.stopPropagation();
   if(!AC){begin();return;}
-  muted=!muted;
-  master.gain.cancelScheduledValues(AC.currentTime);
-  master.gain.setTargetAtTime(muted?0.0001:0.9,AC.currentTime,0.2);
-  sndBtn.textContent=muted?'♪ OFF':'♪ ON';
-});
+  muted=!muted;master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(muted?0.0001:0.9,AC.currentTime,0.2);
+  sndBtn.textContent=muted?'♪ OFF':'♪ ON'; });
 
-tick();setInterval(tick,1000);
+/* ---------- startup ---------- */
+if(PREVIEW){ endSequence(); }
+else if(CRASHED){ goDead(); }
+else if(Date.now()>=TARGET){ endSequence(); }
+else { tick(); ivl=setInterval(tick,1000); }
 </script>
 </body></html>
