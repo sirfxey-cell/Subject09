@@ -1,10 +1,24 @@
 <!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a0c10"><title>SANDBOX — VR Physics</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:#0a0c10;color:#cdd3dc;font:14px/1.5 "Courier New",monospace;overflow:hidden}
-#c{position:fixed;inset:0;display:block}
+html,body{height:100%;background:#0a0c10;color:#cdd3dc;font:14px/1.5 "Courier New",monospace;overflow:hidden;touch-action:none;overscroll-behavior:none}
+#c{position:fixed;inset:0;display:block;touch-action:none}
+/* mobile controls */
+#mob{position:fixed;inset:0;z-index:8;pointer-events:none;display:none}
+#mob.on{display:block}
+#joy{position:absolute;left:20px;bottom:24px;width:120px;height:120px;border-radius:50%;background:rgba(28,34,44,.45);border:1px solid #3a4150;pointer-events:auto;touch-action:none}
+#joyk{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(150,165,185,.6)}
+.mbtn{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(28,34,44,.6);border:1px solid #3a4150;color:#dfe5ee;font:12px "Courier New",monospace;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none}
+.mbtn:active{background:rgba(44,54,68,.85)}
+#bGrab{right:22px;bottom:28px;width:96px;height:96px;background:rgba(66,40,46,.6);border-color:#6a3a44;font-size:14px}
+#bBox{right:126px;bottom:118px;width:62px;height:62px}
+#bBall{right:40px;bottom:140px;width:62px;height:62px}
+#bNpc{right:132px;bottom:30px;width:66px;height:66px;background:rgba(66,40,46,.5);border-color:#6a3a44}
+#bClr{right:22px;top:68px;width:52px;height:52px;font-size:11px}
+body.touch #tip{display:none}
+body.touch #hud{max-width:62vw;font-size:11px;line-height:1.45}
 #cross{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;z-index:5;pointer-events:none;opacity:.7}
 #cross:before,#cross:after{content:"";position:absolute;background:#e8edf5}
 #cross:before{left:6px;top:0;width:2px;height:14px}#cross:after{top:6px;left:0;height:2px;width:14px}
@@ -27,6 +41,14 @@ Spawn: <b>1</b> box · <b>2</b> ball · <b>3</b> plank · <b>F</b> NPC · <b>X</
 <div id="stats"></div>
 <div id="tip">click to start · or ENTER VR on a headset</div>
 <div id="enter"><button class="b" id="vr">ENTER VR</button></div>
+<div id="mob">
+  <div id="joy"><div id="joyk"></div></div>
+  <div class="mbtn" id="bGrab">GRAB</div>
+  <div class="mbtn" id="bBox">BOX</div>
+  <div class="mbtn" id="bBall">BALL</div>
+  <div class="mbtn" id="bNpc">NPC</div>
+  <div class="mbtn" id="bClr">CLR</div>
+</div>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -191,12 +213,35 @@ function spawnInFront(fn){const p=frontPoint(1.6);p.y=Math.max(1.3,p.y);fn(p);}
 function clearAll(){for(const o of dyn.splice(0)){scene.remove(o.mesh);world.removeBody(o.body);}for(const n of npcs.splice(0)){scene.remove(n.g);world.removeBody(n.body);}for(const d of decals)d.visible=false;}
 
 const dGrab=makeGrab();let haveLock=false;
-canvas.addEventListener('click',()=>{if(!renderer.xr.isPresenting&&!haveLock)canvas.requestPointerLock();});
+const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart'in window);let joyX=0,joyZ=0;
+canvas.addEventListener('click',()=>{if(isTouch||renderer.xr.isPresenting||haveLock)return;canvas.requestPointerLock();});
 document.addEventListener('pointerlockchange',()=>{haveLock=document.pointerLockElement===canvas;const tip=document.getElementById('tip');if(tip)tip.style.opacity=haveLock?0:1;});
 addEventListener('mousemove',e=>{if(!haveLock)return;dolly.rotation.y-=e.movementX*0.0022;pitch-=e.movementY*0.0022;pitch=Math.max(-1.4,Math.min(1.4,pitch));camera.rotation.x=pitch;});
 let pitch=0;
 addEventListener('mousedown',e=>{if(!haveLock||e.button!==0)return;const hit=pickFromCamera();if(hit)grabBody(dGrab,hit.body);});
 addEventListener('mouseup',e=>{if(e.button!==0)return;if(dGrab.body)releaseGrab(dGrab);});
+
+/* ---------------- mobile touch controls ---------------- */
+if(isTouch){
+  document.body.classList.add('touch');
+  document.getElementById('mob').classList.add('on');
+  document.getElementById('hud').innerHTML='<b>SANDBOX</b> · physics<br>joystick move · drag to look<br>hold <b>GRAB</b> = pick up / throw';
+  const joy=document.getElementById('joy'),joyk=document.getElementById('joyk');let jid=null,jcx=0,jcy=0;const JR=46;
+  joy.addEventListener('pointerdown',e=>{jid=e.pointerId;const r=joy.getBoundingClientRect();jcx=r.left+r.width/2;jcy=r.top+r.height/2;try{joy.setPointerCapture(e.pointerId);}catch(_){}});
+  joy.addEventListener('pointermove',e=>{if(e.pointerId!==jid)return;let dx=e.clientX-jcx,dy=e.clientY-jcy;const d=Math.hypot(dx,dy);if(d>JR){dx=dx/d*JR;dy=dy/d*JR;}joyk.style.transform='translate('+dx+'px,'+dy+'px)';joyX=dx/JR;joyZ=dy/JR;});
+  const jend=e=>{if(e.pointerId!==jid)return;jid=null;joyk.style.transform='';joyX=0;joyZ=0;};
+  joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);
+  let lid=null,lx=0,ly=0;
+  addEventListener('pointerdown',e=>{if(renderer.xr.isPresenting)return;if(e.target.closest('#mob'))return;if(lid!==null)return;lid=e.pointerId;lx=e.clientX;ly=e.clientY;});
+  addEventListener('pointermove',e=>{if(e.pointerId!==lid)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;dolly.rotation.y-=dx*0.004;pitch-=dy*0.004;pitch=Math.max(-1.4,Math.min(1.4,pitch));camera.rotation.x=pitch;});
+  const lend=e=>{if(e.pointerId===lid)lid=null;};addEventListener('pointerup',lend);addEventListener('pointercancel',lend);
+  const tap=(id,fn)=>{document.getElementById(id).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();});};
+  tap('bBox',()=>spawnInFront(spawnBox));tap('bBall',()=>spawnInFront(spawnBall));tap('bNpc',()=>spawnNPC(frontPoint(3)));tap('bClr',()=>clearAll());
+  const bg=document.getElementById('bGrab');
+  bg.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const hit=pickFromCamera();if(hit)grabBody(dGrab,hit.body);});
+  bg.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();if(dGrab.body)releaseGrab(dGrab);});
+  bg.addEventListener('pointercancel',()=>{if(dGrab.body)releaseGrab(dGrab);});
+}
 
 /* ---------------- VR ---------------- */
 document.getElementById('vr').addEventListener('click',async()=>{
@@ -204,6 +249,9 @@ document.getElementById('vr').addEventListener('click',async()=>{
   try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);}
   catch(err){alert('Could not start VR: '+err.message);}});
 renderer.xr.addEventListener('sessionstart',()=>{dolly.position.set(0,0,4);document.getElementById('enter').style.display='none';document.getElementById('tip').style.opacity=0;});
+// hide ENTER VR on devices without VR (phones, most desktops)
+if(navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(!ok)document.getElementById('enter').style.display='none';}).catch(()=>{document.getElementById('enter').style.display='none';});}
+else document.getElementById('enter').style.display='none';
 const cGrabs=[makeGrab(),makeGrab()];
 for(let i=0;i<2;i++){const ctrl=renderer.xr.getController(i);dolly.add(ctrl);
   const grip=renderer.xr.getControllerGrip(i);const gm=new THREE.Mesh(new THREE.BoxGeometry(.05,.05,.14),new THREE.MeshStandardMaterial({color:0x222933}));grip.add(gm);dolly.add(grip);
@@ -229,6 +277,7 @@ let snap=false,npcBtn=false;
 /* ---------------- desktop move ---------------- */
 function desktopMove(dt){if(renderer.xr.isPresenting)return;const sp=6*dt;const yaw=dolly.rotation.y;let fx=0,fz=0;
   if(keys['KeyW'])fz-=1;if(keys['KeyS'])fz+=1;if(keys['KeyA'])fx-=1;if(keys['KeyD'])fx+=1;
+  fx+=joyX;fz+=joyZ;
   const f=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));const r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   dolly.position.addScaledVector(f,-fz*sp);dolly.position.addScaledVector(r,fx*sp);
   if(keys['Space'])dolly.position.y+=sp;if(keys['ShiftLeft'])dolly.position.y-=sp;
@@ -237,7 +286,7 @@ function desktopMove(dt){if(renderer.xr.isPresenting)return;const sp=6*dt;const 
 
 /* ---------------- held object follow ---------------- */
 function updateHeld(dt){
-  if(dGrab.body&&haveLock){const p=frontPoint(2.2);moveGrab(dGrab,{x:p.x,y:p.y,z:p.z},dt);}
+  if(dGrab.body&&(haveLock||isTouch)){const p=frontPoint(2.2);moveGrab(dGrab,{x:p.x,y:p.y,z:p.z},dt);}
   for(let i=0;i<2;i++){const g=cGrabs[i];if(g.body){const ctrl=renderer.xr.getController(i);const wp=new THREE.Vector3();ctrl.getWorldPosition(wp);moveGrab(g,{x:wp.x,y:wp.y,z:wp.z},dt);}}
 }
 
