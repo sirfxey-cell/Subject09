@@ -23,7 +23,7 @@
  const COL = {quiet:['#3fae4a', '#7fe08a'], loud:['#b8932e', '#e8c558'], heard:['#c4201a', '#ff5040']};
  const draw = (n, m, st) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.62)'; g.fillRect(0, 0, w, h); N.px.text(g, st === 'heard' ? 'IT HEARS YOU' : st === 'loud' ? 'LOUD' : 'QUIET', w/2, 2, 1, COL[st][1], .5);
   for (let i = 0; i < SEG; i++){ g.fillStyle = i < n ? COL[st][0] : i >= m ? '#3a1210' : '#1d2a1c'; g.fillRect(2 + i*4, 11, 3, 5); } if (m < SEG){ g.fillStyle = '#e8e2c8'; g.fillRect(1 + m*4, 10, 1, 7); } };
- N.meter = dt => { const on = N.playing && S.go && !N.menuOn && !N.opt.nometer && !STL.on && !(N.shut && now() < N.shut);
+ N.meter = dt => { const on = N.playing && S.go && !N.menuOn && !N.opt.nometer && !(STG.def && STG.def.calm) && !STL.on && !(N.shut && now() < N.shut);
   if (!c){ if (!on) return; c = document.createElement('canvas'); c.width = w; c.height = h; c.id = 'loud'; c.setAttribute('aria-hidden', 'true'); g = c.getContext('2d'); $('hud').prepend(c); }
   if (mesh) mesh.visible = on && N.vr; const flat = on && !N.vr; c.style.display = flat ? 'block' : 'none'; if (!on){ red = 0; return; }
   if ((nx -= dt) < 0){ nx = .14; thr = ear(); } const v = Me.noise, over = v > thr; if (over) red = .4; else red -= dt; mark += (Math.min(thr, 1.2) - mark)*Math.min(1, dt*6);

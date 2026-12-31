@@ -1,7 +1,8 @@
-Music in Ozvyrn (reboot). All of it is people playing and singing, recorded long ago or by hand, then slowed, warped and crushed for this game.
+Music in Ozvyrn (reboot). All of it is people playing and singing, recorded long ago or by hand, then slowed, warped and crushed for this game. The last one is left alone.
 
 m_doll     "Poupee valsante" (Waltzing Doll, Poldini), violin by Maud Powell, 1910s. Public domain. From the Antique Phonograph Music Program, Free Music Archive.
 m_toys     "Children's Symphony" by Prince's Orchestra, 1910s. Public domain. From the Antique Phonograph Music Program, Free Music Archive.
 m_box      Real music boxes: "music box plays the mulberry bush" by unclesigmund, "boite a musique detraquee" by davidou, "winding noise music box" by charcrone. CC0, Freesound.
+m_hills    "Nostalgic Piano" by Rafael Krux, exactly as he wrote it. CC0, FreePD.
 
 Sound effects: see CREDITS.md in the main folder.

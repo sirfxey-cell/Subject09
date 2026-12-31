@@ -128,6 +128,7 @@ export class Room {
       const once = await this.sessionStart(!peers.length);
       this.send(ws, { t: 'hello', id: me.id, peers, once });
       this.broadcast({ t: 'join', peer: me.id }, ws);
+      if (d.ok && !me.own) this.send(ws, { t: 'nown' });
       if (me.own) { this.send(ws, { t: 'own' }); this.broadcast({ t: 'p', peer: me.id, patch: { _o: 1 } }, ws); }
     } else if (d.t === 'p' && me.joined && d.patch && typeof d.patch === 'object') {
       // presence lives in memory (socket attachments are limited to 2 KB, which big updates overflowed)
@@ -158,7 +159,7 @@ export class Room {
 }
 
 // ---------- Reports: players report others (with an optional video); the owner reviews them and picks a ban length ----------
-const OWNER_HASH = '0e8de4485b0160a2dd913e687f397e4e1cf26fcffea89513f80e42fc2f66d895';
+const OWNER_HASH = 'db2b1fb12f02c5985990f705589a524acf12a315cff17779920fdd35cca12943';
 const REASONS = ['Cheating or glitching', 'Harassment or bullying', 'Hate speech', 'Inappropriate behavior', 'Inappropriate name', 'Other'];
 const ITEMS = { c500: { price: '1.99', coins: 500 }, c1500: { price: '4.99', coins: 1500 }, c4000: { price: '9.99', coins: 4000 }, vip: { price: '4.99', vip: 31 } };
 const CHUNK = 1500000, MAX_VIDEO = 60000000, KEEP = 80, MAX_SB = 25000000, MAX_SK = 60000000;
@@ -168,8 +169,9 @@ async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new Text
 async function isOwnerCode(st, code) {
   if (typeof code !== 'string' || code.length < 3 || code.length > 64) return false;
   const h = await sha(code + '|s09-reports'), saved = await st.get('okey'); if (saved && saved === h) return true; // a cache HIT is a fast yes; a stale cache must fall through, never a false no
-  const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('subject09-owner-v1'), iterations: 150000 }, key, 256);
+  /* 100000 rounds is the most this server will do in one go; ask for more and it throws, and then nobody new can ever be let in. So: twice */
+  const enc = new TextEncoder(), round = async (raw, salt) => crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 100000 }, await crypto.subtle.importKey('raw', raw, 'PBKDF2', false, ['deriveBits']), 256);
+  const bits = await round(await round(enc.encode(code), 'subject09-owner-v1'), 'subject09-owner-v2');
   const hex = [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join(''); if (hex !== OWNER_HASH) return false;
   await st.put('okey', h); return true;
 }
