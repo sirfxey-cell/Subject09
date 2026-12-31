@@ -47,3 +47,8 @@ collection on GitHub. Released under [CC0](https://creativecommons.org/publicdom
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Changes for this game: the colour texture
 (`models/scare/head_col.jpg`) is repainted (veins, bruising, black eye sockets, a torn mouth, stitches), and in the game a
 hole is cut where the mouth is and the lower face is stretched open.
+
+## Speech
+
+`wh/ear/` holds the Vosk speech recognizer (vosk-browser by Ciaran O'Reilly, Vosk by Alpha Cephei) and the model `vosk-model-small-en-us-0.15` by Alpha Cephei, both under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They run on the player's own device. They are packed here but not changed.
