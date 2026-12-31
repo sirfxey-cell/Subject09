@@ -4,7 +4,7 @@
 'use strict';
 (() => { const E = N.end = {on:0, t:0, max:{got:5, bad:7, time:900}, n:{}, tok:-1, wait:0, q:null, log:[]}, T1 = 3.4, TF = 9.8, T2 = 13.2, T3 = 17.4, T4 = 22.4; let ops = 0, opT = 0, sayT = 0, mus = null, pic = null, pm = null, meshes = null, X = [], who9 = '', junk = null, fov0 = 0, R = Math.random;
 /* what counts as getting something wrong: what a place tells everybody when somebody did. The last word says whether that try was right */ const BAD = {bad:1, no:1, wrong:1, bang:1, dud:1, key:2, call:2, drawer:2}; E.isBad = x => Array.isArray(x) && BAD.hasOwnProperty(x[0]) && (BAD[x[0]] === 1 || x[2] === 0);
-const rec = id => E.n[id] || (E.n[id] = {got:0, bad:0}), fresh = () => { E.tok = STG.tok; E.n = {}; E.wait = E.max.time; E.q = null; E.selfT = 0; if (E.selfTo){ clearTimeout(E.selfTo); E.selfTo = 0; } };
+const rec = id => E.n[id] || (E.n[id] = {got:0, bad:0}), fresh = () => { E.tok = STG.tok; E.n = {}; E.wait = STG.def && STG.def.time || E.max.time; E.q = null; E.selfT = 0; if (E.selfTo){ clearTimeout(E.selfTo); E.selfTo = 0; } };
 /* counting. Everybody counts who was caught, so it is not forgotten when the host leaves; only the host knows who did what */
 const act = N.stageAct; N.stageAct = (id, k, x) => { who9 = id; try { return act(id, k, x); } finally { who9 = ''; } };
 const evt = N.stageEv; N.stageEv = (k, x) => { if (k === 'end'){ E.play(x); return true; } if (E.tok !== STG.tok) fresh(); if (k === 'caught' && Array.isArray(x)) rec(x[0]).got++; else if (k === 'se' && who9 && E.isBad(x)) rec(who9).bad++; return E.on ? true : evt(k, x); };
