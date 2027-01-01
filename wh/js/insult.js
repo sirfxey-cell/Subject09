@@ -64,8 +64,8 @@
 
   /* ---------- what it looks like to the others. It is over before anybody can say anything ---------- */
   /* they stop, their arms come out, the face goes, and the sound comes out of them. When it is over there is nobody in it */
-  const SC9 = 1.15, T9 = SC9 + .5; INS.tp = new Map(); INS.gone = id => { const b = bodies.get(id); if (!b || E.on || INS.tp.has(id)) return; const s = Math.random(), root = b.B.root, t0 = now(), P = b.P.clone(), yaw = b.B.yaw9 === undefined ? 0 : b.B.yaw9, o = {P, yaw, q:b.hq.clone(), k:0}; INS.tp.set(id, o); let t = 0, fl = 0; try { FX.realface && FX.realface(id, 99); } catch(e){} let h = null; try { AU.dropVoice(id); } catch(e){}
-    task(12, dt => { if (!bodies.has(id)) return true; t = now() - t0; o.k = clamp((t - .05)/.25, 0, 1); const w = clamp(t/SC9, 0, 1), hot = t > SC9 ? 1 : 0; if ((fl -= dt) < 0){ fl = N.opt.flash ? .3 : hot ? .045 : lerp(.28, .09, w); HZ.m.set(id, {a:(hot ? 5.5 : lerp(1.1, 3.2, w*w))*(N.opt.flash ? 1 : rnd(.8, 1.2)), s:Math.random() < .5 ? s : 1 - s, v:Math.random()*5 | 0}); o.tw = (hot ? .5 : .12)*rnd(-1, 1); } if (hot && !o.h){ o.h = 1; h = AU.play('curse2', {at:P, vol:1.5*N.loud(), near:6, wet:.1}); if (P.distanceTo(Me.pos) < 9){ N.buzz(0, 1, 500); N.buzz(1, 1, 500); } } return t >= T9; },
+  const SC9 = 1.15, T9 = SC9 + .85; INS.tp = new Map(); INS.gone = id => { const b = bodies.get(id); if (!b || E.on || INS.tp.has(id)) return; const s = Math.random(), root = b.B.root, t0 = now(), P = b.P.clone(), yaw = b.B.yaw9 === undefined ? 0 : b.B.yaw9, o = {P, yaw, q:b.hq.clone(), k:0}; INS.tp.set(id, o); let t = 0, fl = 0; try { FX.realface && FX.realface(id, 99); } catch(e){} let h = null; try { AU.dropVoice(id); } catch(e){}
+    task(12, dt => { if (!bodies.has(id)) return true; t = now() - t0; o.k = clamp((t - .05)/.25, 0, 1); const w = clamp(t/SC9, 0, 1), hot = t > SC9 ? 1 : 0; if ((fl -= dt) < 0){ fl = N.opt.flash ? .3 : hot ? .045 : lerp(.28, .09, w); HZ.m.set(id, {a:(hot ? 5.5 : lerp(1.1, 3.2, w*w))*(N.opt.flash ? 1 : rnd(.8, 1.2)), s:Math.random() < .5 ? s : 1 - s, v:Math.random()*5 | 0}); o.tw = (hot ? .5 : .12)*rnd(-1, 1); } if (hot && !o.h){ o.h = 1; h = AU.play('curse3', {at:P, vol:1.5*N.loud(), near:6, wet:.1}); if (P.distanceTo(Me.pos) < 9){ N.buzz(0, 1, 850); N.buzz(1, 1, 850); } } return t >= T9; },
       () => { INS.tp.delete(id); HZ.head.delete(id); HZ.m.delete(id); HZ.gone.add(id); INS.lost.add(id); h && h.stop && h.stop(.03); if (S.go) AU.play('poweroff1', {at:P, vol:.6, rate:1.6, near:4, dur:.3}); }); };
   /* arms straight out, looking at whoever is looking */ const hp9 = HZ.pose; HZ.pose = (id, b, hs, yaw, dt) => { b.B.yaw9 = yaw; const o = INS.tp.get(id); if (!o) return hp9(id, b, hs, yaw, dt); b.B.root.visible = true; const c = Math.cos(o.yaw), n = Math.sin(o.yaw), arm = s => { const d = .30 + .46*o.k, y = lerp(-.55, -.22, o.k); return V3(o.P.x + s*d*c, o.P.y + y, o.P.z - s*d*n); }; b.B.flat = true; b.B.hqs = [null, null]; b.B.dirs = [V3(-c, 0, n), V3(c, 0, -n)]; b.B.vel.set(0, 0, 0); b.B.last.copy(o.P); o.q.slerp(lookQ(o.P, Me.pos, o.tw || 0), Math.min(1, dt*10)); if (o.y0 === undefined) o.y0 = o.P.y; /* and it stands up properly, for once */ o.P.y = lerp(o.y0, 1.31, o.k); b.B.pose(o.P, o.q, [arm(-1), arm(1)], o.yaw, 0, dt); if (b.tm) b.tm.visible = false; return true; };
   INS.lost = new Set();
@@ -80,20 +80,20 @@
     /* everyone else stops, turns, and wears it */
     (typeof all === 'function' ? all() : []).forEach(id => { if (id === me() || !bodies.has(id)) return; freezeId(id); if (N.hz){ N.hz.head.set(id, {k:'look', t:0, s:999}); } try { FX.realface && FX.realface(id, 999); } catch(e){} });
     let done = 0; const fin = () => { if (done) return; done = 1; INS.finale(mx, mz); };
-    /* nothing at all for a moment, and then half a second of it */ try { AU.load('curse2'); } catch(e){}
+    /* nothing at all for a moment, and then not even a second of it */ try { AU.load('curse3'); } catch(e){}
     INS.to = setTimeout(fin, SC9*1000);
   };
 
   INS.finale = (mx, mz) => {
     clearTimeout(INS.to);
     const px = mx === undefined ? Me.pos.x - Math.sin(Me.yaw) * 6 : mx, pz = mz === undefined ? Me.pos.z - Math.cos(Me.yaw) * 6 : mz;
-    try { AU.play('curse2', {vol:1.15 * N.loud(), top:1, wet:0}); } catch(e){}
+    try { AU.play('curse3', {vol:1.15 * N.loud(), top:1, wet:0}); } catch(e){}
     try { if (typeof runStart === 'function') runStart([px, pz, me(), 9.4, Math.random() * 6 | 0, 0, 1]); } catch(e){}
     faceRush();
     const boom = () => { try { E.kill(); } catch(e){ faceShow(0); quietShow(0); INS.on = 0; } };
     let fired = 0; const crash1 = () => { if (fired) return; fired = 1; boom(); };
     /* the world warps and comes apart under the jumpscare, then the tab dies */
-    try { if (E && typeof E.rip === 'function'){ E.rip(.5, crash1); setTimeout(crash1, 900); } else setTimeout(crash1, 900); } catch(e){ setTimeout(crash1, 900); }
+    try { if (E && typeof E.rip === 'function'){ E.rip(.82, crash1); setTimeout(crash1, 1250); } else setTimeout(crash1, 900); } catch(e){ setTimeout(crash1, 900); }
   };
 
   /* a freeze that does not depend on distort's private binding */
