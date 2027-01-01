@@ -1,7 +1,7 @@
 /* Something you were not meant to be shown. It fills everything for less time than it takes to understand it. */
 'use strict';
 (() => { const F9 = N.flesh = {nx:0, n:0, gap:[42, 125], last:-1, bag:[]}; let im = null, tx = null, cv = null, g3 = null;
-const pre = () => { if (im) return; im = new Image(); im.src = 'wh/img/flash5.jpg?v=1'; if (N.vr || N.headset){ tx = new THREE.TextureLoader().load('wh/img/flash5.jpg?v=1', t => { try { N.gl.initTexture(t); } catch(e){} }); tx.generateMipmaps = false; tx.minFilter = THREE.LinearFilter; } };
+const pre = () => { if (im) return; im = new Image(); im.src = 'wh/img/flash5.jpg?v=3'; if (N.vr || N.headset){ tx = new THREE.TextureLoader().load('wh/img/flash5.jpg?v=3', t => { try { N.gl.initTexture(t); } catch(e){} }); tx.generateMipmaps = false; tx.minFilter = THREE.LinearFilter; } };
 const busy = () => !S.go || S.clr || !STG.def || STG.def.calm || N.menuOn || MON.jr || STL.on || Me.frozen > .2 || N.ins && N.ins.on || N.end && N.end.on || LOCK9.on() && STG.n === 1 || document.hidden;
 /* each of them once before any of them twice */ const pick = () => { if (!F9.bag.length) F9.bag = [...Array(5).keys()].sort(() => Math.random() - .5); return F9.bag.pop(); };
 const off = () => { if (cv) cv.style.display = 'none'; if (g3){ N.scene.remove(g3); g3.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); g3 = null; } };

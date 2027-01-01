@@ -2,7 +2,7 @@
    Every one ends in a corridor made of the next one, and the next one begins in that same corridor, so you walk the whole way and never see the join.
    The layout is different every game: it comes out of the number the host picked. */
 'use strict';
-(() => { const X = OX, CW = .7, CH = 2.3, CL = 14, TK = .1, FC = [.020, .022, .019], U1 = 1.6;
+(() => { const X = OX, CW = .7, CH = 2.3, CL = 14, TK = .1, FC = [0, 0, 0], U1 = 1.6;
 /* ---------- what they are made of ---------- */
 const noise = (g, w, h, s, b, v) => { const r = N.rng(s); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const k = (r() - .5)*v; px(g, 'rgb(' + b.map(q => clamp(q + k, 0, 255) | 0).join() + ')', x, y, 1, 1); } }, tx = (w, h, s, b, v, f, gr) => () => N.paint(w, h, g => { noise(g, w, h, s, b, v); const r = N.rng(s + 1); if (f) f(g, r, w, h); grime(g, w, h, s + 2, w*h*(gr === undefined ? .03 : gr) | 0, .25); }), same = k => () => N.T[k];
 /* concrete that has been wet for years, and metal that has been left. Every one of them is one of these, done again a little differently */ const FAM = {
@@ -59,7 +59,7 @@ const build = function(K){ const d = this, {nx, nz, c, h, n} = d, D = nz*c, R = 
   P.take(3, 1).forEach(q => { if (R() < .6) chair(q, R()*6.28); });
   chunk(); };
 /* ---------- the list ---------- */
-const OBJ = {lev:(d, q) => { let k = 0; for (let i = 0; i < d.q; i++) k += q.lv >> i & 1; return d.q > 1 ? 'Find ' + d.q + ' levers with a red light and pull them. (' + k + ' of ' + d.q + ')' : 'Find the lever with the red light and pull it.'; }, keys:d => { let k = 0; for (let i = 0; i < d.q; i++) k += S.f[i] === 'k' ? 1 : 0; return d.q > 1 ? 'Find ' + d.q + ' glowing pieces and put them in the wall by the way out. (' + k + ' of ' + d.q + ')' : 'Find the glowing piece and put it in the wall by the way out.'; }};
+const OBJ = {lev:(d, q) => { let k = 0; for (let i = 0; i < d.q; i++) k += q.lv >> i & 1; return d.q > 1 ? 'Find ' + d.q + ' levers with a blinking light and pull them. (' + k + ' of ' + d.q + ')' : 'Find the lever with the blinking light and pull it.'; }, keys:d => { let k = 0; for (let i = 0; i < d.q; i++) k += S.f[i] === 'k' ? 1 : 0; return d.q > 1 ? 'Find ' + d.q + ' glowing pieces and put them in the wall by the way out. (' + k + ' of ' + d.q + ')' : 'Find the glowing piece and put it in the wall by the way out.'; }};
 const ready = q => { if (!q.op){ q.op = 1; dirty = true; tell('op'); PR.hear('machine', V3(STG.def.EXx, 1, -STG.def.D), .8, ''); } };
 const MAZE = o => { const d = Object.assign({c:1.6, h:2.4, first:'', maze:1, fog:15, fogC:FC, spots:60, time:1500, still:{}, reach:[], start:[X, 10.5, 0], circ:{ST:0, MZ:2, EX:1}, bed:[['hum1', .16, .5 + (o.n % 5)*.05], [o.n % 2 ? 'room1' : 'vent1', .3, .45]],
   q0:() => ({op:o.k ? 0 : 1, lv:0, s:0}), build,
