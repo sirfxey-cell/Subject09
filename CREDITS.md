@@ -30,6 +30,9 @@ hum, and the hand taps on the floor and walls (`tap*`, `gunshot*`, `dryfire*`, `
 (https://filmcow.itch.io/filmcow-sfx), cut, layered and converted to mono MP3 for this game. The gunshots are new mixes of
 FilmCow recordings (a pop and a heavy body fall, pitched down, with echo).
 
+The loud ones (`rarescream`, `scream1`, `scream2`, `screech1`, `screech2`, `creature1`) have no screaming in them any more: they are new
+mixes of the recordings credited above (strings, scraped metal, chains, doors, thuds and growls), slowed down and driven hard.
+
 The voices of the monsters and figures (`v_*`) are new mixes made for this game from the recordings credited above: slowed, bent,
 ring-modulated and layered. The tool that makes them is `wh/tools/voices.py`.
 
@@ -37,9 +40,9 @@ ring-modulated and layered. The tool that makes them is `wh/tools/voices.py`.
 
 "Level Up" and "Waiting Room" were made for this game with Suno (Pro plan).
 
-`airvent.mp3`, `rarebreath.mp3`, `screech1.mp3`, `screech2.mp3` and `rarescream.mp3` are new mixes made for this game from
+`airvent.mp3` and `rarebreath.mp3` are new mixes made for this game from
 CC0 recordings: Ben Burnes ("bb - Fans and Drones", "BB_Retail Therapy Sample Pack", "BB_2HTC Samples Vol 4") and
-rubberduck's "80 CC0 creature SFX" / "80 CC0 creature SFX 2" (screams, howl, breaths), found through the free-sfx-library
+rubberduck's "80 CC0 creature SFX" / "80 CC0 creature SFX 2" (howl, breaths), found through the free-sfx-library
 collection on GitHub. Released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 ## Supplied by the game's director
