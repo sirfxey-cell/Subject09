@@ -51,7 +51,7 @@
   /* 0 nothing, 1 they are talking about it, 2 they are running it down. how: it is close enough that "it" and "you" can only mean the one thing */
   const judge = INS.judge = (raw, how) => { const t = ' ' + String(raw || '').toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/([fsb])\*+(ck|ch|t)?/g, (m, a, z) => a === 'f' ? 'fuck' : a === 's' ? 'shit' : 'bitch').replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ') + ' '; if (ABOUT.test(t)) return 2; if (how && (TOYOU.test(t) || NEAR.test(t))) return 2; return NAMED.test(t) ? 1 : 0; };
   /* some places have something in them that is not on the list of things that walk */ const near9 = () => { const m = monNear(), a = STG.def && STG.def.anom && STG.def.anom(); return a && (!m || a[3] < m[3]) ? a : m; };
-  let said = 0; const heard = raw => { if (INS.on || E.on || !S.go || N.menuOn || STG.def && STG.def.calm || !may() || Me.frozen > .4 && !N.nest.on) return 0; const m = near9(), v = judge(raw, !!m && (m[3] < 17 || m[2] === 'hunt' || m[2] === 'alert')); if (v === 2){ INS.play(m ? m[0] : undefined, m ? m[1] : undefined); return 2; } if (v && now() > said){ said = now() + 6; /* it knows its name */ N.act('ins', 1); } return v; };
+  let said = 0; const heard = raw => { if (INS.on || E.on || !S.go || N.menuOn || STG.def && STG.def.calm || !may() || Me.frozen > .4) return 0; const m = near9(), v = judge(raw, !!m && (m[3] < 17 || m[2] === 'hunt' || m[2] === 'alert')); if (v === 2){ INS.play(m ? m[0] : undefined, m ? m[1] : undefined); return 2; } if (v && now() > said){ said = now() + 6; /* it knows its name */ N.act('ins', 1); } return v; };
 
   /* ---------- the listener. It says so before you start, and there is a switch for it in the settings ---------- */
   /* on a phone or a headset it is a lot to fetch, so there it waits to be asked */ const SMALL = N.headset || N.isTouch || /Android|iPhone|iPad|iPod|Oculus|Quest/i.test(navigator.userAgent), may = () => SMALL ? N.opt.hear9 === true : N.opt.monhear !== false, can = () => EAR.can() && !EAR.no; INS.can = EAR.can();
@@ -63,9 +63,11 @@
   const _set = N.settings; N.settings = () => { const L = _set(), i = L.findIndex(q => q[0] === 'MICROPHONE'); L.splice(i + 1, 0, ['MONSTER HEARS YOU', !EAR.can() ? 'NOT IN THIS BROWSER' : EAR.no ? 'NO MICROPHONE' : !may() ? 'OFF' : EAR.st === 'load' ? 'GETTING READY' : 'ON', () => { const on9 = !may(); if (SMALL){ N.opt.hear9 = on9; if (on9) N.say('It downloads about 45 MB, once. Then it can hear you.', 6); } else N.opt.monhear = on9; EAR.no = 0; INS.blocked = 0; if (!may()) INS.stop(); rest(); }]); return L; };
 
   /* ---------- what it looks like to the others. It is over before anybody can say anything ---------- */
-  const T9 = 1.25; INS.gone = id => { const b = bodies.get(id); if (!b || E.on) return; const s = Math.random(), root = b.B.root; let t = 0, fl = 0, hit = 0; const at = () => (bodies.get(id) || b).P; const hd = {k:'look', t:0, s:9, a:0, sp:16}, t0 = now(); HZ.head.set(id, hd);
-    task(9, dt => { if (!bodies.has(id)) return true; t = now() - t0; const k = clamp(t/T9, 0, 1); if ((fl -= dt) < 0){ fl = N.opt.flash ? .22 : lerp(.12, .035, k); HZ.m.set(id, {a:lerp(.9, 5.5, k*k)*(N.opt.flash ? 1 : rnd(.75, 1.25)), s:Math.random() < .5 ? s : 1 - s, v:Math.random()*5 | 0}); hd.a = rnd(-1.5, 1.5)*k; } root.scale.set(1 + rnd(-.18, .18)*k, 1 + rnd(-.05, .30)*k, 1 + rnd(-.18, .18)*k); if (!hit){ hit = 1; const p = at(), o = {at:p, near:5, wet:.5, dur:T9, muffle:W.clear(Me.pos, p) ? 14000 : 1800}; AU.play('screech1', Object.assign({vol:1.3*N.loud(), rate:1.25, drive:6}, o)); AU.play('screech2', Object.assign({vol:1.2*N.loud(), rate:1.6, drive:7}, o)); AU.play('rarescream', Object.assign({vol:1.1*N.loud(), rate:1.5, drive:5}, o)); const d = p.distanceTo(Me.pos); if (d < 9){ N.buzz(0, 1, T9*1000); N.buzz(1, 1, T9*1000); } } return t >= T9; },
-      () => { /* snap */ root.scale.set(1, 1, 1); HZ.head.delete(id); HZ.m.delete(id); HZ.gone.add(id); INS.lost.add(id); try { AU.dropVoice(id); } catch(e){} if (S.go){ const p = at(); AU.play('crack1', {at:p, vol:1, rate:.8, near:5, wet:.3}); AU.play('poweroff1', {at:p, vol:.6, rate:1.6, near:4, dur:.3}); } }); };
+  /* they stop, their arms come out, the face goes, and the sound comes out of them. When it is over there is nobody in it */
+  const T9 = 6.05, SC9 = 3.88; INS.tp = new Map(); INS.gone = id => { const b = bodies.get(id); if (!b || E.on || INS.tp.has(id)) return; const s = Math.random(), root = b.B.root, t0 = now(), P = b.P.clone(), yaw = b.B.yaw9 === undefined ? 0 : b.B.yaw9, o = {P, yaw, q:b.hq.clone(), k:0}; INS.tp.set(id, o); let t = 0, fl = 0; try { FX.realface && FX.realface(id, 99); } catch(e){} const h = AU.play('curse1', {at:P, vol:1.5*N.loud(), near:6, wet:.15}); try { AU.dropVoice(id); } catch(e){}
+    task(12, dt => { if (!bodies.has(id)) return true; t = now() - t0; o.k = clamp((t - .15)/.5, 0, 1); const w = clamp(t/SC9, 0, 1), hot = t > SC9 ? 1 : 0; if ((fl -= dt) < 0){ fl = N.opt.flash ? .3 : hot ? .045 : lerp(.28, .09, w); HZ.m.set(id, {a:(hot ? 5.5 : lerp(1.1, 3.2, w*w))*(N.opt.flash ? 1 : rnd(.8, 1.2)), s:Math.random() < .5 ? s : 1 - s, v:Math.random()*5 | 0}); o.tw = (hot ? .5 : .12)*rnd(-1, 1); } if (hot && !o.h){ o.h = 1; if (P.distanceTo(Me.pos) < 9){ N.buzz(0, 1, 1800); N.buzz(1, 1, 1800); } } return t >= T9; },
+      () => { INS.tp.delete(id); HZ.head.delete(id); HZ.m.delete(id); HZ.gone.add(id); INS.lost.add(id); h && h.stop && h.stop(.03); if (S.go) AU.play('poweroff1', {at:P, vol:.6, rate:1.6, near:4, dur:.3}); }); };
+  /* arms straight out, looking at whoever is looking */ const hp9 = HZ.pose; HZ.pose = (id, b, hs, yaw, dt) => { b.B.yaw9 = yaw; const o = INS.tp.get(id); if (!o) return hp9(id, b, hs, yaw, dt); b.B.root.visible = true; const c = Math.cos(o.yaw), n = Math.sin(o.yaw), arm = s => { const d = .30 + .46*o.k, y = lerp(-.55, -.22, o.k); return V3(o.P.x + s*d*c, o.P.y + y, o.P.z - s*d*n); }; b.B.flat = true; b.B.hqs = [null, null]; b.B.dirs = [V3(-c, 0, n), V3(c, 0, -n)]; b.B.vel.set(0, 0, 0); b.B.last.copy(o.P); o.q.slerp(lookQ(o.P, Me.pos, o.tw || 0), Math.min(1, dt*10)); if (o.y0 === undefined) o.y0 = o.P.y; /* and it stands up properly, for once */ o.P.y = lerp(o.y0, 1.31, o.k); b.B.pose(o.P, o.q, [arm(-1), arm(1)], o.yaw, 0, dt); if (b.tm) b.tm.visible = false; return true; };
   INS.lost = new Set();
   const act9 = N.stageAct; N.stageAct = (who, k, x) => { if (k !== 'ins') return act9(who, k, x); if (x === 2){ emit('ins', '*', who); return true; } const p = posOf(who); if (p && now() > (INS.hr || 0)){ INS.hr = now() + 3; PR.hear('voice', p, .75, who); PR.hear('slam', p, .5, who); } return true; };
   const ev9 = N.stageEv; N.stageEv = (k, x) => { if (k === 'ins'){ if (typeof x === 'string' && x !== me()) INS.gone(x); return true; } return ev9(k, x); };
@@ -78,20 +80,19 @@
     /* everyone else stops, turns, and wears it */
     (typeof all === 'function' ? all() : []).forEach(id => { if (id === me() || !bodies.has(id)) return; freezeId(id); if (N.hz){ N.hz.head.set(id, {k:'look', t:0, s:999}); } try { FX.realface && FX.realface(id, 999); } catch(e){} });
     let done = 0; const fin = () => { if (done) return; done = 1; INS.finale(mx, mz); };
-    try { AU.play('insultvoice', {vol:1 * N.loud(), top:1, wet:.12, end:fin}); } catch(e){}
-    INS.to = setTimeout(fin, 11600);
+    /* two small noises, nothing at all, and then it starts. That is when it comes */ try { AU.play('curse1', {vol:1.1 * N.loud(), top:1, wet:0}); } catch(e){}
+    INS.to = setTimeout(fin, SC9*1000);
   };
 
   INS.finale = (mx, mz) => {
     clearTimeout(INS.to);
     const px = mx === undefined ? Me.pos.x - Math.sin(Me.yaw) * 6 : mx, pz = mz === undefined ? Me.pos.z - Math.cos(Me.yaw) * 6 : mz;
-    try { AU.play('rarescream', {at:V3(px, 1.4, pz), vol:.95 * N.loud(), top:1, wet:.12, rate:.9, drive:5}); } catch(e){}
     try { if (typeof runStart === 'function') runStart([px, pz, me(), 9.4, Math.random() * 6 | 0, 0, 1]); } catch(e){}
     faceRush();
     const boom = () => { try { E.kill(); } catch(e){ faceShow(0); quietShow(0); INS.on = 0; } };
     let fired = 0; const crash1 = () => { if (fired) return; fired = 1; boom(); };
     /* the world warps and comes apart under the jumpscare, then the tab dies */
-    try { if (E && typeof E.rip === 'function'){ E.rip(1.6, crash1); setTimeout(crash1, 2800); } else setTimeout(crash1, 900); } catch(e){ setTimeout(crash1, 900); }
+    try { if (E && typeof E.rip === 'function'){ E.rip(2.1, crash1); setTimeout(crash1, 2900); } else setTimeout(crash1, 900); } catch(e){ setTimeout(crash1, 900); }
   };
 
   /* a freeze that does not depend on distort's private binding */

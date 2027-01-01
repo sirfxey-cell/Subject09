@@ -2,7 +2,7 @@
 'use strict';
 (() => { const X = OX, NF = 13, SW = [[-9.85, -5.4, 'e'], [9.85, -12, 'w'], [-9.85, -20.6, 'e'], [9.85, -26.4, 'w']], OFFS = 1.7, nP = q => { let n = 0; for (let i = 0; i < 4; i++) n += q.p >> i & 1; return n; };
 const HOME = [[-5, -5], [4.6, -4.4], [0, -8.6], [-6.6, -10.4], [5.4, -10], [-2.6, -13.8], [3, -15.4], [-6.8, -16.4], [6.8, -18.6], [0, -20.2], [-4.4, -24], [4.4, -24.4], [0, -27.6]];
-stage({n:24, name:'THE WAXWORKS', first:'', start:[X, 3, 0], fog:15, fogC:[.024, .014, .014], spots:50, circ:{ST:0, WX:1, EX:5}, still:{doors:[1]}, bed:[['room1', .5, .4], ['m_doll', .06, .35, X, 3, -16], ['hum1', .12, .6]], mons:[], reach:[], itWhen:q => !!q.op,
+stage({n:24, name:'THE WAXWORKS', first:'', start:[X, 3, 0], fog:15, fogC:[.024, .014, .014], spots:50, circ:{ST:0, WX:1, EX:5}, still:{doors:[1]}, bed:[['room1', .5, .4], ['m_doll', .06, .35, X, 3, -16], ['hum1', .12, .6]], mons:[], reach:[],
   q0:() => ({p:0, op:0, k:0, w:null}),
   build(K){ const {B, room, H, rod, sign, lamp, thing, prop, cyl, pic} = K, G = {quad:(...a) => K.G.quad(...a), box:(...a) => K.G.box(...a)}, R = N.rng((S.sd || 1) + 2424); lamp(X, 2.4, 2, 0, 6.5, 1, 'ST'); for (let i = 0; i < 8; i++) lamp(X + (i % 2 ? 5 : -5), 3.3, -4 - (i >> 1)*7.4, 1 + (i % 4 > 1 ? 1 : 0), 8, .95, 'WX'); SW.forEach(([a, z]) => lamp(X + a*.93, 1.9, z, 3, 3.6, .8, 'WX')); lamp(X, 2.4, -35.6, 5, 7, 1.1, 'EX');
     H.push({id:0, axis:'z', at:-.1, c:X}, {id:1, axis:'z', at:-32.1, c:X}); room('ST', X - 3, X + 3, 0, 4.8, 2.8, 'carpet', 'paper', 'ceil'); K.chunk(); room('WX', X - 10, X + 10, -32, -.2, 3.9, 'carpet', 'paper', 'ceil'); K.doors(); K.chunk(); room('EX', X - 1.8, X + 1.8, -40, -32.2, 2.7, 'wetc', 'brk', 'conc'); K.chunk();

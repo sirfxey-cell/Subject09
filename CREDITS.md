@@ -1,5 +1,7 @@
 # Credits
 
+The same list, in full, runs at the end of the game.
+
 **Ozvyrn is made by BADGORILLA, owner of Veltrix Studios**: creator, director and lead designer; game design, story and
 writing; every game mode; monsters, faces and jumpscares; maps and levels; art direction, sound direction and music;
 programming, multiplayer and VR; testing and community.
@@ -39,6 +41,16 @@ ring-modulated and layered. The tool that makes them is `wh/tools/voices.py`.
 CC0 recordings: Ben Burnes ("bb - Fans and Drones", "BB_Retail Therapy Sample Pack", "BB_2HTC Samples Vol 4") and
 rubberduck's "80 CC0 creature SFX" / "80 CC0 creature SFX 2" (screams, howl, breaths), found through the free-sfx-library
 collection on GitHub. Released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+## Supplied by the game's director
+
+`curse1` (the sound when you insult a monster) is cut from a clip found online, and the six faces in `wh/img/heads.png` are from pictures found online.
+Who made them is not known. If one of them is yours, tell Veltrix Studios and it will be credited or taken out.
+`wallchant` is a recording of the plainchant "Dies irae", singers unknown, slowed, reversed and distorted.
+
+## Models, rooms, props and the other monsters
+
+Made for this game by Veltrix Studios.
 
 ## Jumpscare head
 

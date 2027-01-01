@@ -6,18 +6,12 @@
  /* the quietest you would have to be more than, for this one to notice */
  const least = (d, w, min, from) => { for (let n = from; n < 1.001; n += .02) if (carry(n, d, w) > min) return n; return NONE; };
  const near = r => { const d = Math.hypot(r.x - Me.pos.x, r.z - Me.pos.z), n = STG.def.n, q = S.q || {}; if (d > 27.2) return NONE; const w = W.clear(V3(r.x, 1.3, r.z), V3(Me.pos.x, 1.2, Me.pos.z)) ? 1 : .62, any = least(d, w, .045, .10);
-  if (r.k === 'it'){
-   if (r.st === 'hunt') return d < 16 ? .10 : any;
-   if (n === 30 && !q.op) return d < 17 ? .15/(d < 3 ? 1.5 : d < 7 ? 1 : .55) : NONE;
-   if (n === 29 && !q.op) return r.st === 'sniff' && d < 6 ? .16 : NONE;
-   if (n === 25 && !q.op) return d < 4 ? .10 : d < 9 ? .30 : NONE;
-   return d < 11 ? Math.min(any, IT.conf.thr) : any; }
-  if (r.k === 'stilt') return d < 1.5 ? Math.min(any, .14) : any;
+  if (r.k === 'eyes'){ if (n === 30 && !q.op) return d < 17 ? .15/(d < 3 ? 1.5 : d < 7 ? 1 : .55) : NONE; if (n === 29 && !q.op) return r.st === 'sniff' && d < 6 ? .16 : NONE; return NONE; }
   if (r.k === 'maw') return least(d, w, .2, .42);
   if (r.k === 'knot') return r.st === 'sniff' && d < 2.6 && w === 1 ? .30 : NONE;
   if (r.k === 'choir') return r.st === 'idle' ? least(d, w, .10, .10) : NONE;
   return NONE; };
- const ear = N.ear = () => { if (N.nest.on) return N.nest.v ? NONE : N.nest.st === 1 ? .13 : .10; if (S.clr || STL.on || now() < MON.quiet || MON.imm[me()] > now()) return NONE; let t = NONE; MON.rig.forEach(r => { t = Math.min(t, near(r)); });
+ const ear = N.ear = () => { if (S.clr || STL.on || now() < MON.quiet || MON.imm[me()] > now()) return NONE; let t = NONE; MON.rig.forEach(r => { t = Math.min(t, near(r)); });
   if (STG.def.n === 23 && S.q && !S.q.op && Me.pos.z < -.3 && Me.pos.z > -26 && Math.abs(Me.pos.x - OX) < 6.2) t = Math.min(t, .16); return t; };
  const w = 104, h = 18, SEG = 25; let c = null, g = null, tex = null, mesh = null, key = '', nx = 0, thr = NONE, mark = 1.2, red = 0;
  const COL = {quiet:['#3fae4a', '#7fe08a'], loud:['#b8932e', '#e8c558'], heard:['#c4201a', '#ff5040']};
