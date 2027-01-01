@@ -44,7 +44,7 @@ collection on GitHub. Released under [CC0](https://creativecommons.org/publicdom
 
 ## Supplied by the game's director
 
-`curse3` (the sound when you insult a monster) is cut from a clip found online, and the six faces in `wh/img/heads.png` and the one in `wh/img/insult2.jpg` (and the torn versions in `wh/img/flesh.jpg`) are from pictures found online.
+`curse3` (the sound when you insult a monster) is cut from a clip found online, and the six faces in `wh/img/heads.png` and the one in `wh/img/insult2.jpg` (and the five that flash up, in `wh/img/flash5.jpg`) are from pictures found online.
 Who made them is not known. If one of them is yours, tell Veltrix Studios and it will be credited or taken out.
 `wallchant` is a recording of the plainchant "Dies irae", singers unknown, slowed, reversed and distorted.
 
