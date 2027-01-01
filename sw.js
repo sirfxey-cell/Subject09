@@ -1,4 +1,4 @@
-const C='s09-v289',FILES=['./','index.html','next/','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','config.js?v=3','net-ws.js?v=9','s9m.js?v=6'];
+const C='s09-v290',FILES=['./','index.html','next/','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','config.js?v=3','net-ws.js?v=9','s9m.js?v=6'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim();});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||e.request.url.includes('/wh/ear/')||e.request.url.includes('version.txt'))return;const p=new URL(e.request.url).pathname,home=e.request.mode==='navigate'&&(p==='/'||p==='/index.html');/* the front page is always asked for fresh */e.respondWith((home?fetch(e.request.url,{cache:'no-cache'}):fetch(e.request)).then(r=>{if(r.ok&&new URL(e.request.url).origin===location.origin){const cl=r.clone();caches.open(C).then(c=>c.put(e.request,cl));}return r;}).catch(()=>caches.match(e.request)));});
