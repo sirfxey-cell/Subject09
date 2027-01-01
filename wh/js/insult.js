@@ -6,10 +6,12 @@
   const E = N.end, INS = N.ins = {on:0, recOn:false, rec:null, started:0};
 
   /* ---------- the face, up in front of you ---------- */
-  let fEl = null;
-  const faceEl = () => { if (!fEl){ fEl = document.createElement('div'); fEl.id = 'insface'; fEl.style.cssText = 'position:fixed;left:50%;top:31%;transform:translate(-50%,-50%) scale(.25);height:50vh;max-height:430px;width:auto;opacity:0;pointer-events:none;z-index:7;background:#000;box-shadow:0 0 16vmin 11vmin #000;transition:opacity .22s linear, transform .45s cubic-bezier(.18,.82,.25,1)'; const img = document.createElement('img'); img.src = 'wh/img/insult.png?v=1'; img.alt = ''; img.style.cssText = 'height:100%;width:auto;display:block;image-rendering:auto'; fEl.appendChild(img); (document.body || document.documentElement).appendChild(fEl); } return fEl; };
-  const faceShow = v => { const e = faceEl(); if (v){ e.style.transition = 'opacity .22s linear, transform .45s cubic-bezier(.18,.82,.25,1)'; e.style.opacity = '1'; e.style.transform = 'translate(-50%,-50%) scale(1)'; } else { e.style.opacity = '0'; e.style.transform = 'translate(-50%,-50%) scale(.25)'; } };
-  const faceRush = () => { const e = faceEl(); e.style.transition = 'transform .55s ease-in, opacity .55s linear'; e.style.transform = 'translate(-50%,-50%) scale(3.4)'; };
+  let fEl = null; const RAT = 1.274;
+  const faceEl = () => { if (!fEl){ fEl = document.createElement('div'); fEl.id = 'insface'; fEl.style.cssText = 'position:fixed;left:50%;top:31%;transform:translate(-50%,-50%) scale(.25);height:50vh;max-height:430px;width:auto;opacity:0;pointer-events:none;z-index:7;background:#000;box-shadow:0 0 16vmin 11vmin #000;transform-origin:60% 24%;transition:opacity .22s linear, transform .45s cubic-bezier(.18,.82,.25,1)'; const img = document.createElement('img'); img.src = 'wh/img/insult2.jpg?v=1'; img.alt = ''; img.style.cssText = 'height:100%;width:auto;display:block;image-rendering:auto'; fEl.appendChild(img); (document.body || document.documentElement).appendChild(fEl); } return fEl; };
+  /* a page cannot be seen from inside a headset, so in there it hangs in the air in front of you, with the same words under it */
+  let t9 = null; const pre9 = () => t9 || (t9 = new THREE.TextureLoader().load('wh/img/insult2.jpg?v=1', t => { try { N.gl.initTexture(t); } catch(e){} })); let f3 = null; const face3 = v => { if (!N.vr && v) return; if (!v){ if (f3){ N.scene.remove(f3.g); f3.T[1].dispose(); f3.L.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); f3 = null; } return; } if (f3) return; const mk = (geo, o, n) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial(Object.assign({transparent:true, opacity:0, depthTest:false, depthWrite:false, fog:false}, o))); m.renderOrder = n; m.frustumCulled = false; return m; }, T = [pre9(), new THREE.CanvasTexture(quietEl().firstChild)]; T[1].magFilter = THREE.NearestFilter; T[1].minFilter = THREE.LinearFilter; const L = [mk(new THREE.SphereGeometry(3, 16, 12), {color:0, side:THREE.BackSide}, 95), mk(new THREE.PlaneGeometry(.78, .78*RAT), {map:T[0]}, 96), mk(new THREE.PlaneGeometry(.62, .16), {map:T[1]}, 97)], g = new THREE.Group(); L.forEach(m => g.add(m)); L[2].position.y = -.46; N.scene.add(g); const o = f3 = {g, L, T, t:0, r:0, yaw:Me.yaw}; task(8, dt => { if (f3 !== o) return true; o.t += dt; if (o.go) o.r = Math.min(1, o.r + dt/.8); const k = Math.min(1, o.t/.22), a = Math.atan2(Math.sin(Me.yaw - o.yaw), Math.cos(Me.yaw - o.yaw)); o.yaw += a*Math.min(1, dt*9); g.position.copy(Me.pos); g.rotation.y = o.yaw; const z = -lerp(1.15, .34, o.r*o.r); L[1].position.z = z; L[2].position.z = z + .02; L[1].position.y = -.24*o.r*o.r; L[1].position.x = o.go && !N.opt.flash ? rnd(-.012, .012) : 0; L[0].material.opacity = k; L[1].material.opacity = k; L[2].material.opacity = k*(1 - o.r); return false; }); };
+  const faceShow = v => { face3(v); const e = faceEl(); if (v){ e.style.transition = 'opacity .22s linear, transform .45s cubic-bezier(.18,.82,.25,1)'; e.style.opacity = '1'; e.style.transform = 'translate(-50%,-50%) scale(1)'; } else { e.style.opacity = '0'; e.style.transform = 'translate(-50%,-50%) scale(.25)'; } };
+  const faceRush = () => { if (f3) f3.go = 1; const e = faceEl(); e.style.transition = 'transform .55s ease-in, opacity .55s linear'; e.style.transform = 'translate(-50%,-50%) scale(3.4)'; };
 
   /* low-quality red Arial "be quiet", lowercase, like the out-of-time screen */
   let qEl = null;
@@ -86,9 +88,7 @@
 
   INS.finale = (mx, mz) => {
     clearTimeout(INS.to);
-    const px = mx === undefined ? Me.pos.x - Math.sin(Me.yaw) * 6 : mx, pz = mz === undefined ? Me.pos.z - Math.cos(Me.yaw) * 6 : mz;
     try { AU.play('curse3', {vol:1.15 * N.loud(), top:1, wet:0}); } catch(e){}
-    try { if (typeof runStart === 'function') runStart([px, pz, me(), 9.4, Math.random() * 6 | 0, 0, 1]); } catch(e){}
     faceRush();
     const boom = () => { try { E.kill(); } catch(e){ faceShow(0); quietShow(0); INS.on = 0; } };
     let fired = 0; const crash1 = () => { if (fired) return; fired = 1; boom(); };
@@ -99,8 +99,8 @@
   /* a freeze that does not depend on distort's private binding */
   const freezeId = id => { try { if (N.hz && !N.hz.f.has(id)) N.hz.f.set(id, {t:0, wait:0, tilt:(Math.random() - .5) * .2}); } catch(e){} };
 
-  /* keep the listener alive while a round is on */
-  const st = N.stageTick; N.stageTick = dt => { st(dt); INS.lost.forEach(id => { if (bodies.has(id)) HZ.gone.add(id); else { INS.lost.delete(id); HZ.gone.delete(id); } }); if (!can()) return; if (S.go && !E.on && !INS.on && may()){ if (!INS.recOn && now() > (INS.at || 0) + 3 && (INS.at = now())) INS.start(); } else if (INS.recOn) INS.stop(); };
+  /* keep the listener alive while a round is on, and the face ready */
+  const st = N.stageTick; N.stageTick = dt => { st(dt); if (!INS.pre){ INS.pre = 1; pre9(); faceEl(); AU.load('curse3'); } INS.lost.forEach(id => { if (bodies.has(id)) HZ.gone.add(id); else { INS.lost.delete(id); HZ.gone.delete(id); } }); if (!can()) return; if (S.go && !E.on && !INS.on && may()){ if (!INS.recOn && now() > (INS.at || 0) + 3 && (INS.at = now())) INS.start(); } else if (INS.recOn) INS.stop(); };
   INS.testHeard = heard; /* for headless checks */
 
   /* ---------- the owner's troll menu: play any cutscene on a screen (a target's, or your own) ---------- */
