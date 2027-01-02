@@ -33,6 +33,8 @@ FilmCow recordings (a pop and a heavy body fall, pitched down, with echo).
 The loud ones (`rarescream`, `scream1`, `scream2`, `screech1`, `screech2`, `creature1`) have no screaming in them any more: they are new
 mixes of the recordings credited above (strings, scraped metal, chains, doors, thuds and growls), slowed down and driven hard.
 
+`smile0`, `smile1`, `smile2` and `smile3` are made the same way, from the same recordings (`wh/tools/smile.py`).
+
 `jump1`, `jump2`, `jump3` and `swell1` are made the same way, from the same recordings.
 
 The voices of the monsters and figures (`v_*`) are new mixes made for this game from the recordings credited above: slowed, bent,
@@ -55,7 +57,7 @@ collection on GitHub. Released under [CC0](https://creativecommons.org/publicdom
 
 ## Supplied by the game's director
 
-`curse3` (the sound when you insult a monster) is cut from a clip found online, and the six faces in `wh/img/heads.png` and the one in `wh/img/insult2.jpg` (and the five that flash up, in `wh/img/flash5.jpg`) are from pictures found online.
+`curse3` (the sound when you insult a monster) is cut from a clip found online, and the six faces in `wh/img/heads.png` and the one in `wh/img/insult2.jpg` (and the five that flash up, in `wh/img/flash5.jpg`, and the teeth in `wh/img/smile.png`) are from pictures found online.
 Who made them is not known. If one of them is yours, tell Veltrix Studios and it will be credited or taken out.
 `wallchant` is a recording of the plainchant "Dies irae", singers unknown, slowed, reversed and distorted.
 
