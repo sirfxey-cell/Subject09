@@ -33,6 +33,8 @@ FilmCow recordings (a pop and a heavy body fall, pitched down, with echo).
 The loud ones (`rarescream`, `scream1`, `scream2`, `screech1`, `screech2`, `creature1`) have no screaming in them any more: they are new
 mixes of the recordings credited above (strings, scraped metal, chains, doors, thuds and growls), slowed down and driven hard.
 
+`jump1`, `jump2`, `jump3` and `swell1` are made the same way, from the same recordings.
+
 The voices of the monsters and figures (`v_*`) are new mixes made for this game from the recordings credited above: slowed, bent,
 ring-modulated and layered. The tool that makes them is `wh/tools/voices.py`.
 
