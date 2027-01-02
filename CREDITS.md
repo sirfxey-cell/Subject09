@@ -40,7 +40,13 @@ ring-modulated and layered. The tool that makes them is `wh/tools/voices.py`.
 
 ## Music
 
-"Level Up" and "Waiting Room" were made for this game with Suno (Pro plan).
+The list of music, the old tunes and the instruments they are played on is in `wh/audio/CREDITS.txt`. Every note is a recording of a real instrument: among them the
+Salamander Grand Piano by Alexander Holm ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), the music box of the Fluid (R3) SoundFont by Frank Wen (MIT) and
+the harmonium of tonejs-instruments by Nicholaus P. Brosowsky ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). All of them were changed for this game.
+
+## Photographs
+
+The photographs on the walls (`wh/img/prints.jpg`) were drawn for this game with `wh/tools/photos.py`. They show no real place and no real person.
 
 `airvent.mp3` and `rarebreath.mp3` are new mixes made for this game from
 CC0 recordings: Ben Burnes ("bb - Fans and Drones", "BB_Retail Therapy Sample Pack", "BB_2HTC Samples Vol 4") and

@@ -1,0 +1,31 @@
+/* Somebody in here knows some lullabies. Mostly they are quiet. Nothing you do starts one, and nothing says where it is.
+   Real instruments, old tunes (wh/tools/lullabies.py). Each player hears their own: you cannot ask the others whether they heard it. */
+'use strict';
+(() => { const Z = N.song = {on:null, nx:0, log:[], last:'', lastK:'', box:[]}, LU = ['lull1', 'lull2', 'lull3', 'lull4', 'lull5', 'lull6', 'lull7'], vol = v => v*(N.opt.mus === undefined ? 1 : N.opt.mus);
+const busy = () => !S.go || S.clr || N.menuOn || MON.jr || STL.on || HZ.on || N.jump.s || N.ins && N.ins.on || N.end && N.end.on || document.hidden || MON.L.some(m => m.st === 'hunt' || m.st === 'alert');
+const pick = L => { const q = L.filter(k => k !== Z.last); return Z.last = one(q.length ? q : L); }, flat = a => V3(Math.sin(a), 0, Math.cos(a)), ear = () => Me.pos.clone();
+/* every place has its own idea of how fast a tune goes */ const pace = () => [1, .94, 1.05, .88, .97, .82][STG.n % 6];
+const run = (name, H, f, end) => { Z.on = {name, H, t:0, f, d:{}, end}; Z.log.push([Math.round(now()), name]); return 1; }, quit = (s, snap) => { const o = Z.on; if (!o) return; Z.on = null; o.H.forEach(h => h.stop(snap ? .015 : s || 2.5)); if (o.end) o.end(); };
+const W9 = {
+  /* a long way down some corridor. Walk towards it and there is less and less of it, and then it stops */
+  far(){ const L = SPOTS.filter(s => { const l = Math.hypot(s[0] - Me.pos.x, s[1] - Me.pos.z); return l > 9 && l < 19; }); if (!L.length) return 0; const s = one(L), at = V3(s[0], 1.1, s[1]), shy = Math.random() < .6, h = AU.play(pick(['lull1', 'lull3', 'lull5', 'lull6']), {at, vol:0, rate:pace(), near:3.2, wet:1, muffle:1500}); h.gain(vol(1.25), 1.5); return run('far', [h], (o, dt) => { const l = at.distanceTo(Me.pos); if (!shy) h.gain(vol(1.25)*clamp((l - 2.5)/8, .05, 1), .3); h.cut(l < 6 ? 2600 : 1300); return shy && l < 5.5 ? 2 : h.dead && o.t > 4; }); },
+  /* nowhere at all. It is just in here with you */
+  none(){ const h = AU.play(pick(['lull2', 'lull4', 'lull7']), {vol:0, rate:pace()*.92, wet:.5, muffle:1900}); h.gain(vol(.34), 5); const T = rnd(18, 42); return run('none', [h], o => o.t > T ? (Math.random() < .5 ? 2 : 1) : h.dead && o.t > 4); },
+  /* over your shoulder, whichever way you turn, and only for a moment */
+  behind(){ const p = () => Me.pos.clone().addScaledVector(V3(0, 0, -1).applyQuaternion(Me.hq).setY(0).normalize(), -1.5).setY(1.4), h = AU.play(pick(['lull6', 'lull1']), {at:p(), vol:0, rate:pace()*.9, near:1.3, wet:.12, muffle:2400}), y0 = {v:null}; h.gain(vol(.5), 2); return run('behind', [h], o => { h.move(p()); if (y0.v === null && o.t > 2) y0.v = Me.yaw; if (o.t > 2 && Math.abs(Math.atan2(Math.sin(Me.yaw - y0.v), Math.cos(Me.yaw - y0.v))) > 1.5) return 2; return o.t > 13 ? 2 : 0; }); },
+  /* upstairs. There is no upstairs */
+  above(){ const up = Math.random() < .6 ? 3.4 : -2.6, a = flat(rnd(0, 6.28)), p = () => Me.pos.clone().addScaledVector(a, 1.4).add(V3(0, up, 0)), h = AU.play(pick(['lull3', 'lull5', 'lull2']), {at:p(), vol:0, rate:pace(), near:2.2, wet:.7, muffle:620}); h.gain(vol(1.2), 3); const T = rnd(14, 30); return run('above', [h], o => { h.move(p()); return o.t > T ? 1 : h.dead && o.t > 4; }); },
+  /* one note, and then another one, closer. It is being wound up */
+  wind(){ let n = 5 + (Math.random()*4 | 0), w = 0, r = rnd(7, 9); const a = flat(rnd(0, 6.28)), N9 = n; return run('wind', [], (o, dt) => { if ((w -= dt) > 0) return 0; if (!n) return 1; AU.play('tine' + (1 + (N9 - n) % 3), {at:Me.pos.clone().addScaledVector(a, r).setY(1.2), vol:vol(.9), rate:pace()*(1 - (N9 - n)*.035), near:2, wet:.5}); r = Math.max(1.1, r*.74); w = rnd(1.1, 1.7) + (N9 - n)*.22; n--; return 0; }); },
+  /* something is about to happen. Or it is not */
+  rev(){ AU.play('rev' + (1 + Math.random()*4 | 0), {vol:vol(.6), rate:rnd(.8, 1.05), wet:.4, muffle:3800}); return run('rev', [], o => o.t > 4.5); },
+  /* even the hum stops */
+  hush(){ if (ambMod) return 0; const am = ambMod = {v:0, r:1}, T = rnd(22, 48); return run('hush', [], o => o.t > T || ambMod !== am, () => { if (ambMod === am) ambMod = null; }); }};
+const BAG = {far:5, none:3, behind:2, above:3, wind:2, rev:2, hush:4}; Z.W = W9; Z.go = k => { if (!AU.on || !W9[k]) return 0; const r = W9[k](); if (r) Z.lastK = k; return r; }; Z.quit = quit;
+/* ---------- the ones that are really there ---------- */
+const boxTick = () => { const d = STG.def, q = S.q; if (!d || d.k !== 'box' || !q || !AU.on){ Z.box.forEach(b => b && b.h && b.h.stop(.3)); Z.box = []; return; } d.cells.forEach((c, i) => { const b = Z.box[i] || (Z.box[i] = {nx:0}), shut = q.lv >> i & 1 || S.clr; if (shut){ if (b.h){ b.h.stop(.015); b.h = null; } return; } const l = c.distanceTo(Me.pos); if (l > 30){ if (b.h){ b.h.stop(1); b.h = null; } return; } if (!b.h || b.h.dead){ if (now() < b.nx) return; if (b.h && b.was){ b.was = 0; b.h = null; b.nx = now() + rnd(.6, 2.2); return; } b.h = AU.play(i & 1 ? 'lull6' : 'lull1', {at:c, vol:0, rate:i & 1 ? .9 : 1, near:3, wet:.55}); b.h.gain(vol(1) < .25 ? .35 : 1.5*Math.max(.5, vol(1)), .3); b.was = 1; } const w = W.clear(Me.pos, c); b.h.cut(w ? 6500 : l < 5 ? 2600 : 1500); }); };
+Z.shut = i => { const c = STG.def.cells[i]; if (!c) return; AU.play('tick1', {at:c, vol:1, rate:.7, near:3}); AU.any('thud', 3, {at:c, vol:.5, rate:1.3, near:3}); aft(rnd(3.5, 5), () => { if (!busy()) AU.play('lull1', {back:1, top:0, vol:vol(.5), rate:.8, start:rnd(2, 20), dur:rnd(3, 5), muffle:1500, wet:.9}); }); };
+const _t = N.stageTick; N.stageTick = dt => { _t(dt); const t = now(); if (!STG.def) return; boxTick(); if (!STG.def.maze || STG.def.calm || !S.go){ if (Z.on) quit(1.5); return; }
+  if (Z.tk !== STG.tok){ Z.tk = STG.tok; if (!Z.nx) Z.nx = t + rnd(24, 45); else if (Z.on && Z.on.H[0]) Z.on.H[0].speed(pace()*.96, 1.5); else Z.nx = Math.max(Z.nx, t + rnd(8, 30)); }
+  if (Z.on){ const o = Z.on; o.t += dt; if (busy()){ quit(.25); Z.nx = t + rnd(18, 40); return; } const r = o.f(o, dt); if (r){ quit(2.5, r === 2); Z.nx = t + rnd(26, 95); } return; }
+  if (t < Z.nx) return; if (busy() || N.jump.on || N.print && N.print.on || STG.def.k === 'box' && Math.random() < .7){ Z.nx = t + rnd(5, 12); return; } const L = []; for (const k in BAG) if (k !== Z.lastK) for (let i = 0; i < BAG[k]; i++) L.push(k); if (!Z.go(one(L))) Z.nx = t + 3; }; })();
